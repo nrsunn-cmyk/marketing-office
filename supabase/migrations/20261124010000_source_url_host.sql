@@ -2,11 +2,12 @@
 -- 자료·출처 주소 규칙에 "호스트가 있어야 한다"를 더한다. 「https://」「https://?q」「https://#x」처럼 호스트 없는 값을 거절한다.
 --   서버(z.url·new URL)는 이미 이런 값을 거절한다. 이 규칙은 브라우저 역할이 표·RPC를 직접 부를 때의 방어선이다.
 --   식: 스킴 뒤의 / \ 를 건너뛴 첫 글자가 구분자(/ \ ? #)나 공백이 아니어야 한다.
+--   건너뛸 때 탭·LF·CR 도 함께 건너뛴다. 서버(WHATWG URL)가 이 세 글자를 지우고 읽기 때문이다(Tester QA-SRC-URL-HOST-PG17-01 경미 1).
 --   서버가 받는 값 가운데 이 식이 새로 거절하는 값은 없다(대조 35종, compare-result.json). 대소문자 구분은 지금 규칙과 같다.
 
 create or replace function app.source_url_ok(p text) returns boolean
 language sql immutable set search_path = '' as $$
-  select p ~ '^https?://[/\\]*[^/\\?#[:space:]]'
+  select p ~ '^https?://[/\\\t\n\r]*[^/\\?#[:space:]]'
 $$;
 revoke execute on function app.source_url_ok(text) from public, anon;
 -- 자료 표는 로그인 역할이 직접 insert 하므로 CHECK 가 그 권한으로 도우미를 부른다(실행 권한이 없으면 저장이 모두 막힌다). 순수 정규식이라 줘도 새는 것이 없다.

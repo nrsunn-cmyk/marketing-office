@@ -60,6 +60,14 @@ describe("20261124010000 자료·출처 주소 호스트 필수", () => {
     expect((await one<{ ok: boolean }>(db, "select app.source_url_ok('https://') as ok")).ok).toBe(false);
     expect((await one<{ ok: boolean }>(db, "select app.source_url_ok($1) as ok", ["https://\\example.com"])).ok).toBe(true);
     expect((await one<{ ok: boolean }>(db, "select app.source_url_ok($1) as ok", ["https://\\"])).ok).toBe(false);
+    // r2(Tester QA-SRC-URL-HOST-PG17-01 경미 1): 서버(WHATWG)는 탭·LF·CR 을 지우고 읽으므로 스킴 뒤에 끼어도 호스트가 있으면 받는다
+    for (const u of ["https://\texample.com", "https://\nexample.com", "https://\rexample.com", "https://\t/example.com", "https://\r\n/example.com"]) {
+      expect(URL.canParse(u), `서버 기준 ${JSON.stringify(u)}`).toBe(true);
+      expect((await one<{ ok: boolean }>(db, "select app.source_url_ok($1) as ok", [u])).ok, JSON.stringify(u)).toBe(true);
+    }
+    for (const u of ["https://\t", "https://\n", "https://\r\n", "https://\t?q", "https://\t#x"]) {
+      expect((await one<{ ok: boolean }>(db, "select app.source_url_ok($1) as ok", [u])).ok, JSON.stringify(u)).toBe(false);
+    }
   }, 180_000);
 
   it("자료 직접 insert·출처 RPC·전략 검사가 빈 호스트를 거절하고 정상 주소는 받는다", async () => {
@@ -81,6 +89,11 @@ describe("20261124010000 자료·출처 주소 호스트 필수", () => {
       tx.query("insert into source_assets (workspace_id, project_id, kind, url) values ($1, $2, 'url', 'https://example.com/a')", [f.workspaceId, f.projectA]),
     );
     await asUser(db, f.userId, (tx) => tx.query("select public.add_research_source($1, 'https://example.com/b', '제목', now())", [f.projectA]));
+    // 앱은 trim 만 하고 원문을 저장한다: 스킴 뒤 탭이 낀 주소도 저장되어야 한다(r2)
+    await asUser(db, f.userId, (tx) => tx.query("select public.add_research_source($1, $2, '제목', now())", [f.projectA, "https://\texample.com/t"]));
+    await asUser(db, f.userId, (tx) =>
+      tx.query("insert into source_assets (workspace_id, project_id, kind, url) values ($1, $2, 'url', $3)", [f.workspaceId, f.projectA, "https://\nexample.com/t"]),
+    );
     // 주소 없는 자료(메모)는 그대로 저장된다(url is null 갈래)
     await asUser(db, f.userId, (tx) =>
       tx.query("insert into source_assets (workspace_id, project_id, kind, text_content) values ($1, $2, 'text', '메모')", [f.workspaceId, f.projectA]),
