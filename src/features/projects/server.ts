@@ -1,6 +1,7 @@
 import "server-only";
 import type { ProjectDetailsInput, ProjectInput } from "@/contracts";
 import { canTransition, isState, type ProjectStatus } from "@/domain/state";
+import { assertClientActive } from "@/features/clients/server";
 import { requireWorkspace } from "@/server/auth/session";
 import { CONFLICT_MESSAGE, fail, fromDbError, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
@@ -81,6 +82,10 @@ export async function getProject(id: string): Promise<ProjectDetail | null> {
  * (나중에 프로필을 고쳐도 이 프로젝트가 쓰던 버전을 알 수 있다, R06).
  */
 export async function createProjectRecord(input: ProjectInput): Promise<Result<{ id: string }>> {
+  if (input.kind === "client" && input.clientId) {
+    const blocked = await assertClientActive(input.clientId);
+    if (blocked) return blocked;
+  }
   const { workspace } = await requireWorkspace();
   const sb = await createSupabaseServerClient();
   const { data, error } = await sb

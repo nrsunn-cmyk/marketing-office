@@ -122,7 +122,31 @@ export async function listProfileVersions(clientId: string): Promise<ProfileVers
  * 회사 프로필 새 버전 추가 (R06: 과거 버전은 바꾸지 않는다).
  * 동시에 두 번 저장되면 버전 번호 유일 제약이 막고, 한 번 더 시도한다.
  */
+/** 보관한 고객에는 새 프로젝트·회사 프로필을 더하지 않는다(AUDIT-07 C1, 문구 AGY 확정). */
+export const ARCHIVED_CLIENT_MESSAGE = "보관된 고객입니다. 새 프로젝트나 회사 프로필을 추가하려면 먼저 고객 보관을 해제해 주세요.";
+
+/**
+ * 본인 업무실 고객이 있고 보관 상태가 아니면 null, 아니면 화면용 실패 결과.
+ * 보관과 추가가 동시에 일어나는 아주 짧은 틈은 막지 않는다(화면도 감추고, 보관은 되돌릴 수 있는 상태라 영향이 작다).
+ */
+export async function assertClientActive(clientId: string): Promise<Result<never> | null> {
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  const { data, error } = await sb
+    .from("clients")
+    .select("archived_at")
+    .eq("workspace_id", workspace.id)
+    .eq("id", clientId)
+    .maybeSingle();
+  if (error) return fromDbError("assertClientActive", error);
+  if (!data) return fail("NOT_FOUND", "고객을 찾을 수 없습니다.");
+  if ((data as { archived_at: string | null }).archived_at !== null) return fail("INVALID_TRANSITION", ARCHIVED_CLIENT_MESSAGE);
+  return null;
+}
+
 export async function addProfileVersion(clientId: string, input: CompanyProfileInput): Promise<Result<{ version: number }>> {
+  const blocked = await assertClientActive(clientId);
+  if (blocked) return blocked;
   const { workspace } = await requireWorkspace();
   const sb = await createSupabaseServerClient();
   for (let attempt = 0; attempt < 2; attempt += 1) {
