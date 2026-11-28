@@ -7,6 +7,7 @@ import styles from "../../ui.module.css";
 import f from "./funnel.module.css";
 import pp from "./ppt-deck.module.css";
 import { notConnectedAction, type BriefAction } from "./production-brief-edit-form";
+import { useReportUnsaved } from "./unsaved-changes";
 import {
   PPT_COPY,
   PPT_DECK_LIMITS,
@@ -44,12 +45,15 @@ export function PptDeckEditor({
   assets,
   action,
   hidden,
+  trackUnsaved = false,
 }: {
   deck: PptDeckView;
   assets: PptAssetOption[];
   action?: BriefAction;
   /** 만들기(첫 저장)일 때 deckId·revision 대신 보낼 숨은 칸(productionBriefId) */
   hidden?: Record<string, string>;
+  /** 저장하지 않은 변경을 내려받기 안내에 알린다(UX-SCENARIO-AUDIT-08 X1). 지금 구성안 편집기만 켠다(새로 만들기는 끔) */
+  trackUnsaved?: boolean;
 }) {
   const id = useId();
   const [title, setTitle] = useState(deck.title);
@@ -78,6 +82,11 @@ export function PptDeckEditor({
   const nTitle = countChars(title);
   const titleMsg = nTitle > L.title || touched ? issues.title : undefined;
 
+  // 저장하면 revision 이 바뀌어 편집기를 새로 그린다(key). 그래서 처음 그릴 때 보낼 내용과 지금 보낼 내용만 비교하면 된다
+  const payload = JSON.stringify(toPptDeckPayload({ title, templateKey: template, status, slides }));
+  const [openedPayload] = useState(payload);
+  useReportUnsaved(trackUnsaved && payload !== openedPayload);
+
   return (
     <ActionForm action={action ?? notConnectedAction} submitLabel={PPT_COPY.save} pendingLabel={P3_COMMON_COPY.savePending} className={`${f.form} ${pp.ppForm}`}>
       {hidden ? (
@@ -88,7 +97,7 @@ export function PptDeckEditor({
           <input type="hidden" name="revision" value={deck.revision} />
         </>
       )}
-      <input type="hidden" name="payload" value={JSON.stringify(toPptDeckPayload({ title, templateKey: template, status, slides }))} />
+      <input type="hidden" name="payload" value={payload} />
 
       <div className={styles.field}>
         <div className={pp.ppFieldHead}>

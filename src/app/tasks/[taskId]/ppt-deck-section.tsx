@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { DEFAULT_PPT_SLIDES } from "@/domain/ppt-decks";
 import { archivePptDeckAction, createPptDeckAction, rebasePptDeckAction, restorePptDeckVersionAction, savePptDeckAction } from "@/features/ppt-decks/actions";
 import { getPptDeckFor } from "@/features/ppt-decks/server";
+import { UnsavedNote, UnsavedProvider } from "./unsaved-changes";
 import { getProductionBriefsFor } from "@/features/production-brief/server";
 import { getProject } from "@/features/projects/server";
 import type { TaskDetail } from "@/features/tasks/server";
@@ -189,6 +190,8 @@ function BriefBlock({ board, readOnly, actions, fixRequestedIds = [] }: { board:
     </details>
   );
   return (
+    // UX-SCENARIO-AUDIT-08 X1: 편집기와 아래 내려받기를 잇는다(저장하지 않은 변경 안내)
+    <UnsavedProvider>
     <section className={pp.ppBrief} aria-labelledby={headId}>
       <h3 id={headId} className={pp.ppBriefTitle}>{`기준 제작 브리프: ${board.brief.title}`}</h3>
       {deck && <Badges deck={deck} active={data.activeDeckCount} fixRequested={fixRequestedIds.includes(deck.id)} />}
@@ -232,7 +235,7 @@ function BriefBlock({ board, readOnly, actions, fixRequestedIds = [] }: { board:
       ) : locked || full ? (
         <ReadOnlyDeck deck={deck} assets={data.assets} />
       ) : (
-        <PptDeckEditor key={deck.revision} deck={deck} assets={data.assets} action={actions.save} />
+        <PptDeckEditor key={deck.revision} deck={deck} assets={data.assets} action={actions.save} trackUnsaved />
       )}
       {create}
 
@@ -252,6 +255,7 @@ function BriefBlock({ board, readOnly, actions, fixRequestedIds = [] }: { board:
         </p>
       )}
     </section>
+    </UnsavedProvider>
   );
 }
 
@@ -291,6 +295,7 @@ function Exports({ deck }: { deck: PptDeckView }) {
         {PPT_LABELS.exportHeading}
       </h4>
       <p className={`${styles.muted} ${f.keep}`}>{PPT_COPY.exportNotice}</p>
+      <UnsavedNote text={PPT_COPY.exportUnsaved} className={styles.warnNotice} marker="ppt-unsaved" />
       <div className={pp.ppExportButtons}>
         <a href={pptExportHref(deck.id, "pptx")} className={`${styles.button} ${f.touch}`} download>
           {PPT_COPY.exportPptx}

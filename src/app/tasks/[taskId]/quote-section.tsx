@@ -6,7 +6,8 @@ import type { TaskDetail } from "@/features/tasks/server";
 import { requireWorkspace } from "@/server/auth/session";
 import styles from "../../ui.module.css";
 import { QuoteEditor } from "./quote-editor";
-import { QuoteDirtyProvider, QuoteFinalizeForm } from "./quote-finalize";
+import { QuoteFinalizeForm } from "./quote-finalize";
+import { UnsavedProvider } from "./unsaved-changes";
 
 /** 견적 작업 화면 (S08·S09): 작성 → 초안 저장 → 확정(번호·금액 고정) → PDF */
 export async function QuoteSection({ detail }: { detail: TaskDetail }) {
@@ -18,7 +19,7 @@ export async function QuoteSection({ detail }: { detail: TaskDetail }) {
   const currentFinal = finals.find((q) => q.artifact_version_id === current?.id);
 
   return (
-    <QuoteDirtyProvider>
+    <UnsavedProvider>
       <section className={styles.section} aria-labelledby="quote-edit">
         <h2 id="quote-edit" className={styles.subtitle}>
           견적 작성
@@ -71,6 +72,6 @@ export async function QuoteSection({ detail }: { detail: TaskDetail }) {
           </ul>
         </section>
       )}
-    </QuoteDirtyProvider>
+    </UnsavedProvider>
   );
 }

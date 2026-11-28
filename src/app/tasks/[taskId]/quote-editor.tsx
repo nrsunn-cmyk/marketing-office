@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { calculateDraft, parseQuoteForm, type QuoteFormText, type QuoteRowText } from "@/domain/quote/form";
 import { formatWon, parseWon } from "@/domain/quote/parse";
 import { QUOTE_LIMITS } from "@/domain/quote/limits";
@@ -9,7 +9,7 @@ import { EMPTY_FORM_STATE, type FormState } from "../../_components/form-state";
 import styles from "../../ui.module.css";
 import { useHydrated } from "../../_components/use-hydrated";
 import { isQuoteDirty } from "./quote-dirty";
-import { useReportQuoteDirty } from "./quote-finalize";
+import { useReportUnsaved } from "./unsaved-changes";
 
 /** 저장에 성공하면 그때 보낸 입력을 기억해 '저장하지 않은 변경' 판단의 기준으로 쓴다(UX-SCENARIO-AUDIT-07 Q1) */
 type QuoteSaveState = FormState & { savedPayload?: string };
@@ -42,8 +42,7 @@ export function QuoteEditor({ taskId, revision, initial }: { taskId: string; rev
   const [state, action, pending] = useActionState<QuoteSaveState, FormData>(saveAndRemember, EMPTY_FORM_STATE);
   const payload = JSON.stringify(form);
   const dirty = isQuoteDirty(state.savedPayload ?? openedPayload, payload);
-  const reportDirty = useReportQuoteDirty();
-  useEffect(() => reportDirty(dirty), [dirty, reportDirty]);
+  useReportUnsaved(dirty);
   const hydrated = useHydrated(); // hydration 전 제출 차단(BUG-SESSION-HYDRATION-01)
 
   const parsed = useMemo(() => parseQuoteForm(form), [form]);

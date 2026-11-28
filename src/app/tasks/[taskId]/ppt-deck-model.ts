@@ -51,7 +51,9 @@ export const PPT_DECK_STATUS_KEYS = Object.keys(PPT_DECK_STATUSES) as PptDeckSta
 export const PPT_COPY = {
   heading: "PPT 구성·템플릿·내보내기",
   intro: "슬라이드별 제목·요점·사용 디자인 자산을 구성하고 템플릿을 골라 내보냅니다.",
-  exportNotice: "실제 .pptx 생성 방식과 템플릿 렌더링은 서버 기준을 따릅니다.",
+  // UX-SCENARIO-AUDIT-08 X1(AGY 확정 msg_9d84585fb83d): 내려받기는 저장한 판 기준이라는 점을 알린다
+  exportNotice: "저장한 판 기준으로 내려받습니다.",
+  exportUnsaved: "저장하지 않은 변경 사항은 내려받은 파일에 들어가지 않습니다. 먼저 저장해 주세요.",
   emptyTitle: "아직 PPT 구성안이 없습니다.",
   emptyDesc: "확정된 공통 제작 브리프를 바탕으로 기본 표지·목차·본문 슬라이드 뼈대를 바로 만들 수 있습니다.",
   create: "+ PPT 구성안 만들기",

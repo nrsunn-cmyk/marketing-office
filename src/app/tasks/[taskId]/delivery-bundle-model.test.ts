@@ -14,8 +14,7 @@ import {
   manifestHref,
   toLogPayload,
   type DbBundleView,
-  type DeliveryBundleData,
-} from "./delivery-bundle-model";
+  type DeliveryBundleData, logsNewestFirst } from "./delivery-bundle-model";
 
 const bundle = (v: string, x: Partial<DbBundleView> = {}): DbBundleView => ({ id: `b-${v}`, bundleNo: Number(v.split(".")[1] ?? 0) + 1, bundleVersion: v, status: "drafting", archivedAt: null, revision: 1, createdAt: "2026-11-19T18:20:00Z", restoredFromVersion: null, itemCount: 1, itemsSummary: [], logs: [], ...x });
 const INC = [{ kind: "web_copy", targetId: "w1", title: "홈페이지 구조·문구", versionNo: 2, stateLabel: "승인됨", qaRoundNo: 1, detail: "판 v2" }];
@@ -77,5 +76,17 @@ describe("P3-g 납품 묶음 화면 모델(인계표 P3G-HANDOFF.md)", () => {
     expect(DB_COPY.bundleLimitReached).toBe("납품 묶음은 50개까지 만들 수 있습니다.");
     expect(DB_COPY.restoredOk).toBe("선택한 납품 묶음 기준으로 새 납품 묶음을 복구했습니다.");
     expect(DB_COPY.downloadManifest).toBe("납품 목록(.md) 내려받기");
+  });
+});
+
+describe("전달 기록 최신 순 (UX-SCENARIO-AUDIT-08 X3)", () => {
+  it("묶음을 가로질러 전달 일시 최신 먼저, 같은 시각은 원래 순서", () => {
+    const log = (id: string, at: string, v: string) => ({ id, method: "email" as const, deliveredAt: at, note: "", bundleVersion: v });
+    const b = (v: string, logs: ReturnType<typeof log>[]) => ({ logs }) as unknown as Parameters<typeof logsNewestFirst>[0][number];
+    const out = logsNewestFirst([
+      b("v1.1", [log("a", "2026-11-20T01:00:00Z", "v1.1")]),
+      b("v1.0", [log("b", "2026-11-25T01:00:00Z", "v1.0"), log("c", "2026-11-20T01:00:00Z", "v1.0")]),
+    ]);
+    expect(out.map((l) => l.id)).toEqual(["b", "a", "c"]);
   });
 });

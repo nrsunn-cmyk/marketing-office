@@ -110,6 +110,14 @@ export function formatKstMinute(iso: string | null): string {
   return `${d.slice(0, 10)} ${d.slice(11, 16)} KST`;
 }
 export const bundleLine = (b: DbBundleView) => `${formatKstMinute(b.createdAt)}${b.itemsSummary.length ? ` · 포함: ${b.itemsSummary.join(", ")}` : ""}${b.restoredFromVersion ? ` · ${b.restoredFromVersion} 기준 복구` : ""}`;
+/** 모든 묶음의 전달 기록을 전달 일시 최신 순으로(UX-SCENARIO-AUDIT-08 X3). 같은 시각이면 원래 순서 */
+export function logsNewestFirst(bundles: readonly DbBundleView[]): DbLogView[] {
+  const at = (l: DbLogView) => {
+    const t = Date.parse(l.deliveredAt);
+    return Number.isNaN(t) ? -Infinity : t;
+  };
+  return bundles.flatMap((b) => b.logs).sort((a, b) => at(b) - at(a));
+}
 export const logLine = (l: DbLogView) => `${formatKstMinute(l.deliveredAt)}${l.note.trim() ? ` · 메모: ${l.note.trim()}` : ""}`;
 
 /**

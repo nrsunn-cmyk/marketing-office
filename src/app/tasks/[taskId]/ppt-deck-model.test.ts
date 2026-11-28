@@ -37,7 +37,8 @@ describe("P3-e PPT 구성 화면 모델(P3E-HANDOFF·P3-COPY-FINAL)", () => {
     const expected: Array<[string, number]> = [
       [PPT_COPY.heading, 15],
       [PPT_COPY.intro, 42],
-      [PPT_COPY.exportNotice, 37],
+      [PPT_COPY.exportNotice, 18],
+      [PPT_COPY.exportUnsaved, 46],
       [PPT_COPY.emptyTitle, 17],
       [PPT_COPY.emptyDesc, 54],
       [PPT_COPY.create, 13],

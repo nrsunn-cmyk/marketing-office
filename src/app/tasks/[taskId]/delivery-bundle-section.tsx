@@ -38,6 +38,7 @@ import {
   includedDetail,
   includedVersionText,
   logLine,
+  logsNewestFirst,
   manifestHref,
   type DbBundleView,
   type DbIncludedItem,
@@ -309,8 +310,7 @@ function Body({ data, readOnly, actions }: { data: DeliveryBundleData; readOnly:
           )}
           {data.bundles.some((b) => b.logs.length > 0) && (
             <ul className={db.dbList}>
-              {data.bundles.flatMap((b) =>
-                b.logs.map((l) => (
+              {logsNewestFirst(data.bundles).map((l) => (
                   <li key={l.id} className={db.dbItem}>
                     <div className={db.dbItemText}>
                       <p className={db.dbItemTitle}>{`${DB_METHODS[l.method]} · 묶음 ${l.bundleVersion}`}</p>
@@ -318,8 +318,7 @@ function Body({ data, readOnly, actions }: { data: DeliveryBundleData; readOnly:
                     </div>
                     <span className={f.tag}>{DB_LABELS.logged}</span>
                   </li>
-                )),
-              )}
+              ))}
             </ul>
           )}
         </section>
