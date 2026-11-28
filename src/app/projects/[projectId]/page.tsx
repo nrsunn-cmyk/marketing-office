@@ -12,7 +12,7 @@ import {
   TASK_TYPE_LABELS,
 } from "@/domain/state/labels";
 import { formatWon } from "@/domain/quote/parse";
-import { changeProjectStatusAction } from "@/features/projects/actions";
+import { changeProjectStatusAction, updateProjectDetailsAction } from "@/features/projects/actions";
 import { createTaskAction } from "@/features/tasks/actions";
 import { listTasks } from "@/features/tasks/server";
 import { getProject } from "@/features/projects/server";
@@ -31,6 +31,7 @@ import { ExecutionEntryCard, ProjectJumpBar } from "./execution/execution-entry"
 import { executionCounts } from "./execution/execution-model";
 import { TaskTypeSelect } from "./task-type-select";
 import { taskRowLabel } from "./task-row-label";
+import { budgetInputValue, PROJECT_EDIT_COPY } from "./project-edit-copy";
 
 export const metadata: Metadata = { title: "프로젝트 · 마케팅 업무실" };
 
@@ -147,6 +148,29 @@ async function ProjectView({ params }: { params: PageProps<"/projects/[projectId
               </ActionForm>
             ))}
           </div>
+        )}
+        {/* UX-SCENARIO-AUDIT-06 D1: 만든 뒤에도 제목·예산·납기를 고친다(Backend updateProjectDetailsAction, revision 비교).
+            보관한 프로젝트는 서버가 거절하므로 폼을 보이지 않는다(되돌리려면 위 상태 단추로 진행 중으로) */}
+        {project.status !== "archived" && (
+          <details data-project-edit="">
+            <summary>{PROJECT_EDIT_COPY.summary}</summary>
+            <ActionForm action={updateProjectDetailsAction} submitLabel={PROJECT_EDIT_COPY.submit}>
+              <input type="hidden" name="id" value={project.id} />
+              <input type="hidden" name="revision" value={project.revision} />
+              <div className={styles.field}>
+                <label htmlFor="pe-title">프로젝트 제목 (필수)</label>
+                <input id="pe-title" name="title" defaultValue={project.title} required maxLength={200} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="pe-budget">예산 (원)</label>
+                <input id="pe-budget" name="budget" inputMode="numeric" defaultValue={budgetInputValue(project.budget_won)} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="pe-due">납기</label>
+                <input id="pe-due" name="dueAt" type="date" defaultValue={project.due_at ?? ""} />
+              </div>
+            </ActionForm>
+          </details>
         )}
       </section>
       <section className={styles.section} aria-labelledby="tasks">
