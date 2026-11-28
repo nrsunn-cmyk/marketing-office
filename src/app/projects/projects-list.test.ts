@@ -17,6 +17,8 @@ describe("프로젝트 목록 보관 나누기 (UX-SCENARIO-AUDIT-06 D3)", () =>
   });
   it("접힘 제목은 AGY 확정 문구", () => {
     expect(PROJECTS_COPY.archivedSummary(3)).toBe("보관된 프로젝트 (3)");
+    expect(PROJECTS_COPY.archivedListLabel).toBe("보관된 프로젝트 목록");
+    expect(PROJECTS_COPY.onlyArchived).toBe("진행 중인 프로젝트가 없습니다. 새 프로젝트를 만들거나 아래에서 보관된 프로젝트를 확인하세요.");
   });
 });
 

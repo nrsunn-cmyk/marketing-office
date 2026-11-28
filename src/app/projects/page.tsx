@@ -113,7 +113,13 @@ async function ProjectList() {
   const { open, archived } = splitArchived(projects);
   return (
     <>
-      {open.length > 0 && <ProjectRows projects={open} label="프로젝트 목록" />}
+      {open.length > 0 ? (
+        <ProjectRows projects={open} label="프로젝트 목록" />
+      ) : (
+        <p className={styles.muted} role="status" data-only-archived="">
+          {PROJECTS_COPY.onlyArchived}
+        </p>
+      )}
       {archived.length > 0 && (
         <details className={styles.section} data-archived-projects="">
           <summary>{PROJECTS_COPY.archivedSummary(archived.length)}</summary>

@@ -231,7 +231,10 @@ test("비밀번호 찾기 → 한국어 재설정 메일 → 새 비밀번호 �
   await page.getByLabel("새 비밀번호", { exact: true }).fill(NEWBIE_NEW_PASSWORD);
   await page.getByLabel("새 비밀번호 확인", { exact: true }).fill(NEWBIE_NEW_PASSWORD);
   await page.getByRole("button", { name: "비밀번호 바꾸기" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "비밀번호를 바꿨습니다" })).toBeVisible(); // 공용 성공 안내 영역(role=status)이 늘 있어 범위 없이 찾으면 두 곳에 걸린다 → 기대 문구로 좁힌다(BUNDLE-C-R1)
+  await expect(page.getByRole("status").filter({ hasText: "비밀번호를 변경했습니다. 다음부터 새 비밀번호로 로그인합니다." })).toBeVisible(); // 공용 성공 안내 영역(role=status)이 늘 있어 범위 없이 찾으면 두 곳에 걸린다 → 기대 문구로 좁힌다(BUNDLE-C-R1)
+  // UX-SCENARIO-AUDIT-06 A2: 바꾼 뒤에는 빈 폼 대신 이동 단추만(Tester msg_5e2861b289dd 사전 지적)
+  await expect(page.getByLabel("새 비밀번호", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "업무실로 가기" }).first()).toBeVisible(); // 바닥글에도 같은 링크가 있어 첫 번째
 
   // 새 비밀번호 화면에는 머리글이 없으므로 쿠키를 지워 로그아웃 상태로 만든다
   await page.context().clearCookies();
