@@ -1,6 +1,6 @@
 /**
  * 메모 보기 문구(LIBRARY-TEXT-VIEW-FRONT-01, UX-SCENARIO-AUDIT-05 C2).
- * ⚠ AGY 확정 대기 초안. 확정본이 오면 이 블록만 바꾼다.
+ * AGY 원안 확정(msg_19fd6eaab038).
  */
 export const LIBRARY_TEXT_COPY = {
   docTitle: "메모 · 마케팅 업무실",

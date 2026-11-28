@@ -33,7 +33,7 @@ const CHANNEL_NAME: Record<string, string> = { crm: "고객 관리", search_ad: 
 const channelName = (key: string) => CHANNEL_NAME[key] ?? key;
 
 /**
- * P4-SCHEDULE-RUNNER-01 예약 실행기 문구 — 초안(AGY 확정 대기, 확정본이 오면 이 블록만 바꾼다).
+ * P4-SCHEDULE-RUNNER-01 예약 실행기 문구 — AGY 원안 확정(msg_3eb756f3e68a).
  * 실행기는 예약 시각에 '실행할 차례'로 바꾸기만 하고 실제 실행(승인·게시 기록·외부 실행)은 사람이 누른다
  */
 export const SCHEDULE_RUNNER_COPY = {
@@ -86,7 +86,7 @@ export const P4_POLISH_COPY = {
 } as const;
 /**
  * Tester msg_d50295c3379a: 서버는 빈 값이면 기존 연결을 유지한다(update_crm_followup coalesce).
- * 그래서 이미 연결된 후속 작업의 빈 선택지는 '해제'가 아니라 '유지'다. ⚠ AGY 확정 대기 초안
+ * 그래서 이미 연결된 후속 작업의 빈 선택지는 '해제'가 아니라 '유지'다. AGY 원안 확정(msg_19fd6eaab038)
  */
 export const P4_LINK_KEEP_COPY = { linkResultKeep: "바꾸지 않음" } as const;
 
