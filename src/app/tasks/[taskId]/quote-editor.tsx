@@ -218,11 +218,14 @@ export function QuoteEditor({ taskId, revision, initial }: { taskId: string; rev
       </div>
 
       {Object.keys(parseErrors).length > 0 && (
-        <ul className={styles.error} role="alert">
-          {Object.values(parseErrors).map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
+        <div role="alert">
+          {/* 알림 역할은 바깥 div 에 둔다. ul 에 role="alert"를 달면 목록 역할이 덮여 li 가 목록 밖 항목이 된다(QA-PROJECT-EDIT-01 D1, axe listitem) */}
+          <ul className={styles.error}>
+            {Object.values(parseErrors).map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {calc && !calc.isFinalizable && (
         <div className={styles.notice} role="note">
