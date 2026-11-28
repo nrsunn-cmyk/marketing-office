@@ -16,6 +16,8 @@ import { changeProjectStatusAction } from "@/features/projects/actions";
 import { createTaskAction } from "@/features/tasks/actions";
 import { listTasks } from "@/features/tasks/server";
 import { getProject } from "@/features/projects/server";
+import { requireWorkspace } from "@/server/auth/session";
+import { formatShortDateIn } from "../../_components/format-time";
 import { listResearchSources } from "@/features/research-sources/server";
 import { getExecutionBoard } from "@/features/execution/server";
 import { getProjectProductionCounts, type ProjectProductionCounts } from "@/features/production-overview/server";
@@ -28,6 +30,7 @@ import styles from "../../ui.module.css";
 import { ExecutionEntryCard, ProjectJumpBar } from "./execution/execution-entry";
 import { executionCounts } from "./execution/execution-model";
 import { TaskTypeSelect } from "./task-type-select";
+import { taskRowLabel } from "./task-row-label";
 
 export const metadata: Metadata = { title: "프로젝트 · 마케팅 업무실" };
 
@@ -55,6 +58,7 @@ async function ProjectView({ params }: { params: PageProps<"/projects/[projectId
   if (!z.uuid().safeParse(projectId).success) notFound();
   const project = await getProject(projectId);
   if (!project) notFound();
+  const { workspace } = await requireWorkspace();
   const nextStates = MACHINES.project[project.status as ProjectStatus] ?? [];
   // 작업 목록만 실패하면 프로젝트 정보는 보여 주고 작업 구역에 오류를 알린다(UI-RESP-03)
   let tasks: Awaited<ReturnType<typeof listTasks>> | null = null;
@@ -170,8 +174,9 @@ async function ProjectView({ params }: { params: PageProps<"/projects/[projectId
             {tasks.map((t) => (
               <li key={t.id} className={`${styles.listItem} ${styles.rowItem}`}>
                 <span className={styles.rowMain}>
+                  {/* UX-SCENARIO-AUDIT-06 D2: 같은 유형이 여럿이어도 구분되게 만든 날짜를 붙인다(AGY 확정, 업무실 시간대) */}
                   <Link href={`/tasks/${t.id}`} className={styles.rowLink}>
-                    {TASK_TYPE_LABELS[t.type]}
+                    {taskRowLabel(TASK_TYPE_LABELS[t.type] ?? t.type, formatShortDateIn(t.created_at, workspace.timezone))}
                   </Link>
                 </span>
                 <span className={styles.badge}>{TASK_STATUS_LABELS[t.status] ?? t.status}</span>

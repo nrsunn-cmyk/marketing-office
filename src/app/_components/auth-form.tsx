@@ -16,6 +16,7 @@ export function AuthForm({
   submitLabel,
   pendingLabel,
   arrow = true,
+  done,
   children,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -23,6 +24,8 @@ export function AuthForm({
   pendingLabel: string;
   /** 버튼 글자 뒤 화살표(꾸밈) */
   arrow?: boolean;
+  /** 성공하면 폼 대신 이것만 보인다(UX-SCENARIO-AUDIT-06 A2). 없으면 지금처럼 폼을 비우고 서버 안내를 보인다 */
+  done?: ReactNode;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
@@ -40,6 +43,7 @@ export function AuthForm({
     startTransition(() => formAction(formData));
   }
 
+  if (state.ok && done) return <div className={s.form}>{done}</div>;
   const errors = Object.entries(state.errors ?? {});
   return (
     <form ref={formRef} action={formAction} onSubmit={submitKeepingValues} className={s.form} noValidate>

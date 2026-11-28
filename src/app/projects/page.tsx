@@ -8,6 +8,7 @@ import { listProjects } from "@/features/projects/server";
 import { ActionForm } from "../_components/action-form";
 import { AppNav } from "../_components/app-nav";
 import styles from "../ui.module.css";
+import { PROJECTS_COPY, splitArchived } from "./projects-list";
 
 export const metadata: Metadata = { title: "프로젝트 · 마케팅 업무실" };
 
@@ -108,8 +109,24 @@ async function ProjectList() {
         </div>
       </section>
     );
+  // UX-SCENARIO-AUDIT-06 D3(AGY 확정 msg_ef5e1d8e8e87): 보관한 프로젝트는 아래 접힘으로(기본 닫힘, 0건이면 그리지 않음)
+  const { open, archived } = splitArchived(projects);
   return (
-    <ul className={styles.list} aria-label="프로젝트 목록">
+    <>
+      {open.length > 0 && <ProjectRows projects={open} label="프로젝트 목록" />}
+      {archived.length > 0 && (
+        <details className={styles.section} data-archived-projects="">
+          <summary>{PROJECTS_COPY.archivedSummary(archived.length)}</summary>
+          <ProjectRows projects={archived} label={PROJECTS_COPY.archivedListLabel} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function ProjectRows({ projects, label }: { projects: Awaited<ReturnType<typeof listProjects>>; label: string }) {
+  return (
+    <ul className={styles.list} aria-label={label}>
       {projects.map((p) => {
         const sub = p.client_name ?? PROJECT_KIND_LABELS[p.kind];
         return (

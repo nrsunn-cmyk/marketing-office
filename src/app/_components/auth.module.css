@@ -396,6 +396,13 @@
   transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
+/* 이동 단추를 링크로 그릴 때(UX-SCENARIO-AUDIT-06 A2 비밀번호 변경 뒤) */
+a.submit,
+a.submit:visited {
+  color: #ffffff;
+  text-decoration: none;
+}
+
 .submit:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 8px 20px -2px rgba(37, 99, 235, 0.45);
