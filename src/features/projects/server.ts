@@ -1,5 +1,5 @@
 import "server-only";
-import type { ProjectInput } from "@/contracts";
+import type { ProjectDetailsInput, ProjectInput } from "@/contracts";
 import { canTransition, isState, type ProjectStatus } from "@/domain/state";
 import { requireWorkspace } from "@/server/auth/session";
 import { CONFLICT_MESSAGE, fail, fromDbError, ok, type Result } from "@/server/result";
@@ -135,6 +135,36 @@ export async function changeProjectStatus(id: string, expectedRevision: number, 
     .select("id");
   if (error) return fromDbError("changeProjectStatus", error);
   return data.length === 1 ? ok(null) : fail("CONFLICT", CONFLICT_MESSAGE);
+}
+
+/**
+ * 프로젝트 제목·예산·납기 수정(AUDIT-06 D1, PROJECT-EDIT-BACKEND-01). migration 없이 로그인 토큰으로 직접 고친다.
+ * - 본인 업무실(RLS projects_update + workspace 조건)·기대 revision 일 때만 바뀐다. revision 은 DB 트리거가 1 올린다.
+ * - 보관(archived) 프로젝트는 읽기 전용이라 고치지 않는다(다른 쓰기 RPC 와 같은 규칙).
+ * - 0행이면 다시 읽어 없음·보관·먼저 수정됨을 구분한다.
+ */
+export async function updateProjectDetails(
+  id: string,
+  expectedRevision: number,
+  input: ProjectDetailsInput,
+): Promise<Result<{ revision: number }>> {
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  const { data, error } = await sb
+    .from("projects")
+    .update({ title: input.title, budget_won: input.budgetWon, due_at: input.dueAt })
+    .eq("workspace_id", workspace.id)
+    .eq("id", id)
+    .eq("revision", expectedRevision)
+    .neq("status", "archived")
+    .select("id, revision");
+  if (error) return fromDbError("updateProjectDetails", error);
+  const rows = data as Array<{ id: string; revision: number }>;
+  if (rows.length === 1) return ok({ revision: rows[0].revision });
+  const project = await getProject(id);
+  if (!project) return fail("NOT_FOUND", "프로젝트를 찾을 수 없습니다.");
+  if (project.status === "archived") return fail("INVALID_TRANSITION", "보관된 프로젝트는 고칠 수 없습니다. 보관을 푼 뒤 다시 시도해 주세요.");
+  return fail("CONFLICT", CONFLICT_MESSAGE);
 }
 
 // ─────────────────────────────────────────────

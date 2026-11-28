@@ -98,6 +98,10 @@ export const projectInputSchema = z.discriminatedUnion("kind", [
 ]);
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 
+/** 만든 뒤 고칠 수 있는 프로젝트 정보(제목·예산·납기). 유형·고객은 바꿀 수 없다(DB guard_update, AUDIT-06 D1). */
+export const projectDetailsInputSchema = z.object(projectBase);
+export type ProjectDetailsInput = z.infer<typeof projectDetailsInputSchema>;
+
 export const TASK_TYPES = ["logo_brief", "quote", "strategy"] as const;
 
 export const taskCreateSchema = z.object({
