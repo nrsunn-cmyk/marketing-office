@@ -20,6 +20,8 @@ export function ActionForm({
   children,
   className,
   variant = "primary",
+  blocked = false,
+  blockedReasonId,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   submitLabel: string;
@@ -28,6 +30,9 @@ export function ActionForm({
   className?: string;
   /** primary: 화면의 주된 동작 / secondary: 상태 바꾸기·보관 같은 보조 동작 */
   variant?: "primary" | "secondary";
+  /** 화면 쪽 조건으로 보내기를 막는다(예: 견적에 저장하지 않은 변경, UX-SCENARIO-AUDIT-07 Q1). 이유는 blockedReasonId 의 글로 알린다 */
+  blocked?: boolean;
+  blockedReasonId?: string;
 }) {
   // 성공과 함께 이 폼이 화면에서 빠지면 안내를 공용 안내 영역으로 넘긴다(flash.tsx, BUNDLE-C-PREP-01)
   const flash = useFlash();
@@ -80,8 +85,8 @@ export function ActionForm({
       <button
         type="submit"
         className={variant === "primary" ? styles.button : styles.secondaryButton}
-        disabled={pending || !hydrated}
-        aria-describedby={hydrated ? undefined : waitId}
+        disabled={pending || !hydrated || blocked}
+        aria-describedby={!hydrated ? waitId : blocked ? blockedReasonId : undefined}
       >
         {pending ? pendingLabel : submitLabel}
       </button>

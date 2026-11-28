@@ -1,13 +1,23 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { calculateDraft, parseQuoteForm, type QuoteFormText, type QuoteRowText } from "@/domain/quote/form";
 import { formatWon, parseWon } from "@/domain/quote/parse";
 import { QUOTE_LIMITS } from "@/domain/quote/limits";
 import { saveQuoteDraftAction } from "@/features/quotes/actions";
-import { EMPTY_FORM_STATE } from "../../_components/form-state";
+import { EMPTY_FORM_STATE, type FormState } from "../../_components/form-state";
 import styles from "../../ui.module.css";
 import { useHydrated } from "../../_components/use-hydrated";
+import { isQuoteDirty } from "./quote-dirty";
+import { useReportQuoteDirty } from "./quote-finalize";
+
+/** 저장에 성공하면 그때 보낸 입력을 기억해 '저장하지 않은 변경' 판단의 기준으로 쓴다(UX-SCENARIO-AUDIT-07 Q1) */
+type QuoteSaveState = FormState & { savedPayload?: string };
+async function saveAndRemember(prev: QuoteSaveState, fd: FormData): Promise<QuoteSaveState> {
+  const sent = fd.get("payload");
+  const r = await saveQuoteDraftAction(prev, fd);
+  return r.ok && typeof sent === "string" ? { ...r, savedPayload: sent } : { ...r, savedPayload: prev.savedPayload };
+}
 
 let seq = 0;
 const newRowId = () => `r${Date.now().toString(36)}${(seq += 1)}`;
@@ -28,7 +38,12 @@ const blankRow = (): QuoteRowText => ({
  */
 export function QuoteEditor({ taskId, revision, initial }: { taskId: string; revision: number | null; initial: QuoteFormText }) {
   const [form, setForm] = useState<QuoteFormText>(initial);
-  const [state, action, pending] = useActionState(saveQuoteDraftAction, EMPTY_FORM_STATE);
+  const [openedPayload] = useState(() => JSON.stringify(initial)); // 화면을 열 때의 입력(처음 기준)
+  const [state, action, pending] = useActionState<QuoteSaveState, FormData>(saveAndRemember, EMPTY_FORM_STATE);
+  const payload = JSON.stringify(form);
+  const dirty = isQuoteDirty(state.savedPayload ?? openedPayload, payload);
+  const reportDirty = useReportQuoteDirty();
+  useEffect(() => reportDirty(dirty), [dirty, reportDirty]);
   const hydrated = useHydrated(); // hydration 전 제출 차단(BUG-SESSION-HYDRATION-01)
 
   const parsed = useMemo(() => parseQuoteForm(form), [form]);
@@ -46,7 +61,7 @@ export function QuoteEditor({ taskId, revision, initial }: { taskId: string; rev
     <form action={action} className={styles.form} aria-label="견적 작성">
       <input type="hidden" name="taskId" value={taskId} />
       <input type="hidden" name="revision" value={revision ?? ""} />
-      <input type="hidden" name="payload" value={JSON.stringify(form)} />
+      <input type="hidden" name="payload" value={payload} />
 
       <div className={styles.row}>
         <div className={styles.field}>

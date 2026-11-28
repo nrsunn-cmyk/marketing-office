@@ -20,6 +20,8 @@ import { AssetsPanel } from "../../_components/assets-panel";
 import { formatDateTimeIn } from "../../_components/format-time";
 import { ONBOARDING_COPY } from "../../_components/onboarding-copy";
 import styles from "../../ui.module.css";
+import { PROJECTS_COPY, splitArchived } from "../../projects/projects-list";
+import { CLIENT_ARCHIVE_COPY } from "./client-archive-copy";
 import { ProfileReview } from "./profile-review";
 
 export const metadata: Metadata = { title: "고객 작업실 · 마케팅 업무실" };
@@ -90,6 +92,14 @@ async function ClientWorkspace({
   const [client, versions, projects, { workspace, user }, decisions, sp] = loaded;
   const pv = typeof sp.pv === "string" && /^\d{1,6}$/.test(sp.pv) ? Number(sp.pv) : null;
   const current = versions[0];
+  const archivedClient = Boolean(client.archived_at);
+  // UX-SCENARIO-AUDIT-07 C2: 보관한 프로젝트는 /projects 와 같게 아래 접힘으로 모은다
+  const { open: openProjects, archived: archivedProjects } = splitArchived(projects);
+  const archivedNotice = (
+    <p className={styles.notice} role="note" data-archived-client="">
+      {CLIENT_ARCHIVE_COPY.archivedNotice}
+    </p>
+  );
 
   return (
     <>
@@ -118,6 +128,12 @@ async function ClientWorkspace({
             <textarea id="description" name="description" defaultValue={client.description ?? ""} />
           </div>
         </ActionForm>
+        {/* UX-SCENARIO-AUDIT-07 C1: 보관하면 무슨 일이 생기는지 단추 앞에 알린다(보관 해제 때는 위 배지로 충분) */}
+        {!archivedClient && (
+          <p className={styles.muted} data-archive-help="">
+            {CLIENT_ARCHIVE_COPY.archiveHelp}
+          </p>
+        )}
         <ActionForm
           action={archiveClientAction}
           submitLabel={client.archived_at ? "보관 해제" : "고객 보관하기"}
@@ -135,6 +151,8 @@ async function ClientWorkspace({
           회사 프로필 {current ? `(현재 ${current.version}번 버전)` : "(아직 없음)"}
         </h2>
         <p className={styles.muted}>저장할 때마다 새 버전이 생깁니다. 이미 만든 결과물은 만들 때의 버전을 그대로 씁니다.</p>
+        {/* UX-SCENARIO-AUDIT-07 C1: 보관한 고객은 새 프로필 저장 대신 보관 해제 안내 */}
+        {archivedClient ? archivedNotice : (
         <ActionForm action={addProfileVersionAction} submitLabel="새 버전으로 저장">
           <input type="hidden" name="clientId" value={client.id} />
           <div className={styles.field}>
@@ -158,6 +176,7 @@ async function ClientWorkspace({
             <textarea id="channelUrls" name="channelUrls" defaultValue={current?.channel_urls.join("\n") ?? ""} />
           </div>
         </ActionForm>
+        )}
         {versions.length > 1 && (
           <details>
             <summary>이전 버전 {versions.length - 1}개</summary>
@@ -186,26 +205,22 @@ async function ClientWorkspace({
         <h2 id="projects" className={styles.subtitle}>
           프로젝트
         </h2>
-        {projects.length === 0 ? (
+        {openProjects.length === 0 && archivedProjects.length === 0 ? (
           <div className={styles.emptyState}>
             <strong>이 고객의 프로젝트가 아직 없습니다.</strong>
-            <p className={styles.muted}>아래 &lsquo;새 프로젝트&rsquo;를 펼쳐 제목만 적으면 바로 만들 수 있습니다.</p>
+            {!archivedClient && <p className={styles.muted}>아래 &lsquo;새 프로젝트&rsquo;를 펼쳐 제목만 적으면 바로 만들 수 있습니다.</p>}
           </div>
         ) : (
-          <ul className={styles.list} aria-label="이 고객의 프로젝트 목록">
-            {projects.map((p) => (
-              <li key={p.id} className={`${styles.listItem} ${styles.rowItem}`}>
-                <span className={styles.rowMain}>
-                  <Link href={`/projects/${p.id}`} className={styles.rowLink} title={p.title}>
-                    {p.title}
-                  </Link>
-                  {p.due_at && <span className={`${styles.muted} ${styles.rowSub}`}>납기 {p.due_at}</span>}
-                </span>
-                <span className={styles.badge}>{PROJECT_STATUS_LABELS[p.status] ?? p.status}</span>
-              </li>
-            ))}
-          </ul>
+          openProjects.length > 0 && <ClientProjectRows projects={openProjects} label="이 고객의 프로젝트 목록" />
         )}
+        {archivedProjects.length > 0 && (
+          <details data-archived-projects="">
+            <summary>{PROJECTS_COPY.archivedSummary(archivedProjects.length)}</summary>
+            <ClientProjectRows projects={archivedProjects} label={PROJECTS_COPY.archivedListLabel} />
+          </details>
+        )}
+        {/* UX-SCENARIO-AUDIT-07 C1: 보관한 고객에는 새 프로젝트를 만들지 않게 안내만 둔다 */}
+        {archivedClient ? archivedNotice : (
         <details>
           <summary>새 프로젝트</summary>
           {/* UX-SCENARIO-AUDIT-05 C1: 프로필이 없을 때만, 나중에 저장하면 자동으로 연결된다고 알린다.
@@ -232,9 +247,28 @@ async function ClientWorkspace({
             </div>
           </ActionForm>
         </details>
+        )}
       </section>
 
       <AssetsPanel owner={{ clientId: client.id }} heading="고객 공통 자료" />
     </>
+  );
+}
+
+function ClientProjectRows({ projects, label }: { projects: Awaited<ReturnType<typeof listProjects>>; label: string }) {
+  return (
+    <ul className={styles.list} aria-label={label}>
+      {projects.map((p) => (
+        <li key={p.id} className={`${styles.listItem} ${styles.rowItem}`}>
+          <span className={styles.rowMain}>
+            <Link href={`/projects/${p.id}`} className={styles.rowLink} title={p.title}>
+              {p.title}
+            </Link>
+            {p.due_at && <span className={`${styles.muted} ${styles.rowSub}`}>납기 {p.due_at}</span>}
+          </span>
+          <span className={styles.badge}>{PROJECT_STATUS_LABELS[p.status] ?? p.status}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -1,13 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { draftToForm, emptyQuoteForm } from "@/domain/quote/form";
 import { formatWon } from "@/domain/quote/parse";
-import { finalizeQuoteAction } from "@/features/quotes/actions";
 import { listFinalQuotes, todayIn, type QuoteContent } from "@/features/quotes/server";
 import type { TaskDetail } from "@/features/tasks/server";
 import { requireWorkspace } from "@/server/auth/session";
-import { ActionForm } from "../../_components/action-form";
 import styles from "../../ui.module.css";
 import { QuoteEditor } from "./quote-editor";
+import { QuoteDirtyProvider, QuoteFinalizeForm } from "./quote-finalize";
 
 /** 견적 작업 화면 (S08·S09): 작성 → 초안 저장 → 확정(번호·금액 고정) → PDF */
 export async function QuoteSection({ detail }: { detail: TaskDetail }) {
@@ -19,7 +18,7 @@ export async function QuoteSection({ detail }: { detail: TaskDetail }) {
   const currentFinal = finals.find((q) => q.artifact_version_id === current?.id);
 
   return (
-    <>
+    <QuoteDirtyProvider>
       <section className={styles.section} aria-labelledby="quote-edit">
         <h2 id="quote-edit" className={styles.subtitle}>
           견적 작성
@@ -47,10 +46,7 @@ export async function QuoteSection({ detail }: { detail: TaskDetail }) {
               이 초안은 견적 번호 <strong>{currentFinal.quote_number}</strong>(으)로 확정했습니다. 아래에서 PDF를 받을 수 있습니다.
             </p>
           ) : (
-            <ActionForm action={finalizeQuoteAction} submitLabel="확정하고 견적 번호 받기" pendingLabel="확정 중…">
-              <input type="hidden" name="taskId" value={detail.task.id} />
-              <input type="hidden" name="versionId" value={current.id} />
-            </ActionForm>
+            <QuoteFinalizeForm taskId={detail.task.id} versionId={current.id} />
           )}
         </section>
       )}
@@ -75,6 +71,6 @@ export async function QuoteSection({ detail }: { detail: TaskDetail }) {
           </ul>
         </section>
       )}
-    </>
+    </QuoteDirtyProvider>
   );
 }
