@@ -35,7 +35,7 @@ export const INQ_COPY = {
   deletePending: "삭제 중...",
   deleteCancel: "취소",
   deleted: (refCode: string) => `상담(${refCode})이 영구 삭제되었습니다.`,
-  // ADM-A1 상담 메모·다음 연락일(AGY 문구 확정 전 Backend 초안)
+  // ADM-A1 상담 메모·다음 연락일(AGY 문구 PASS msg_363a24cb9163)
   dueTab: "오늘 연락할 상담",
   dueEmpty: "오늘까지 연락할 상담이 없습니다. 상담을 고른 뒤 다음 연락일을 정하면 그날부터 여기에 나옵니다.",
   dueLine: (date: string, notes: number) => `연락일 ${date}${notes ? ` · 메모 ${notes}개` : ""}`,
@@ -47,6 +47,7 @@ export const INQ_COPY = {
   nextPending: "저장 중…",
   nextDone: "다음 연락일을 저장했습니다.",
   nextClear: "연락일 지우기",
+  nextClearPending: "지우는 중…",
   nextCleared: "다음 연락일을 지웠습니다.",
   nextHint: "오늘부터 2년 안의 날짜를 고릅니다. 종료가 아닌 상담은 그날부터 「오늘 연락할 상담」에 나옵니다.",
   notesHeading: "상담 메모",

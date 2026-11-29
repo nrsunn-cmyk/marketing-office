@@ -55,7 +55,7 @@ export function InquiryFollowupPanel({
           </div>
         </ActionForm>
         {next && (
-          <ActionForm action={nextAction} submitLabel={C.nextClear} pendingLabel={C.nextPending} variant="secondary">
+          <ActionForm action={nextAction} submitLabel={C.nextClear} pendingLabel={C.nextClearPending} variant="secondary">
             <input type="hidden" name="id" value={inquiryId} />
             <input type="hidden" name="expected" value={next} />
             <input type="hidden" name="clear" value="1" />
