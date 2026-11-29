@@ -310,32 +310,35 @@ export async function listAdminPublicInquiries(
     p_before_id: opts.before?.beforeId ?? null,
   });
   if (error) return rpcFail("listAdminPublicInquiries", error);
-  const rows: AdminPublicInquiry[] = ((data ?? []) as Array<Record<string, unknown>>).map((r) => {
-    const services = Array.isArray(r.services) ? (r.services as unknown[]).map(String) : [];
-    const opt = (v: unknown) => (v === null || v === undefined ? null : String(v));
-    return {
-      id: String(r.id),
-      refCode: String(r.ref_code),
-      createdAt: String(r.created_at),
-      status: (isPublicInquiryStatus(r.status) ? r.status : "new") as PublicInquiryStatus,
-      companyName: String(r.company_name),
-      contactName: String(r.contact_name),
-      phone: String(r.phone),
-      services,
-      serviceLabels: services.map(serviceLabel),
-      otherService: opt(r.other_service),
-      message: String(r.message),
-      referenceUrl: opt(r.reference_url),
-      desiredTimeline: opt(r.desired_timeline),
-      budgetRange: opt(r.budget_range),
-      privacyConsentAt: String(r.privacy_consent_at),
-      consentVersion: String(r.consent_version),
-      statusChangedAt: opt(r.status_changed_at),
-      updatedAt: String(r.updated_at),
-    };
-  });
+  const rows = ((data ?? []) as Array<Record<string, unknown>>).map(toAdminPublicInquiry);
   const last = rows.at(-1);
   return ok({ rows, next: rows.length === limit && last ? { beforeCreated: last.createdAt, beforeId: last.id } : null });
+}
+
+/** 상담 RPC 한 행(admin_list_public_inquiries 와 같은 열) → 화면 값. ADM-A1 오늘 연락할 상담 목록도 같이 쓴다 */
+export function toAdminPublicInquiry(r: Record<string, unknown>): AdminPublicInquiry {
+  const services = Array.isArray(r.services) ? (r.services as unknown[]).map(String) : [];
+  const opt = (v: unknown) => (v === null || v === undefined ? null : String(v));
+  return {
+    id: String(r.id),
+    refCode: String(r.ref_code),
+    createdAt: String(r.created_at),
+    status: (isPublicInquiryStatus(r.status) ? r.status : "new") as PublicInquiryStatus,
+    companyName: String(r.company_name),
+    contactName: String(r.contact_name),
+    phone: String(r.phone),
+    services,
+    serviceLabels: services.map(serviceLabel),
+    otherService: opt(r.other_service),
+    message: String(r.message),
+    referenceUrl: opt(r.reference_url),
+    desiredTimeline: opt(r.desired_timeline),
+    budgetRange: opt(r.budget_range),
+    privacyConsentAt: String(r.privacy_consent_at),
+    consentVersion: String(r.consent_version),
+    statusChangedAt: opt(r.status_changed_at),
+    updatedAt: String(r.updated_at),
+  };
 }
 
 /** 상태별 개수(신규·연락함·견적 발송·종료 순서, 없는 상태도 0) */
