@@ -77,9 +77,12 @@ export async function getInquiryFollowup(inquiryId: string): Promise<Result<Inqu
   return ok({ nextContactOn: isIsoDate(j.nextContactOn) ? j.nextContactOn : null, notes });
 }
 
-/** 메모 더하기(앞뒤 공백 뗌, 1~1000자) */
+/** 줄바꿈을 LF 하나로(브라우저 폼은 CRLF 로 보낸다 — 한 줄바꿈이 두 글자로 세지지 않게, QA-ADM-A1-NOTES-01 D1) + 앞뒤 공백 제거 */
+export const normalizeNoteBody = (v: string) => v.replace(/\r\n?/g, "\n").trim();
+
+/** 메모 더하기(줄바꿈 맞춤, 앞뒤 공백 뗌, 1~1000자) */
 export async function addInquiryNote(input: { inquiryId: string; body: string }): Promise<Result<{ id: string; createdAt: string }>> {
-  const body = input.body.trim();
+  const body = normalizeNoteBody(input.body);
   if (!body) return fail("VALIDATION", MSG.noteEmpty);
   if ([...body].length > INQUIRY_NOTE_MAX) return fail("VALIDATION", MSG.noteTooLong);
   if (!UUID.test(input.inquiryId)) return fail("NOT_FOUND", MSG.inquiryNotFound);

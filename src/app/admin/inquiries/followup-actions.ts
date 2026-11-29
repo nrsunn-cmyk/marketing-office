@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addInquiryNote, INQUIRY_NOTE_MAX, isIsoDate, setInquiryNextContact } from "@/features/admin/inquiry-notes";
+import { addInquiryNote, INQUIRY_NOTE_MAX, isIsoDate, normalizeNoteBody, setInquiryNextContact } from "@/features/admin/inquiry-notes";
 import type { FormState } from "../../_components/form-state";
 import { INQ_COPY } from "./inquiry-copy";
 
@@ -11,9 +11,10 @@ import { INQ_COPY } from "./inquiry-copy";
  */
 export async function addInquiryNoteAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const inquiryId = String(fd.get("id") ?? "");
-  const body = String(fd.get("body") ?? "");
-  if (!body.trim()) return { errors: { body: "메모 내용을 입력해 주세요." } };
-  if ([...body.trim()].length > INQUIRY_NOTE_MAX) return { errors: { body: `메모는 ${INQUIRY_NOTE_MAX}자 이하로 입력해 주세요.` } };
+  // 줄바꿈 CRLF → LF 로 맞춘 뒤 잰다(입력 칸 maxLength 와 같은 기준, QA-ADM-A1-NOTES-01 D1)
+  const body = normalizeNoteBody(String(fd.get("body") ?? ""));
+  if (!body) return { errors: { body: "메모 내용을 입력해 주세요." } };
+  if ([...body].length > INQUIRY_NOTE_MAX) return { errors: { body: `메모는 ${INQUIRY_NOTE_MAX}자 이하로 입력해 주세요.` } };
   const r = await addInquiryNote({ inquiryId, body });
   if (!r.ok) return r.code === "VALIDATION" ? { errors: { body: r.message } } : { message: r.message };
   revalidatePath("/admin/inquiries");

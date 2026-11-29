@@ -125,6 +125,14 @@ describe("메모", () => {
     await expectDbError(addNote(randomUUID(), "메모"), /NOT_FOUND/);
     await expectDbError(followup(randomUUID()), /NOT_FOUND/);
   });
+  it("줄바꿈 CRLF·CR 은 LF 로 저장하고 한 글자로 센다(QA-ADM-A1-NOTES-01 D1)", async () => {
+    const id = await submit();
+    await addNote(id, `${"가".repeat(998)}\r\n나`);
+    await addNote(id, "첫 줄\r둘째 줄");
+    const bodies = (await followup(id)).notes.map((n) => n.body);
+    expect(bodies).toEqual(["첫 줄\n둘째 줄", `${"가".repeat(998)}\n나`]);
+    expect(bodies.some((b) => b.includes("\r"))).toBe(false);
+  });
   it("고치기·직접 지우기·비우기는 막힌다(관리 역할로도)", async () => {
     const id = await submit();
     await addNote(id, "지우면 안 되는 메모");

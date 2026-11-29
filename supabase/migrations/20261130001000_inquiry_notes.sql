@@ -95,13 +95,13 @@ $$;
 revoke execute on function public.admin_public_inquiry_followup(uuid) from public, anon;
 grant execute on function public.admin_public_inquiry_followup(uuid) to authenticated;
 
--- 메모 더하기(앞뒤 공백 뗌, 1~1000자)
+-- 메모 더하기(줄바꿈 CRLF·CR → LF, 앞뒤 공백 뗌, 1~1000자). 브라우저 폼은 줄바꿈을 CRLF 로 보낸다(QA-ADM-A1-NOTES-01 D1)
 create or replace function public.admin_add_public_inquiry_note(p_inquiry_id uuid, p_body text)
 returns table (id uuid, created_at timestamptz)
 language plpgsql security definer set search_path = '' as $$
 declare
   me   uuid := app.assert_admin();
-  v    text := btrim(coalesce(p_body, ''));
+  v    text := btrim(replace(replace(coalesce(p_body, ''), E'\r\n', E'\n'), E'\r', E'\n'));
   nid  uuid := gen_random_uuid();
   v_at timestamptz := now();
 begin

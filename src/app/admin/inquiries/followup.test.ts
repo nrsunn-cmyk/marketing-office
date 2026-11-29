@@ -10,6 +10,7 @@ const setMock = vi.fn();
 vi.mock("@/features/admin/inquiry-notes", () => ({
   INQUIRY_NOTE_MAX: 1000,
   isIsoDate: (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v),
+  normalizeNoteBody: (v: string) => v.replace(/\r\n?/g, "\n").trim(),
   addInquiryNote: (...a: unknown[]) => addMock(...a),
   setInquiryNextContact: (...a: unknown[]) => setMock(...a),
 }));
@@ -50,6 +51,9 @@ describe("서버 동작", () => {
     addMock.mockResolvedValue({ ok: true, data: { id: "n", createdAt: "t" } });
     expect(await addInquiryNoteAction({}, fd({ id: ID, body: "통화함" }))).toEqual({ ok: true, message: INQ_COPY.noteDone });
     expect(addMock).toHaveBeenCalledWith({ inquiryId: ID, body: "통화함" });
+    // 브라우저 폼은 줄바꿈을 CRLF 로 보낸다: 998자 + 줄바꿈 + 1자 = 1000자로 받아 LF 로 넘긴다(QA-ADM-A1-NOTES-01 D1)
+    expect(await addInquiryNoteAction({}, fd({ id: ID, body: `${"가".repeat(998)}\r\n나` }))).toEqual({ ok: true, message: INQ_COPY.noteDone });
+    expect(addMock).toHaveBeenLastCalledWith({ inquiryId: ID, body: `${"가".repeat(998)}\n나` });
     addMock.mockResolvedValue({ ok: false, code: "NOT_FOUND", message: "없음" });
     expect(await addInquiryNoteAction({}, fd({ id: ID, body: "a" }))).toEqual({ message: "없음" });
   });

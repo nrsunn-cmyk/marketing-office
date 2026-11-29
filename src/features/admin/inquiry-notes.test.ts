@@ -78,6 +78,12 @@ describe("메모 더하기", () => {
     st.result.admin_add_public_inquiry_note = { data: [{ id: "n", created_at: "t" }], error: null };
     expect((await m.addInquiryNote({ inquiryId: ID, body: "😀".repeat(1000) })).ok).toBe(true);
   });
+  it("줄바꿈 CRLF·CR 은 LF 하나로 세고 보낸다(QA-ADM-A1-NOTES-01 D1)", async () => {
+    expect(m.normalizeNoteBody(" a\r\nb\rc\n ")).toBe("a\nb\nc");
+    st.result.admin_add_public_inquiry_note = { data: [{ id: "n", created_at: "t" }], error: null };
+    expect((await m.addInquiryNote({ inquiryId: ID, body: `${"가".repeat(998)}\r\n나` })).ok).toBe(true);
+    expect(st.calls[0]!.args!.p_body).toBe(`${"가".repeat(998)}\n나`);
+  });
   it("지워진 상담은 NOT_FOUND 안내, DB 검사 문구는 그대로", async () => {
     st.result.admin_add_public_inquiry_note = { data: null, error: { code: "P0002", message: "NOT_FOUND: 상담 접수를 찾을 수 없습니다" } };
     expect(await m.addInquiryNote({ inquiryId: ID, body: "a" })).toEqual({ ok: false, code: "NOT_FOUND", message: "상담 접수를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." });
