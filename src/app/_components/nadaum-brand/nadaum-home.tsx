@@ -31,7 +31,10 @@ export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
                 {n.label}
               </a>
             ))}
-            {/* 모바일: 로고와 '상담하기'를 먼저, 나머지 이동은 간결한 메뉴로(기획서 SECTION 00) */}
+            <Link href="/login" className={`${s.navLink} ${s.navWide} ${s.navAuth}`}>
+              {CTA.auth}
+            </Link>
+            {/* 모바일: 로고와 '상담하기'를 먼저, 나머지 이동(로그인·가입 포함)은 간결한 메뉴로 */}
             <details className={s.navMenu}>
               <summary className={s.navMenuBtn}>메뉴</summary>
               <ul className={s.navMenuList}>
@@ -42,6 +45,11 @@ export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
                     </a>
                   </li>
                 ))}
+                <li>
+                  <Link href="/login" className={s.navLink}>
+                    {CTA.auth}
+                  </Link>
+                </li>
               </ul>
             </details>
             <a href="#contact" className={`${s.btn} ${s.btnPrimary}`}>
