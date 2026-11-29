@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { DueInquiry, InquiryFollowup } from "@/features/admin/inquiry-notes";
 import type { AdminPublicInquiry, PublicInquiryStatus } from "@/features/public-inquiries/contract";
 import { ActionForm } from "../../_components/action-form";
 import type { FormState } from "../../_components/form-state";
@@ -8,6 +9,7 @@ import { kstDateTime, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
 import { DeleteInquiry } from "./delete-inquiry";
 import { inquiriesHref } from "./inquiries-href";
+import { InquiryFollowupPanel } from "./inquiry-followup";
 import { INQ_COPY as C, INQ_STATUS_LABEL, INQ_STATUS_ORDER } from "./inquiry-copy";
 
 /**
@@ -27,6 +29,14 @@ export interface InquiriesViewProps {
   action: (prev: FormState, fd: FormData) => Promise<FormState>;
   /** 건별 영구 삭제 서버 동작(NADAUM-INQUIRY-DELETE-FRONT-01) */
   deleteAction: (prev: FormState, fd: FormData) => Promise<FormState>;
+  /** ADM-A1: 「오늘 연락할 상담」 보기인지(이때 rows 는 연락일 이른 순, 쪽 넘김 없음) */
+  due?: boolean;
+  /** ADM-A1: 고른 상담의 메모·다음 연락일(못 불러오면 null, 고른 상담이 없으면 undefined) */
+  followup?: InquiryFollowup | null;
+  /** ADM-A1: 한국 날짜 오늘(YYYY-MM-DD) */
+  today?: string;
+  noteAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  nextAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
 }
 
 // 주소 도우미는 inquiries-href.ts 로 옮겼다(기존 가져오기 유지용 다시 내보내기)
@@ -37,7 +47,23 @@ function UserText({ children, block = false }: { children: string; block?: boole
   return <bdi className={block ? `${ad.userText} ${ad.userBlock}` : ad.userText}>{children}</bdi>;
 }
 
-export function InquiriesView({ counts, rows, nextCursor, status, cursor, selectedId, action, deleteAction }: InquiriesViewProps) {
+const dueOf = (r: AdminPublicInquiry) => ("nextContactOn" in r ? (r as DueInquiry) : null);
+
+export function InquiriesView({
+  counts,
+  rows,
+  nextCursor,
+  status,
+  cursor,
+  selectedId,
+  action,
+  deleteAction,
+  due = false,
+  followup,
+  today,
+  noteAction,
+  nextAction,
+}: InquiriesViewProps) {
   const total = counts ? INQ_STATUS_ORDER.reduce((n, s) => n + counts[s], 0) : null;
   const selected = selectedId && rows ? (rows.find((r) => r.id === selectedId) ?? null) : null;
   const tabs: { key: PublicInquiryStatus | null; label: string; n: number | null }[] = [
@@ -50,7 +76,7 @@ export function InquiriesView({ counts, rows, nextCursor, status, cursor, select
       <nav aria-label="처리 상태로 거르기">
         <ul className={ad.tabs}>
           {tabs.map((t) => {
-            const on = t.key === status;
+            const on = !due && t.key === status;
             return (
               <li key={t.label}>
                 <Link href={inquiriesHref({ status: t.key })} className={`${ad.tab} ${on ? ad.tabActive : ""}`} aria-current={on ? "page" : undefined}>
@@ -60,6 +86,12 @@ export function InquiriesView({ counts, rows, nextCursor, status, cursor, select
               </li>
             );
           })}
+          <li>
+            <Link href={inquiriesHref({ due: true })} className={`${ad.tab} ${due ? ad.tabActive : ""}`} aria-current={due ? "page" : undefined}>
+              {C.dueTab}
+              {due && rows ? ` ${rows.length.toLocaleString("ko-KR")}건` : ""}
+            </Link>
+          </li>
         </ul>
       </nav>
 
@@ -73,7 +105,7 @@ export function InquiriesView({ counts, rows, nextCursor, status, cursor, select
               {C.loadError}
             </p>
           ) : rows.length === 0 ? (
-            <p className={styles.muted}>{status ? C.emptyFiltered : C.empty}</p>
+            <p className={styles.muted}>{due ? C.dueEmpty : status ? C.emptyFiltered : C.empty}</p>
           ) : (
             <TableWrap label={C.listHeading}>
               <table className={styles.table}>
@@ -91,6 +123,7 @@ export function InquiriesView({ counts, rows, nextCursor, status, cursor, select
                 <tbody>
                   {rows.map((r) => {
                     const on = r.id === selectedId;
+                    const d = dueOf(r);
                     return (
                       <tr key={r.id} className={on ? ad.rowSelected : undefined} aria-current={on ? "true" : undefined}>
                         {/* 좌우 분할의 왼쪽 칸에 맞게 두 값씩 한 칸에(열 5개) */}
@@ -111,9 +144,10 @@ export function InquiriesView({ counts, rows, nextCursor, status, cursor, select
                           <span className={ad.statusPill} data-status={r.status}>
                             {INQ_STATUS_LABEL[r.status]}
                           </span>
+                          {d && <span className={ad.subLine}>{C.dueLine(d.nextContactOn, d.noteCount)}</span>}
                         </td>
                         <td data-label="자세히">
-                          <Link href={inquiriesHref({ status, before: cursor, id: r.id })} className={styles.secondaryButton} aria-label={`${r.refCode} 상담 보기`}>
+                          <Link href={inquiriesHref({ status, before: cursor, id: r.id, due })} className={styles.secondaryButton} aria-label={`${r.refCode} 상담 보기`}>
                             {C.view}
                           </Link>
                         </td>
@@ -149,7 +183,17 @@ export function InquiriesView({ counts, rows, nextCursor, status, cursor, select
           ) : !selected ? (
             <p className={styles.muted}>{C.notInPage}</p>
           ) : (
-            <Detail r={selected} action={action} deleteAction={deleteAction} status={status} cursor={cursor} />
+            <Detail
+              r={selected}
+              action={action}
+              deleteAction={deleteAction}
+              status={status}
+              cursor={cursor}
+              followup={followup}
+              today={today}
+              noteAction={noteAction}
+              nextAction={nextAction}
+            />
           )}
         </section>
       </div>
@@ -163,7 +207,11 @@ function Detail({
   deleteAction,
   status,
   cursor,
-}: Pick<InquiriesViewProps, "action" | "deleteAction" | "status" | "cursor"> & { r: AdminPublicInquiry }) {
+  followup,
+  today,
+  noteAction,
+  nextAction,
+}: Pick<InquiriesViewProps, "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction"> & { r: AdminPublicInquiry }) {
   const rows: [string, ReactNode][] = [
     ["접수 번호", r.refCode],
     ["접수 시각", kstDateTime(r.createdAt)],
@@ -212,6 +260,10 @@ function Detail({
           </select>
         </div>
       </ActionForm>
+      {/* ADM-A1 다음 연락일·상담 메모(상태 바꾸기 아래, 삭제 위) */}
+      {followup !== undefined && today && noteAction && nextAction && (
+        <InquiryFollowupPanel inquiryId={r.id} followup={followup} today={today} noteAction={noteAction} nextAction={nextAction} />
+      )}
       {/* 상세 칸 맨 아래 위험 동작(2단계 확인). 고른 상담이 바뀌면 확인 영역을 닫은 새 상태로 */}
       <DeleteInquiry key={r.id} id={r.id} refCode={r.refCode} status={status} cursor={cursor} action={deleteAction} />
     </div>

@@ -1,0 +1,35 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { addInquiryNote, INQUIRY_NOTE_MAX, isIsoDate, setInquiryNextContact } from "@/features/admin/inquiry-notes";
+import type { FormState } from "../../_components/form-state";
+import { INQ_COPY } from "./inquiry-copy";
+
+/**
+ * ADM-A1: 공개 상담 메모 남기기·다음 연락일 정하기(관리자). 계약 함수(src/features/admin/inquiry-notes.ts)만 부른다.
+ * 비관리자·없는 상담은 서버가 NOT_FOUND. 다음 연락일은 화면이 보던 값(expected)과 다르면 CONFLICT → 새로 고침 안내.
+ */
+export async function addInquiryNoteAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const inquiryId = String(fd.get("id") ?? "");
+  const body = String(fd.get("body") ?? "");
+  if (!body.trim()) return { errors: { body: "메모 내용을 입력해 주세요." } };
+  if ([...body.trim()].length > INQUIRY_NOTE_MAX) return { errors: { body: `메모는 ${INQUIRY_NOTE_MAX}자 이하로 입력해 주세요.` } };
+  const r = await addInquiryNote({ inquiryId, body });
+  if (!r.ok) return r.code === "VALIDATION" ? { errors: { body: r.message } } : { message: r.message };
+  revalidatePath("/admin/inquiries");
+  return { ok: true, message: INQ_COPY.noteDone };
+}
+
+export async function setNextContactAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const inquiryId = String(fd.get("id") ?? "");
+  const clear = fd.get("clear") === "1";
+  const raw = String(fd.get("date") ?? "").trim();
+  const expectedRaw = String(fd.get("expected") ?? "").trim();
+  const expected = expectedRaw === "" ? null : expectedRaw;
+  if (expected !== null && !isIsoDate(expected)) return { message: "날짜 형식이 올바르지 않습니다." };
+  if (!clear && !isIsoDate(raw)) return { errors: { date: "날짜를 골라 주세요." } };
+  const r = await setInquiryNextContact({ inquiryId, date: clear ? null : raw, expected });
+  if (!r.ok) return r.code === "VALIDATION" ? { errors: { date: r.message } } : { message: r.message };
+  revalidatePath("/admin/inquiries");
+  return { ok: true, message: clear ? INQ_COPY.nextCleared : INQ_COPY.nextDone };
+}

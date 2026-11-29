@@ -601,3 +601,24 @@
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
+
+/* ADM-A1 상담 상세: 다음 연락일·상담 메모(AGY 시각 검수 전 기존 토큰만) */
+.followupBlock {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-4);
+}
+.followupHeading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+.noteList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
