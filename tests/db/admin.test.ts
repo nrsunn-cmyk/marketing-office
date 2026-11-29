@@ -173,9 +173,35 @@ describe("열람 기록 보호·회수", () => {
     // admin_*public_inquir* 3개는 NADAUM-BRAND-BACKEND-01(20261123010000)에서 더했다
     // admin_delete_public_inquiry 는 NADAUM-INQUIRY-DELETE-BACKEND-01(20261123011000)에서 더했다
     // admin_public_inquiry_new_count 는 ADMIN-INQUIRY-COUNT-LITE-01(20261123012000)에서 더했다(기록 없는 배지용)
+    // admin_dev_* 15개(멤버 등록·관리 포함)는 DEV-DOCS-01(20261129002000)에서 더했다
     expect(fns.map((f) => f.name)).toEqual([
-      "admin_delete_public_inquiry", "admin_list_accounts", "admin_list_audit", "admin_list_pending_allowlist", "admin_list_public_inquiries", "admin_p3_progress", "admin_p4_execution",
-      "admin_public_inquiry_counts", "admin_public_inquiry_new_count", "admin_set_public_inquiry_status", "admin_usage_summary", "admin_whoami",
+      "admin_delete_public_inquiry",
+      "admin_dev_bootstrap_project",
+      "admin_dev_create_request",
+      "admin_dev_decide_request",
+      "admin_dev_get_doc",
+      "admin_dev_get_request",
+      "admin_dev_get_task",
+      "admin_dev_list_docs",
+      "admin_dev_list_requests",
+      "admin_dev_list_tasks",
+      "admin_dev_overview",
+      "admin_dev_revision_bases",
+      "admin_dev_set_deploy",
+      "admin_dev_set_member",
+      "admin_dev_transition_task",
+      "admin_dev_upsert_task",
+      "admin_list_accounts",
+      "admin_list_audit",
+      "admin_list_pending_allowlist",
+      "admin_list_public_inquiries",
+      "admin_p3_progress",
+      "admin_p4_execution",
+      "admin_public_inquiry_counts",
+      "admin_public_inquiry_new_count",
+      "admin_set_public_inquiry_status",
+      "admin_usage_summary",
+      "admin_whoami",
     ]);
     for (const f of fns) expect(f).toEqual({ name: f.name, secdef: true, cfg: ['search_path=""'], anon: false, auth: true });
     // app 보조 함수 5개(트리거 함수 포함)는 로그인·익명·public 모두 실행 불가

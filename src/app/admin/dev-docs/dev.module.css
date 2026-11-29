@@ -1,0 +1,38 @@
+/* DEV-DOCS-01 개발 문서 관리 화면 전용(관리자 공용 admin.module.css 는 건드리지 않는다 — 다른 브랜치와 병합 충돌 방지). 색은 기존 토큰만 */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.choice label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+}
+.rawDoc {
+  max-height: 560px;
+  overflow: auto;
+  white-space: pre;
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  counter-reset: line;
+}
+.needsFill {
+  color: var(--warning-text);
+  font-weight: var(--font-weight-medium);
+}
+.fetchError {
+  color: var(--danger-text);
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-2);
+}

@@ -1,0 +1,58 @@
+{
+  "docs": [
+    {
+      "path": "docs/dev-management/README.md",
+      "layer": "common",
+      "title": "개발 문서 관리 — 원본 위치",
+      "ownerRole": "backend",
+      "appliesTo": "모든 세션"
+    },
+    {
+      "path": "docs/dev-management/common.md",
+      "layer": "common",
+      "title": "공통 지침",
+      "ownerRole": "master",
+      "appliesTo": "모든 세션"
+    },
+    {
+      "path": "docs/dev-management/roles/master.md",
+      "layer": "role",
+      "title": "역할 — Master",
+      "role": "master",
+      "ownerRole": "master",
+      "appliesTo": "CX-MASTER-01"
+    },
+    {
+      "path": "docs/dev-management/roles/front.md",
+      "layer": "role",
+      "title": "역할 — Front",
+      "role": "front",
+      "ownerRole": "front",
+      "appliesTo": "CC-ENG-01"
+    },
+    {
+      "path": "docs/dev-management/roles/backend.md",
+      "layer": "role",
+      "title": "역할 — Backend",
+      "role": "backend",
+      "ownerRole": "backend",
+      "appliesTo": "CC-BACK-01"
+    },
+    {
+      "path": "docs/dev-management/roles/tester.md",
+      "layer": "role",
+      "title": "역할 — Tester",
+      "role": "tester",
+      "ownerRole": "tester",
+      "appliesTo": "CC-TEST-01"
+    },
+    {
+      "path": "docs/dev-management/roles/design.md",
+      "layer": "role",
+      "title": "역할 — Design",
+      "role": "design",
+      "ownerRole": "design",
+      "appliesTo": "AG-UI-01"
+    }
+  ]
+}

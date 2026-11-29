@@ -51,4 +51,7 @@ next-env.d.ts
 # 운영 비밀 값 (절대 커밋하지 않음)
 .env.production.local
 
+# 관리자 전용 운영 지침 원문
+/docs/dev-management/operating-guide.md
+
 .vercel

@@ -32,6 +32,7 @@ const TABS = [
   { href: "/admin", label: "가입자·업무실" },
   { href: "/admin/usage", label: "이용 현황" },
   { href: "/admin/audit", label: "감사 기록" },
+  { href: "/admin/dev-docs", label: "개발 문서 관리" }, // DEV-DOCS-01(하위 7메뉴는 dev-docs/dev-parts.tsx)
   { href: "/admin/p3", label: "P3 진행 현황" },
   { href: "/admin/p4", label: "P4 실행 현황" },
   { href: "/admin/inquiries", label: "공개 상담" },
