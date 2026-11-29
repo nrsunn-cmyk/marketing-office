@@ -39,7 +39,7 @@ describe("관리자 나다움 테마", () => {
     expect(h).not.toContain("관리자 · 읽기 전용");
     expect(h).toContain('href="/admin/inquiries"');
     expect(h).toContain('aria-current="page"');
-    expect((h.match(/href="\/admin/g) ?? []).length).toBe(6);
+    expect((h.match(/href="\/admin/g) ?? []).length).toBe(7); // DEV-DOCS-01: 개발 문서 탭
     expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
   });
 
