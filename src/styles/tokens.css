@@ -132,13 +132,13 @@
    5. Dark Theme Overrides (Attribute & Media Query)
    ========================================================================== */
 [data-theme="dark"] {
-  --bg-app: #090d16;
-  --bg-surface: #131b2e;
-  --bg-subtle: #1e293b;
-  --bg-hover: #27354f;
+  --bg-app: #040508;
+  --bg-surface: #0e121c;
+  --bg-subtle: #161d2e;
+  --bg-hover: #1f2940;
 
-  --border-subtle: #24334a;
-  --border-strong: #384c6c;
+  --border-subtle: #232c40;
+  --border-strong: #37435e;
 
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
@@ -146,8 +146,8 @@
   --text-dim: #64748b;
   --text-on-primary: #0b1220; /* 다크 모드 primary(#38bdf8) 위 고대비 텍스트 (대비 8.2:1, WCAG AAA 통과) */
 
-  --primary-50: #0f172a;
-  --primary-100: #1e293b;
+  --primary-50: #0e121c;
+  --primary-100: #161d2e;
   --primary-600: #38bdf8;
   --primary-700: #0ea5e9;
 
@@ -156,9 +156,9 @@
   --theme-badge-bg: rgba(37, 99, 235, 0.15);
   --theme-badge-border: rgba(96, 165, 250, 0.35);
   --theme-badge-text: #93c5fd;
-  --header-nav-bg: #0b1120;
+  --header-nav-bg: #05060a;
   --header-nav-text: #f8fafc;
-  --header-nav-border: #1e293b;
+  --header-nav-border: #1d2538;
 
   --success-bg: #064e3b;
   --success-border: #047857;
@@ -179,13 +179,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg-app: #090d16;
-    --bg-surface: #131b2e;
-    --bg-subtle: #1e293b;
-    --bg-hover: #27354f;
+    --bg-app: #040508;
+    --bg-surface: #0e121c;
+    --bg-subtle: #161d2e;
+    --bg-hover: #1f2940;
 
-    --border-subtle: #24334a;
-    --border-strong: #384c6c;
+    --border-subtle: #232c40;
+    --border-strong: #37435e;
 
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
@@ -193,8 +193,8 @@
     --text-dim: #64748b;
     --text-on-primary: #0b1220; /* 다크 모드 primary(#38bdf8) 위 고대비 텍스트 (대비 8.2:1, WCAG AAA 통과) */
 
-    --primary-50: #0f172a;
-    --primary-100: #1e293b;
+    --primary-50: #0e121c;
+    --primary-100: #161d2e;
     --primary-600: #38bdf8;
     --primary-700: #0ea5e9;
 
@@ -203,9 +203,9 @@
     --theme-badge-bg: rgba(37, 99, 235, 0.15);
     --theme-badge-border: rgba(96, 165, 250, 0.35);
     --theme-badge-text: #93c5fd;
-    --header-nav-bg: #0b1120;
+    --header-nav-bg: #05060a;
     --header-nav-text: #f8fafc;
-    --header-nav-border: #1e293b;
+    --header-nav-border: #1d2538;
 
     --success-bg: #064e3b;
     --success-border: #047857;

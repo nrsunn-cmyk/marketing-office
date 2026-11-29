@@ -1,33 +1,33 @@
 /*
- * NADAUM-BRAND-FRONT-01 공개 홍보 화면 스타일.
- * 토큰: AGY Design/nadaum-ui-20261123/tokens-nadaum-brand.css 값을 이 화면(.root) 안에만 둔다(업무실·관리자 화면에 번지지 않음).
- * 배치: AGY nadaum-brand-preview.html·NADAUM-BRAND-UI-SPEC-01. 다크 단일 테마(브랜드), 터치 44px, 포커스 청록 링.
+ * NADAUM-OBSIDIAN-LUXURY-RENEWAL-01 공개 홍보 화면 스타일 — 1안 옵시디언 크롬 럭셔리 (Obsidian Chrome Luxury).
+ * 명세: Design/nadaum-ui-20261128-luxury/OBSIDIAN-CHROME-RENEWAL-SPEC.md
+ * 다크 단일 테마(브랜드), 터치 44px, 포커스 청록 링, 플래티넘 크롬 CTA(14:1+ 대비).
  */
 .root {
-  --nd-bg-black: #06070c;
-  --nd-bg-navy: #101927;
-  --nd-bg-surface: #131c2e;
-  --nd-border-subtle: rgba(182, 122, 245, 0.22);
-  --nd-border-default: rgba(247, 248, 251, 0.14);
-  --nd-border-strong: rgba(247, 248, 251, 0.28);
-  --nd-text-white: #f7f8fb;
+  --nd-bg-black: #040508;
+  --nd-bg-navy: #0e121c;
+  --nd-bg-surface: #141a29;
+  --nd-border-subtle: rgba(216, 180, 254, 0.24);
+  --nd-border-default: rgba(255, 255, 255, 0.12);
+  --nd-border-strong: rgba(255, 255, 255, 0.26);
+  --nd-text-white: #f8fafc;
   --nd-text-muted: #cbd5e1;
   --nd-text-subtle: #94a3b8;
-  --nd-accent-lilac: #b67af5;
-  --nd-accent-cyan: #56ced8;
-  --nd-cta-bg: linear-gradient(135deg, #c79bff 0%, #b67af5 100%);
-  --nd-cta-text: #06070c;
-  --nd-focus-ring: 0 0 0 3px rgba(86, 206, 216, 0.6);
+  --nd-accent-lilac: #d8b4fe;
+  --nd-accent-cyan: #67e8f9;
+  --nd-cta-bg: linear-gradient(135deg, #ffffff 0%, #d8b4fe 100%);
+  --nd-cta-text: #05060a;
+  --nd-focus-ring: 0 0 0 3px rgba(103, 232, 249, 0.55);
   --nd-success-bg: rgba(16, 185, 129, 0.14);
   --nd-success-border: rgba(52, 211, 153, 0.45);
   --nd-success-text: #a7f3d0;
   --nd-danger-bg: rgba(239, 68, 68, 0.14);
   --nd-danger-border: rgba(248, 113, 113, 0.45);
   --nd-danger-text: #fecaca;
-  --nd-info-bg: rgba(86, 206, 216, 0.1);
-  --nd-info-border: rgba(86, 206, 216, 0.45);
+  --nd-info-bg: rgba(103, 232, 249, 0.1);
+  --nd-info-border: rgba(103, 232, 249, 0.45);
   --nd-max-width: 1280px;
-  --nd-radius-card: 20px;
+  --nd-radius-card: 24px;
   --nd-radius-pill: 9999px;
   --nd-radius-input: 12px;
   --nd-touch-min: 44px;
@@ -39,18 +39,16 @@
   min-height: 100dvh;
   color: var(--nd-text-white);
   line-height: 1.6;
-  /* 3안 스페이셜 벤토: 24px 청록 도트 그리드는 바탕에만, 글이 놓이는 면은 불투명 */
-  --nd-tile: #101927;
-  --nd-tile-border: rgba(247, 248, 251, 0.16);
-  --nd-tile-featured: #272744; /* 라일락 14% 를 #101927 위에 섞은 불투명 색 */
-  --nd-tile-cyan: #182f3c; /* 청록 12% 를 #101927 위에 섞은 불투명 색 */
+  /* 1안 옵시디언 크롬 럭셔리: 도트 패턴 제거, 피치 옵시디언 바탕 + 미세한 앰비언트 글로우 */
+  --nd-tile: rgba(14, 18, 28, 0.88);
+  --nd-tile-border: rgba(255, 255, 255, 0.14);
+  --nd-tile-featured: #1d1a33;
+  --nd-tile-cyan: #102430;
   background-color: var(--nd-bg-black);
   background-image:
-    radial-gradient(rgba(86, 206, 216, 0.16) 1px, transparent 1px),
-    radial-gradient(840px 420px at 85% 4%, rgba(182, 122, 245, 0.2), transparent 62%);
-  background-size:
-    24px 24px,
-    100% 100%;
+    radial-gradient(960px 480px at 84% 2%, rgba(182, 122, 245, 0.16), transparent 62%),
+    radial-gradient(760px 420px at 14% 28%, rgba(86, 206, 216, 0.08), transparent 64%);
+  background-size: 100% 100%;
 }
 
 /* 전역 a 색 규칙(:root:not([data-theme]) a, 우선순위 0,2,1)보다 강하게: 이 화면의 링크는 글자색을 따른다 */
@@ -104,9 +102,9 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  backdrop-filter: blur(14px);
-  background: rgba(6, 7, 12, 0.82);
-  border-bottom: 1px solid var(--nd-border-default);
+  backdrop-filter: blur(20px);
+  background: rgba(4, 5, 8, 0.78);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 .headerInner {
   min-height: var(--nd-header-h);
@@ -198,16 +196,25 @@
 .btn:hover {
   transform: translateY(-1px);
 }
-/* 라일락 단추 글자는 반드시 어두운 색(#06070C, 6.80:1). 흰 글자는 2.9:1 로 미달 — 단추·링크 모두 강하게 고정 */
+/* 플래티넘 크롬 단추 글자는 반드시 어두운 색(#05060a, 14:1+). 단추·링크 모두 강하게 고정 */
 .root .btnPrimary {
   background: var(--nd-cta-bg);
   color: var(--nd-cta-text);
+  box-shadow: 0 10px 28px -8px rgba(216, 180, 254, 0.45);
 }
-/* 3안 7번: 보조 버튼은 각진 12px + 테두리 0.28, 주 CTA 는 필 라일락 */
+.root .btnPrimary:hover {
+  box-shadow: 0 14px 34px -8px rgba(216, 180, 254, 0.62);
+}
+/* 1안 보조 버튼: 옵시디언 글래스 + 플래티넘 헤어라인 */
 .btnOutline {
-  border-color: var(--nd-border-strong);
-  border-radius: 12px;
-  background: var(--nd-tile);
+  border-color: rgba(255, 255, 255, 0.24);
+  border-radius: var(--nd-radius-pill);
+  background: rgba(14, 18, 28, 0.72);
+  backdrop-filter: blur(12px);
+}
+.btnOutline:hover {
+  border-color: rgba(216, 180, 254, 0.56);
+  background: rgba(24, 30, 48, 0.86);
 }
 .btn[aria-disabled="true"] {
   opacity: 0.7;
@@ -250,29 +257,42 @@
   word-break: keep-all;
 }
 
-/* SECTION 01 HERO — 3안: 글 타일 + 비주얼 타일 */
+/* SECTION 01 HERO — 1안 옵시디언 크롬 풀블리드 시네마틱 히어로(DOM 구조 유지) */
 .heroBento {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 18px;
+  position: relative;
+  overflow: hidden;
+  min-height: 580px;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #040508;
+  display: flex;
+  align-items: flex-end;
+  box-shadow: 0 32px 80px -24px rgba(0, 0, 0, 0.85);
 }
 .heroText {
+  position: relative;
+  z-index: 2;
   min-width: 0;
-  background: var(--nd-tile);
-  border: 1px solid var(--nd-tile-border);
-  border-radius: 24px;
-  padding: 40px 36px;
+  max-width: 660px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 56px 52px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-end;
 }
 .heroTitle {
-  font-size: clamp(30px, 4.2vw, 52px);
+  font-size: clamp(32px, 4.4vw, 56px);
   font-weight: 800;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
-  margin-bottom: 16px;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  margin-bottom: 18px;
   word-break: keep-all;
+  background: linear-gradient(180deg, #ffffff 18%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .ctaRow {
   display: flex;
@@ -280,25 +300,35 @@
   gap: 12px;
   margin-top: 28px;
 }
-/* 3안 v2: 자체 3D 이미지가 타일을 꽉 채운다(여백 없음, 넘치는 부분은 둥근 모서리 안에서 잘림) */
+/* 1안 풀블리드 실사 배경 + 시네마틱 다크 오버레이(좌측 텍스트 고대비 보장) */
 .heroVisual {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   display: flex;
   min-width: 0;
   overflow: hidden;
-  border-radius: 24px;
-  border: 1px solid rgba(86, 206, 216, 0.34);
-  background: #080c16;
+  border-radius: 0;
+  border: 0;
+  background: #040508;
 }
-/* 한 열(좁은 화면)에서는 16:10, 두 열에서는 글 타일 높이만큼 늘어나 cover 로 채운다 */
+.heroVisual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(95deg, rgba(4, 5, 8, 0.92) 0%, rgba(4, 5, 8, 0.72) 44%, rgba(4, 5, 8, 0.16) 100%),
+    linear-gradient(180deg, rgba(4, 5, 8, 0.1) 0%, rgba(4, 5, 8, 0.68) 100%);
+  pointer-events: none;
+}
 .mobius {
   display: block;
   width: 100%;
-  height: auto;
-  min-height: 100%;
-  aspect-ratio: 16 / 10;
+  height: 100%;
   object-fit: cover;
-  /* Tester F1(AGY 채택): 861~1023px 두 열에서 타일이 세로로 길어질 때 오른쪽 고리가 잘리지 않게 살짝 오른쪽 기준 */
-  object-position: 54% center;
+  object-position: 64% center;
+  filter: saturate(1.06) contrast(1.04);
 }
 
 /* SECTION 02 SERVICES · 04 WORKS */
@@ -315,32 +345,41 @@
 }
 .card {
   height: 100%;
-  background: var(--nd-bg-navy);
-  border: 1px solid var(--nd-border-default);
+  background: var(--nd-tile);
+  border: 1px solid var(--nd-tile-border);
   border-radius: var(--nd-radius-card);
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.8);
 }
 .serviceCard {
+  overflow: hidden;
   transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .serviceCard:hover {
-  border-color: var(--nd-accent-lilac);
-  transform: translateY(-2px);
+  border-color: rgba(216, 180, 254, 0.58);
+  transform: translateY(-3px);
+  box-shadow: 0 24px 52px -22px rgba(182, 122, 245, 0.24);
 }
 .cardImg {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  background: #090d16;
-  border-radius: 14px;
-  border: 1px solid var(--nd-border-default);
+  background: #06080f;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   display: block;
+  transition: transform 0.35s ease;
+}
+.serviceCard:hover .cardImg {
+  transform: scale(1.03);
 }
 .cardTitle {
   font-size: 20px;
@@ -681,7 +720,7 @@
 
 @media (max-width: 860px) {
   .heroBento {
-    grid-template-columns: 1fr;
+    min-height: 500px;
   }
   .grid3,
   .formGrid {
@@ -692,13 +731,21 @@
   }
 }
 
-/* 3안 5번: 320~640px 상담 벤토 18px, 히어로 타일 22px */
+/* 1안 모바일 반응형: 320~640px 풀블리드 히어로 가독성·여백 최적화 */
 @media (max-width: 640px) {
   .grid3.serviceGrid {
     grid-template-columns: 1fr;
   }
+  .heroBento {
+    min-height: 440px;
+    border-radius: 24px;
+  }
+  .heroVisual::after {
+    background:
+      linear-gradient(180deg, rgba(4, 5, 8, 0.42) 0%, rgba(4, 5, 8, 0.88) 65%, rgba(4, 5, 8, 0.96) 100%);
+  }
   .heroText {
-    padding: 22px;
+    padding: 28px 20px;
   }
   .contactBox {
     padding: 18px;
@@ -787,11 +834,22 @@
   text-align: left;
   font: inherit;
   color: inherit;
-  background: #101927;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  background: var(--nd-tile);
+  border: 1px solid var(--nd-tile-border);
+  border-radius: 24px;
   overflow: hidden;
   cursor: pointer;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.8);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.workCard:hover {
+  border-color: rgba(216, 180, 254, 0.58);
+  transform: translateY(-3px);
+  box-shadow: 0 24px 52px -22px rgba(182, 122, 245, 0.24);
 }
 .root .workCard:focus-visible {
   outline: 2px solid var(--nd-accent-lilac);
@@ -801,6 +859,7 @@
 .workCardMedia {
   position: relative;
   display: block;
+  overflow: hidden;
 }
 .workCardImg {
   display: block;
@@ -808,7 +867,11 @@
   height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  background: #090d16;
+  background: #06080f;
+  transition: transform 0.35s ease;
+}
+.workCard:hover .workCardImg {
+  transform: scale(1.04);
 }
 .workKind {
   position: absolute;
@@ -995,16 +1058,21 @@
 }
 
 /*
- * 움직임 줄이기(3안 8번): 파일 맨 끝에 둬서 같은 특이도의 .serviceCard:hover·.btn:hover 를 확실히 덮는다
- * (Tester QA-NADAUM-BRAND-CONCEPT3-01 F1: 앞에 있으면 translateY·전환이 남았음)
+ * 움직임 줄이기: 파일 맨 끝에 둬서 같은 특이도의 hover 전환·이동을 확실히 덮는다
  */
 @media (prefers-reduced-motion: reduce) {
   .btn,
-  .serviceCard {
+  .serviceCard,
+  .cardImg,
+  .workCard,
+  .workCardImg {
     transition: none;
   }
   .btn:hover,
-  .serviceCard:hover {
+  .serviceCard:hover,
+  .serviceCard:hover .cardImg,
+  .workCard:hover,
+  .workCard:hover .workCardImg {
     transform: none;
   }
 }
