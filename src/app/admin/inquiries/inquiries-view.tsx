@@ -38,6 +38,10 @@ export interface InquiriesViewProps {
   noteAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
   nextAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
   noteDeleteAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  /** ADM-A5: 찾기 조건(없으면 평소 목록). 탭·쪽·고르기 주소에 함께 싣는다 */
+  search?: { q: string; from: string; to: string };
+  /** ADM-A5: 찾기 조건이 틀렸을 때 안내(목록 대신 보인다) */
+  listError?: string | null;
 }
 
 // 주소 도우미는 inquiries-href.ts 로 옮겼다(기존 가져오기 유지용 다시 내보내기)
@@ -65,7 +69,11 @@ export function InquiriesView({
   noteAction,
   nextAction,
   noteDeleteAction,
+  search,
+  listError,
 }: InquiriesViewProps) {
+  const sq = search && !due ? { q: search.q || null, from: search.from || null, to: search.to || null } : {};
+  const searching = Boolean(sq.q || sq.from || sq.to);
   const total = counts ? INQ_STATUS_ORDER.reduce((n, s) => n + counts[s], 0) : null;
   const selected = selectedId && rows ? (rows.find((r) => r.id === selectedId) ?? null) : null;
   const tabs: { key: PublicInquiryStatus | null; label: string; n: number | null }[] = [
@@ -75,13 +83,19 @@ export function InquiriesView({
 
   return (
     <>
+      {!due && <SearchForm status={status} search={search} />}
+      {searching && (
+        <p className={styles.muted} role="status">
+          {C.searchOn}
+        </p>
+      )}
       <nav aria-label="처리 상태로 거르기">
         <ul className={ad.tabs}>
           {tabs.map((t) => {
             const on = !due && t.key === status;
             return (
               <li key={t.label}>
-                <Link href={inquiriesHref({ status: t.key })} className={`${ad.tab} ${on ? ad.tabActive : ""}`} aria-current={on ? "page" : undefined}>
+                <Link href={inquiriesHref({ status: t.key, ...sq })} className={`${ad.tab} ${on ? ad.tabActive : ""}`} aria-current={on ? "page" : undefined}>
                   {t.label}
                   {t.n !== null ? ` ${t.n.toLocaleString("ko-KR")}건` : ""}
                 </Link>
@@ -104,10 +118,10 @@ export function InquiriesView({
           </h2>
           {rows === null ? (
             <p className={styles.error} role="alert">
-              {C.loadError}
+              {listError ?? C.loadError}
             </p>
           ) : rows.length === 0 ? (
-            <p className={styles.muted}>{due ? C.dueEmpty : status ? C.emptyFiltered : C.empty}</p>
+            <p className={styles.muted}>{due ? C.dueEmpty : searching ? C.searchEmpty : status ? C.emptyFiltered : C.empty}</p>
           ) : (
             <TableWrap label={C.listHeading}>
               <table className={styles.table}>
@@ -149,7 +163,7 @@ export function InquiriesView({
                           {d && <span className={ad.subLine}>{C.dueLine(d.nextContactOn, d.noteCount)}</span>}
                         </td>
                         <td data-label="자세히">
-                          <Link href={inquiriesHref({ status, before: cursor, id: r.id, due })} className={styles.secondaryButton} aria-label={`${r.refCode} 상담 보기`}>
+                          <Link href={inquiriesHref({ status, before: cursor, id: r.id, due, ...sq })} className={styles.secondaryButton} aria-label={`${r.refCode} 상담 보기`}>
                             {C.view}
                           </Link>
                         </td>
@@ -163,12 +177,12 @@ export function InquiriesView({
           {(cursor || nextCursor) && (
             <p className={ad.pager}>
               {cursor && (
-                <Link href={inquiriesHref({ status })} className={styles.secondaryButton}>
+                <Link href={inquiriesHref({ status, ...sq })} className={styles.secondaryButton}>
                   {C.first}
                 </Link>
               )}
               {nextCursor && (
-                <Link href={inquiriesHref({ status, before: nextCursor })} className={styles.secondaryButton}>
+                <Link href={inquiriesHref({ status, before: nextCursor, ...sq })} className={styles.secondaryButton}>
                   {C.next}
                 </Link>
               )}
@@ -201,6 +215,39 @@ export function InquiriesView({
         </section>
       </div>
     </>
+  );
+}
+
+/** ADM-A5 찾기(GET). 자바스크립트 없이도 주소로 동작하고, 지금 상태 탭을 유지한다 */
+function SearchForm({ status, search }: { status: PublicInquiryStatus | null; search?: { q: string; from: string; to: string } }) {
+  const on = Boolean(search && (search.q || search.from || search.to));
+  return (
+    <form className={ad.filters} action="/admin/inquiries" role="search" aria-label={C.searchHeading}>
+      {status && <input type="hidden" name="status" value={status} />}
+      <div className={styles.field}>
+        <label htmlFor="inq-q">{C.searchQ}</label>
+        <input id="inq-q" name="q" type="search" maxLength={50} defaultValue={search?.q ?? ""} aria-describedby="inq-search-hint" />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="inq-from">{C.searchFrom}</label>
+        <input id="inq-from" name="from" type="date" defaultValue={search?.from ?? ""} />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="inq-to">{C.searchTo}</label>
+        <input id="inq-to" name="to" type="date" defaultValue={search?.to ?? ""} />
+      </div>
+      <button type="submit" className={styles.secondaryButton}>
+        {C.searchSubmit}
+      </button>
+      {on && (
+        <Link href={inquiriesHref({ status })} className={styles.secondaryButton}>
+          {C.searchClear}
+        </Link>
+      )}
+      <p id="inq-search-hint" className={styles.muted}>
+        {C.searchHint}
+      </p>
+    </form>
   );
 }
 

@@ -18,11 +18,26 @@ export function parseInquiryCursor(v: unknown): AdminPublicInquiryCursor | undef
 export const cursorText = (c: AdminPublicInquiryCursor | null | undefined) => (c ? `${c.beforeCreated}|${c.beforeId}` : null);
 
 /** 주소 만들기(상태·쪽·고른 상담, 삭제 직후 안내용 참조 번호) */
-export function inquiriesHref(p: { status?: PublicInquiryStatus | null; before?: string | null; id?: string | null; deleted?: string | null; due?: boolean }): string {
+export function inquiriesHref(p: {
+  status?: PublicInquiryStatus | null;
+  before?: string | null;
+  id?: string | null;
+  deleted?: string | null;
+  due?: boolean;
+  /** ADM-A5 찾기 조건(due 보기에서는 싣지 않는다) */
+  q?: string | null;
+  from?: string | null;
+  to?: string | null;
+}): string {
   const q = new URLSearchParams();
   // ADM-A1 「오늘 연락할 상담」 보기(상태·쪽 거르기와 함께 쓰지 않는다)
   if (p.due) q.set("due", "1");
   if (p.status && !p.due) q.set("status", p.status);
+  if (!p.due) {
+    if (p.q) q.set("q", p.q);
+    if (p.from) q.set("from", p.from);
+    if (p.to) q.set("to", p.to);
+  }
   if (p.before && !p.due) q.set("before", p.before);
   if (p.id) q.set("id", p.id);
   if (p.deleted) q.set("deleted", p.deleted);

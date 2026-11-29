@@ -6,6 +6,7 @@ import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, requireAdminOr404 } from "../admin-parts";
 import { getInquiryFollowup, listDueInquiries } from "@/features/admin/inquiry-notes";
+import { hasInquirySearch, searchAdminPublicInquiries } from "@/features/admin/inquiry-search";
 import { deleteInquiryAction, setInquiryStatusAction } from "./actions";
 import { addInquiryNoteAction, deleteInquiryNoteAction, setNextContactAction } from "./followup-actions";
 import { deleteByPhoneAction, findByPhoneAction } from "../batch1-actions";
@@ -52,7 +53,12 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
   const deleted = isInquiryRefCode(sp.deleted) ? sp.deleted : null;
   // ADM-A1 「오늘 연락할 상담」 보기(due=1): 상태·쪽 대신 연락일이 오늘까지인 건(최대 200)
   const due = sp.due === "1";
+  // ADM-A5 찾기 조건(주소 글자 그대로, 길이만 자른다. 검사는 서버 함수가 한다)
+  const pick = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  const search = { q: pick(sp.q, 60), from: pick(sp.from, 10), to: pick(sp.to, 10) };
+  const searching = !due && hasInquirySearch(search);
   const pageList = async () => {
+    if (searching) return searchAdminPublicInquiries({ ...search, status: status ?? undefined, limit: PAGE, before });
     if (!due) return listAdminPublicInquiries({ status: status ?? undefined, limit: PAGE, before });
     const d = await listDueInquiries(200);
     return d.ok ? ({ ok: true, data: { rows: d.data, next: null } } as const) : d;
@@ -88,6 +94,8 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
         noteAction={addInquiryNoteAction}
         nextAction={setNextContactAction}
         noteDeleteAction={deleteInquiryNoteAction}
+        search={search}
+        listError={!list.ok && list.code === "VALIDATION" ? list.message : null}
       />
       {/* ADMIN-BATCH1-UI-01 삭제 요청 처리(ADM-F1): 목록 아래에 둔다 */}
       <BulkDeleteByPhone find={findByPhoneAction} remove={deleteByPhoneAction} />

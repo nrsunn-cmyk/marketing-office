@@ -65,6 +65,16 @@ export const INQ_COPY = {
   noteDeletePending: "지우는 중…",
   noteDeleted: "메모를 지웠습니다.",
   followupError: "메모·연락일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  // ADM-A5 일부 검색·기간(AGY 문구 확정 전 Backend 초안)
+  searchHeading: "상담 찾기",
+  searchQ: "검색어 (업체명·담당자·접수 번호·전화번호)",
+  searchFrom: "접수일 시작",
+  searchTo: "접수일 끝",
+  searchSubmit: "찾기",
+  searchClear: "찾기 지우기",
+  searchHint: "전화번호는 숫자 4개 이상이면 하이픈 없이도 찾습니다. 기간은 최대 366일, 끝일을 포함합니다.",
+  searchEmpty: "조건에 맞는 공개 상담이 없습니다.",
+  searchOn: "찾기 결과입니다. 상태 탭 건수는 전체 기준입니다.",
 } as const;
 
 /** 삭제 사유 최대 글자 수(Backend deletePublicInquiryAsAdmin·RPC 와 같은 200자) */
