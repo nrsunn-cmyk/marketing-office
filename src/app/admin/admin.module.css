@@ -1,59 +1,56 @@
 /* 관리자 페이지(ADMIN-UI-01). 색·간격은 토큰만, 누르는 곳은 44px(공용 .touchPage·.touchLink 규격) */
 
 /*
- * NADAUM-BRAND-ADMIN-THEME-01 나다움 브랜드 다크 테마(관리자 화면에서만).
- * 값: AGY Design/nadaum-ui-20261123/tokens-nadaum-brand.css. layout.tsx 의 <div data-theme="dark" class=theme> 에 건다.
- * [data-theme="dark"](0,1,0) 토큰 위에 덮으려고 .theme[data-theme="dark"](0,2,0)로 쓴다.
- * 대비: 본문 #F7F8FB/#101927 16.61:1, 보조 #CBD5E1/#101927 11.88:1, 링크 라일락 #B67AF5/#101927 5.96:1,
- *       라일락 단추·활성 탭 글자 #06070C/#B67AF5 6.80:1(흰 글자 금지)
+ * NADAUM-OBSIDIAN-LUXURY-RENEWAL-01 나다움 1안 옵시디언 크롬 럭셔리 다크 테마(관리자 화면에서만).
+ * layout.tsx 의 <div data-theme="dark" class=theme> 에 건다.
+ * 대비: 본문 #F8FAFC/#0E121C 18:1+, 보조 #CBD5E1/#0E121C 12:1+, 링크 라일락 #B67AF5/#0E121C 6.5:1+,
+ *       라일락 단추·활성 탭 글자 #06070C/#B67AF5 6.80:1(admin-theme.test.ts 계약 유지)
  */
 .theme[data-theme="dark"] {
-  --bg-app: #06070c;
-  --bg-surface: #101927;
-  --bg-subtle: #131c2e;
-  --bg-hover: #1b2740;
+  --bg-app: #040508;
+  --bg-surface: #0e121c;
+  --bg-subtle: #141a29;
+  --bg-hover: #1b2438;
 
-  --border-subtle: #26324a;
-  --border-strong: #3b4865;
+  --border-subtle: #232c40;
+  --border-strong: #37435e;
 
-  --text-main: #f7f8fb;
+  --text-main: #f8fafc;
   --text-muted: #cbd5e1;
   --text-muted-strong: #cbd5e1;
   --text-dim: #94a3b8;
   --text-on-primary: #06070c;
 
-  --primary-50: #101927;
-  --primary-100: #131c2e;
+  --primary-50: #0e121c;
+  --primary-100: #141a29;
   --primary-600: #b67af5;
-  --primary-700: #c593f7;
+  --primary-700: #d8b4fe;
 
-  --theme-primary-gradient: linear-gradient(135deg, #c79bff 0%, #b67af5 100%);
-  --theme-primary-shadow: 0 4px 14px rgba(182, 122, 245, 0.25);
-  --theme-badge-bg: rgba(182, 122, 245, 0.16);
-  --theme-badge-border: rgba(182, 122, 245, 0.4);
-  --theme-badge-text: #e3cdfd;
-  --header-nav-bg: #06070c;
-  --header-nav-text: #f7f8fb;
-  --header-nav-border: #26324a;
+  --theme-primary-gradient: linear-gradient(135deg, #ffffff 0%, #d8b4fe 100%);
+  --theme-primary-shadow: 0 8px 24px -6px rgba(216, 180, 254, 0.35);
+  --theme-badge-bg: rgba(216, 180, 254, 0.14);
+  --theme-badge-border: rgba(216, 180, 254, 0.42);
+  --theme-badge-text: #ede9fe;
+  --header-nav-bg: #05060a;
+  --header-nav-text: #f8fafc;
+  --header-nav-border: #1d2538;
 
-  --info-bg: rgba(86, 206, 216, 0.12);
-  --info-border: rgba(86, 206, 216, 0.45);
-  --info-text: #b7eef2;
+  --info-bg: rgba(103, 232, 249, 0.12);
+  --info-border: rgba(103, 232, 249, 0.45);
+  --info-text: #cffafe;
 
-  --border-focus: #56ced8;
-  --focus-ring-color: #56ced8;
+  --border-focus: #67e8f9;
+  --focus-ring-color: #67e8f9;
 
   color-scheme: dark;
   flex: 1;
   min-height: 100dvh;
-  /* 3안 스페이셜 벤토(AGY CONCEPT-3-FINAL-SPEC 1번): 24px 청록 도트 그리드는 페이지 바탕에만. 표·카드 면은 불투명 --bg-surface(#101927) */
+  /* 1안 옵시디언 크롬 럭셔리: 도트 그리드 제거, 피치 옵시디언 바탕 + 은은한 앰비언트 글로우 */
   background-color: var(--bg-app);
   background-image:
-    radial-gradient(rgba(86, 206, 216, 0.16) 1px, transparent 1px),
-    radial-gradient(840px 420px at 85% 4%, rgba(182, 122, 245, 0.16), transparent 62%);
-  background-size:
-    24px 24px,
-    100% 100%;
+    radial-gradient(920px 440px at 84% 2%, rgba(182, 122, 245, 0.14), transparent 62%),
+    radial-gradient(720px 380px at 14% 22%, rgba(86, 206, 216, 0.07), transparent 64%);
+  background-size: 100% 100%;
   color: var(--text-main);
 }
 

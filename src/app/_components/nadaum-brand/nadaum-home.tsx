@@ -75,8 +75,8 @@ export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
                 </div>
               </div>
               <div className={s.heroVisual} aria-hidden="true">
-                {/* 3안 v2 자체 3D 이미지(AGY 제작, 워터마크 없음). 16:10 으로 타일을 꽉 채운다 */}
-                <Image src="/brand/nadaum/mobius-3d.png" alt="" width={960} height={600} unoptimized loading="eager" className={s.mobius} />
+                {/* 1안 옵시디언 크롬 럭셔리 풀블리드 실사 히어로(AGY 제작, 워터마크 없음) */}
+                <Image src="/brand/nadaum/luxury/hero-obsidian.jpg" alt="" width={1280} height={720} unoptimized loading="eager" className={s.mobius} />
               </div>
             </div>
           </div>
