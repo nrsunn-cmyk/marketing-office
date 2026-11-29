@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BRAND_INDEXABLE, BRAND_META } from "../_components/nadaum-brand/brand-copy";
 import { brandRobots } from "../_components/nadaum-brand/brand-seo";
-import { ContactForm } from "../_components/nadaum-brand/brand-contact";
+import { ContactForm, ContactPending } from "../_components/nadaum-brand/brand-contact";
 import { NadaumHome } from "../_components/nadaum-brand/nadaum-home";
 import { getPublicInquiryIntake } from "@/features/public-inquiries/server";
 import { submitNadaumInquiry } from "./actions";
@@ -25,12 +25,12 @@ export const metadata: Metadata = {
 export default function HomePage() {
   // NADAUM-BRAND-CONNECT-01: 접수 서버 연결(Backend 51913d4). 서명 키가 없으면 서버가 unavailable 로 답한다(가짜 성공 없음)
   // ADMIN-BATCH1 ⑤: 관리자 접수 켜기·끄기는 요청마다 읽으므로 상담 구역만 Suspense 안에서 읽는다(cacheComponents: 나머지는 정적 셸).
-  // 기다리는 동안은 지금 폼 그대로 — 꺼져 있으면 안내로 바뀌고, 그사이 보낸 신청은 DB 가 같은 문구로 거절한다
+  // 기다리는 동안은 입력 칸 없는 '불러오는 중' 자리(폼이 바뀌며 입력이 사라지거나 꺼진 폼이 잠깐 보이지 않게, QA-ADMIN-BATCH1 O1)
   return (
     <NadaumHome
       submit={submitNadaumInquiry}
       contact={
-        <Suspense fallback={<ContactForm submit={submitNadaumInquiry} />}>
+        <Suspense fallback={<ContactPending />}>
           <IntakeAwareContact />
         </Suspense>
       }

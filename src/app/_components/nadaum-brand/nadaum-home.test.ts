@@ -160,7 +160,7 @@ describe("나다움브랜드 공개 화면", () => {
     expect(page).toContain("submit={submitNadaumInquiry}");
     expect(page).toContain("<ContactForm submit={submitNadaumInquiry} intake={intake} />");
     expect(page).toContain("await getPublicInquiryIntake()");
-    expect(page).toContain("<Suspense fallback={<ContactForm submit={submitNadaumInquiry} />}>");
+    expect(page).toContain("<Suspense fallback={<ContactPending />}>");
     expect(readFileSync(join(process.cwd(), "src/app/_components/landing-page.tsx"), "utf8")).toContain("export function LandingPage");
     // 나다움 파비콘은 / 묶음 폴더에만(루트 icon.svg 는 업무실·관리자용 그대로)
     expect(existsSync(join(process.cwd(), "src/app/page.tsx"))).toBe(false);
@@ -209,6 +209,14 @@ describe("접수 꺼짐 화면 (ADMIN-BATCH1 ⑤)", () => {
     expect(html).toContain('href="mailto:hello@nadaum.kr"');
     expect(html).not.toContain('id="nd-company"');
     expect(html).toContain('id="contact-title"'); // 머리글 이동 링크(#contact)·aria-labelledby 는 그대로
+  });
+  it("읽는 동안 자리에는 입력 칸이 없다(O1)", async () => {
+    const { ContactPending } = await import("./brand-contact");
+    const html = renderToString(createElement(ContactPending));
+    expect(html).toContain("data-contact-pending");
+    expect(html).toContain(CONTACT.loading);
+    expect(html).not.toContain("<input");
+    expect(html).toContain('id="contact-title"');
   });
   it("켜져 있으면 지금 폼 그대로", () => {
     const html = renderToString(createElement(NadaumHome, { intake: { ...paused, enabled: true } }));

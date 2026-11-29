@@ -137,6 +137,8 @@ export const CONTACT = {
   pausedDefault: "지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 안내된 연락처로 문의해 주세요.",
   pausedNoContact: "지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 잠시 후 다시 찾아 주세요.",
   pausedPhone: "전화",
+  /** 접수 상태를 읽는 동안(입력 칸 없음 — 폼이 바뀌며 입력이 사라지지 않게, QA-ADMIN-BATCH1 O1). 다른 화면의 '…불러오는 중…' 방식 */
+  loading: "상담 신청서를 불러오는 중…",
   pausedEmail: "이메일",
   /** 개인정보 보호법 제15조 제2항 고지 4요소(AGY PRIVACY-CONSENT-SPEC-01 1절). 동의 칸 바로 아래 늘 펼쳐 보인다 */
   privacy: [

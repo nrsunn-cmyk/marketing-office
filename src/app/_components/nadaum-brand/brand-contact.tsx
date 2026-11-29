@@ -62,6 +62,24 @@ const FIELD_ID: Record<ContactField, string> = {
  * - submit 이 없으면(접수 서버 미연결 미리보기) 제출해도 성공으로 보이지 않고 미리보기 안내만 띄운다
  * - 실패·미연결이면 입력을 그대로 둔다(칸을 비우지 않음). 성공 문구는 서버 저장 확인('sent') 뒤에만
  */
+/** 접수 상태를 읽는 동안 보이는 자리(입력 칸 없음). 머리글·#contact 는 그대로 */
+export function ContactPending() {
+  return (
+    <section className={s.contactBox} aria-labelledby="contact-title" aria-busy="true" data-contact-pending="">
+      <div>
+        <span className={s.eyebrow}>{CONTACT.eyebrow}</span>
+        <h2 id="contact-title" className={s.secTitle}>
+          {CONTACT.title}
+        </h2>
+        <p className={s.lead}>{CONTACT.desc}</p>
+      </div>
+      <p className={s.lead} role="status">
+        {CONTACT.loading}
+      </p>
+    </section>
+  );
+}
+
 export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake?: ContactIntake }) {
   const [services, setServices] = useState<string[]>([]);
   const [errors, setErrors] = useState<ContactErrors>({});
