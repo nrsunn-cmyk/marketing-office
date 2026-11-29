@@ -2,10 +2,11 @@
 -- 보고서: Plan/Claude-Backend-20261130/ADM-A1-INQUIRY-NOTES.md
 --
 -- 원칙
---   1) 기존 표·함수(20261123010000 이후)는 바꾸지 않는다. 표 2개와 관리자 RPC 4개만 더한다.
+--   1) 기존 표·함수(20261123010000 이후)는 바꾸지 않는다. 표 2개와 관리자 RPC 5개만 더한다.
 --   2) 표는 app 스키마(앱이 직접 못 읽음) + 권한 0. 읽고 쓰기는 관리자 정의자 RPC 로만(app.assert_admin, 아니면 FORBIDDEN).
---   3) 메모는 추가만 한다. 고치기·지우기는 트리거로 막는다.
---      단, 상담을 지우면(건별·전화번호 일괄 삭제 = 개인정보 파기) 그 메모도 외래 키 cascade 로 함께 지워진다.
+--   3) 메모는 고칠 수 없다(트리거). 지우기는 관리자 RPC(admin_delete_public_inquiry_note)로만 하고 기록을 남긴다
+--      (주인님 결정 2026-11-30 "지우기도 할 수 있게"). 그 밖의 직접 delete·truncate 는 트리거로 막는다.
+--      상담을 지우면(건별·전화번호 일괄 삭제 = 개인정보 파기) 그 메모도 외래 키 cascade 로 함께 지워진다.
 --   4) 다음 연락일은 상담마다 한 값. 화면이 본 값(p_expected)과 지금 값이 다르면 CONFLICT(다른 관리자가 먼저 바꿈).
 --   5) 열람 기록(admin_access_log)에는 상담 id·글자 수·날짜만 남긴다. 메모 본문·이름·연락처는 남기지 않는다.
 --   6) "오늘"은 한국 날짜(Asia/Seoul)다.
@@ -35,12 +36,17 @@ alter table app.public_inquiry_followups enable row level security;
 revoke all on app.public_inquiry_followups from public, anon, authenticated;
 
 -- 메모는 고칠 수 없다. 직접 지우기도 막는다(트리거 깊이 1 = 직접 delete).
--- 상담 삭제의 cascade 는 외래 키 트리거 안에서 돌아 깊이가 2 이상이라 통과한다.
+-- 통과하는 경우 두 가지:
+--   · 상담 삭제의 cascade: 외래 키 트리거 안에서 돌아 깊이가 2 이상
+--   · 관리자 메모 삭제 RPC: 그 트랜잭션 안에서만 app.inquiry_note_delete = 'on' 을 켜고 지운 뒤 바로 끈다
 create or replace function app.public_inquiry_note_immutable() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if tg_op = 'UPDATE' or pg_trigger_depth() < 2 then
-    raise exception 'IMMUTABLE_ROW: 상담 메모는 고치거나 지울 수 없습니다. 새 메모를 더해 주세요' using errcode = 'P0001';
+  if tg_op = 'UPDATE' then
+    raise exception 'IMMUTABLE_ROW: 상담 메모는 고칠 수 없습니다. 새 메모를 더해 주세요' using errcode = 'P0001';
+  end if;
+  if pg_trigger_depth() < 2 and coalesce(current_setting('app.inquiry_note_delete', true), '') <> 'on' then
+    raise exception 'IMMUTABLE_ROW: 상담 메모는 관리자 화면에서만 지울 수 있습니다' using errcode = 'P0001';
   end if;
   return old;
 end;
@@ -158,6 +164,32 @@ end;
 $$;
 revoke execute on function public.admin_set_public_inquiry_next_contact(uuid, date, date) from public, anon;
 grant execute on function public.admin_set_public_inquiry_next_contact(uuid, date, date) to authenticated;
+
+-- 메모 1개 지우기(되돌릴 수 없음). 이미 없으면 NOT_FOUND. 기록에는 메모·상담 id 와 글자 수만(본문 없음)
+create or replace function public.admin_delete_public_inquiry_note(p_note_id uuid)
+returns table (id uuid, inquiry_id uuid)
+language plpgsql security definer set search_path = '' as $$
+declare
+  me  uuid := app.assert_admin();
+  inq uuid;
+  len int;
+begin
+  if p_note_id is null then
+    raise exception 'NOT_FOUND: 메모를 찾을 수 없습니다' using errcode = 'P0002';
+  end if;
+  perform set_config('app.inquiry_note_delete', 'on', true);
+  delete from app.public_inquiry_notes m where m.id = p_note_id
+    returning m.inquiry_id, char_length(m.body) into inq, len;
+  perform set_config('app.inquiry_note_delete', 'off', true);
+  if inq is null then
+    raise exception 'NOT_FOUND: 메모를 찾을 수 없습니다. 이미 지워졌을 수 있습니다' using errcode = 'P0002';
+  end if;
+  perform app.admin_log(me, 'admin_delete_public_inquiry_note', jsonb_build_object('id', inq, 'note_id', p_note_id, 'length', len), 1);
+  return query select p_note_id, inq;
+end;
+$$;
+revoke execute on function public.admin_delete_public_inquiry_note(uuid) from public, anon;
+grant execute on function public.admin_delete_public_inquiry_note(uuid) to authenticated;
 
 -- 오늘(한국)까지 연락할 상담: 다음 연락일이 오늘 이전·오늘이고 종료가 아닌 건. 연락일 이른 순, 최대 200건.
 -- 열은 admin_list_public_inquiries 와 같고 next_contact_on·note_count 를 더한다.

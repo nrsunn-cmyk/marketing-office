@@ -92,6 +92,22 @@ describe("메모 더하기", () => {
   });
 });
 
+describe("메모 지우기", () => {
+  it("RPC 인자와 결과, id 형식이 틀리면 DB 를 부르지 않는다", async () => {
+    st.result.admin_delete_public_inquiry_note = { data: [{ id: "22222222-2222-4222-8222-222222222222", inquiry_id: ID }], error: null };
+    expect(await m.deleteInquiryNote("22222222-2222-4222-8222-222222222222")).toEqual({ ok: true, data: { id: "22222222-2222-4222-8222-222222222222", inquiryId: ID } });
+    expect(st.calls).toEqual([{ fn: "admin_delete_public_inquiry_note", args: { p_note_id: "22222222-2222-4222-8222-222222222222" } }]);
+    expect(await m.deleteInquiryNote("x")).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    expect(st.calls).toHaveLength(1);
+  });
+  it("이미 지워졌으면 메모 안내, 비관리자는 NOT_FOUND(화면 숨김)", async () => {
+    st.result.admin_delete_public_inquiry_note = { data: null, error: { code: "P0002", message: "NOT_FOUND: 메모를 찾을 수 없습니다" } };
+    expect(await m.deleteInquiryNote(ID)).toEqual({ ok: false, code: "NOT_FOUND", message: "메모를 찾을 수 없습니다. 이미 지워졌을 수 있습니다." });
+    st.result.admin_delete_public_inquiry_note = { data: null, error: { code: "42501", message: "FORBIDDEN" } };
+    expect(await m.deleteInquiryNote(ID)).toEqual({ ok: false, code: "NOT_FOUND", message: "페이지를 찾을 수 없습니다." });
+  });
+});
+
 describe("다음 연락일", () => {
   it("정하기·지우기 인자", async () => {
     expect(await m.setInquiryNextContact({ inquiryId: ID, date: "2026-12-01", expected: null })).toEqual({ ok: true, data: { nextContactOn: "2026-12-01" } });

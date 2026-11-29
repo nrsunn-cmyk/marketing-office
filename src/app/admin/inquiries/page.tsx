@@ -7,7 +7,7 @@ import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, requireAdminOr404 } from "../admin-parts";
 import { getInquiryFollowup, listDueInquiries } from "@/features/admin/inquiry-notes";
 import { deleteInquiryAction, setInquiryStatusAction } from "./actions";
-import { addInquiryNoteAction, setNextContactAction } from "./followup-actions";
+import { addInquiryNoteAction, deleteInquiryNoteAction, setNextContactAction } from "./followup-actions";
 import { deleteByPhoneAction, findByPhoneAction } from "../batch1-actions";
 import { BulkDeleteByPhone } from "./bulk-delete-by-phone";
 import { cursorText, InquiriesView, parseInquiryCursor } from "./inquiries-view";
@@ -87,6 +87,7 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
         today={today}
         noteAction={addInquiryNoteAction}
         nextAction={setNextContactAction}
+        noteDeleteAction={deleteInquiryNoteAction}
       />
       {/* ADMIN-BATCH1-UI-01 삭제 요청 처리(ADM-F1): 목록 아래에 둔다 */}
       <BulkDeleteByPhone find={findByPhoneAction} remove={deleteByPhoneAction} />

@@ -37,6 +37,7 @@ export interface InquiriesViewProps {
   today?: string;
   noteAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
   nextAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  noteDeleteAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
 }
 
 // 주소 도우미는 inquiries-href.ts 로 옮겼다(기존 가져오기 유지용 다시 내보내기)
@@ -63,6 +64,7 @@ export function InquiriesView({
   today,
   noteAction,
   nextAction,
+  noteDeleteAction,
 }: InquiriesViewProps) {
   const total = counts ? INQ_STATUS_ORDER.reduce((n, s) => n + counts[s], 0) : null;
   const selected = selectedId && rows ? (rows.find((r) => r.id === selectedId) ?? null) : null;
@@ -193,6 +195,7 @@ export function InquiriesView({
               today={today}
               noteAction={noteAction}
               nextAction={nextAction}
+              noteDeleteAction={noteDeleteAction}
             />
           )}
         </section>
@@ -211,7 +214,10 @@ function Detail({
   today,
   noteAction,
   nextAction,
-}: Pick<InquiriesViewProps, "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction"> & { r: AdminPublicInquiry }) {
+  noteDeleteAction,
+}: Pick<InquiriesViewProps, "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction" | "noteDeleteAction"> & {
+  r: AdminPublicInquiry;
+}) {
   const rows: [string, ReactNode][] = [
     ["접수 번호", r.refCode],
     ["접수 시각", kstDateTime(r.createdAt)],
@@ -262,7 +268,14 @@ function Detail({
       </ActionForm>
       {/* ADM-A1 다음 연락일·상담 메모(상태 바꾸기 아래, 삭제 위) */}
       {followup !== undefined && today && noteAction && nextAction && (
-        <InquiryFollowupPanel inquiryId={r.id} followup={followup} today={today} noteAction={noteAction} nextAction={nextAction} />
+        <InquiryFollowupPanel
+          inquiryId={r.id}
+          followup={followup}
+          today={today}
+          noteAction={noteAction}
+          nextAction={nextAction}
+          noteDeleteAction={noteDeleteAction}
+        />
       )}
       {/* 상세 칸 맨 아래 위험 동작(2단계 확인). 고른 상담이 바뀌면 확인 영역을 닫은 새 상태로 */}
       <DeleteInquiry key={r.id} id={r.id} refCode={r.refCode} status={status} cursor={cursor} action={deleteAction} />

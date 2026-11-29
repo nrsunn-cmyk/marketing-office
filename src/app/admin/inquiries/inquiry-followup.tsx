@@ -19,6 +19,7 @@ export function InquiryFollowupPanel({
   today,
   noteAction,
   nextAction,
+  noteDeleteAction,
 }: {
   inquiryId: string;
   followup: InquiryFollowup | null;
@@ -26,6 +27,8 @@ export function InquiryFollowupPanel({
   today: string;
   noteAction: Action;
   nextAction: Action;
+  /** 메모 지우기(없으면 삭제 단추를 그리지 않는다) */
+  noteDeleteAction?: Action;
 }) {
   if (!followup)
     return (
@@ -85,6 +88,16 @@ export function InquiryFollowupPanel({
               <li key={n.id}>
                 <bdi className={`${ad.userText} ${ad.userBlock}`}>{n.body}</bdi>
                 <span className={ad.subLine}>{C.noteBy(n.authorEmail, kstDateTime(n.createdAt))}</span>
+                {noteDeleteAction && (
+                  // 2단계 확인: 「삭제」를 펼쳐야 실제 삭제 단추가 보인다(자바스크립트 없이도 동작)
+                  <details className={ad.noteDelete}>
+                    <summary>{C.noteDeleteOpen}</summary>
+                    <p className={styles.muted}>{C.noteDeleteConfirm}</p>
+                    <ActionForm action={noteDeleteAction} submitLabel={C.noteDeleteSubmit} pendingLabel={C.noteDeletePending} variant="secondary">
+                      <input type="hidden" name="noteId" value={n.id} />
+                    </ActionForm>
+                  </details>
+                )}
               </li>
             ))}
           </ol>

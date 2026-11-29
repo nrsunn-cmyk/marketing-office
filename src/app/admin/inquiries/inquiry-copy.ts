@@ -53,11 +53,17 @@ export const INQ_COPY = {
   notesHeading: "상담 메모",
   notesEmpty: "아직 남긴 메모가 없습니다.",
   noteLabel: "새 메모",
-  noteHint: (max: number) => `통화 내용·다음 할 일을 적습니다(${max}자 이하). 메모는 고치거나 지울 수 없고, 상담을 삭제하면 함께 지워집니다. 비밀번호·인증 코드는 적지 마세요.`,
+  noteHint: (max: number) => `통화 내용·다음 할 일을 적습니다(${max}자 이하). 메모는 고칠 수 없고, 지우면 되돌릴 수 없습니다. 상담을 삭제하면 함께 지워집니다. 비밀번호·인증 코드는 적지 마세요.`,
   noteSubmit: "메모 남기기",
   notePending: "남기는 중…",
   noteDone: "메모를 남겼습니다.",
   noteBy: (email: string | null, at: string) => `${email ?? "알 수 없는 관리자"} · ${at}`,
+  // 메모 지우기(주인님 결정 2026-11-30, AGY 문구 확인 전 초안)
+  noteDeleteOpen: "삭제",
+  noteDeleteConfirm: "이 메모를 지울까요? 지운 뒤에는 되돌릴 수 없습니다.",
+  noteDeleteSubmit: "메모 삭제",
+  noteDeletePending: "지우는 중…",
+  noteDeleted: "메모를 지웠습니다.",
   followupError: "메모·연락일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
 } as const;
 

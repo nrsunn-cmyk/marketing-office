@@ -7,7 +7,8 @@ import { toAdminPublicInquiry } from "./server";
 /**
  * ADM-A1(migration 20261130001000): 공개 상담 메모·다음 연락일 서버 함수.
  * - 기존 관례 그대로: 관리자가 아니면 NOT_FOUND(화면은 notFound()). 관리자 판별·열람 기록은 DB 가 한다.
- * - 메모는 추가만(고치기·지우기 없음). 상담을 지우면 메모도 함께 지워진다(DB cascade).
+ * - 메모는 고칠 수 없다. 지우기는 deleteInquiryNote 로만(되돌릴 수 없음, 기록 남김 — 주인님 결정 2026-11-30).
+ *   상담을 지우면 메모도 함께 지워진다(DB cascade).
  * - 서버 기록(console)에는 오류 코드만. 메모 본문은 남기지 않는다.
  */
 
@@ -27,6 +28,7 @@ const MSG = {
   noteEmpty: "메모 내용을 입력해 주세요.",
   noteTooLong: `메모는 ${INQUIRY_NOTE_MAX}자 이하로 입력해 주세요.`,
   badDate: "날짜 형식이 올바르지 않습니다.",
+  noteNotFound: "메모를 찾을 수 없습니다. 이미 지워졌을 수 있습니다.",
 } as const;
 
 function dbFail<T>(where: string, error: DbError): Result<T> {
@@ -109,6 +111,20 @@ export async function setInquiryNextContact(input: {
   const { error } = await sb.rpc("admin_set_public_inquiry_next_contact", { p_inquiry_id: input.inquiryId, p_date: input.date, p_expected: input.expected });
   if (error) return dbFail("setInquiryNextContact", error);
   return ok({ nextContactOn: input.date });
+}
+
+/** 메모 1개 지우기(되돌릴 수 없음). 이미 지워졌으면 NOT_FOUND */
+export async function deleteInquiryNote(noteId: string): Promise<Result<{ id: string; inquiryId: string }>> {
+  if (!UUID.test(noteId)) return fail("NOT_FOUND", MSG.noteNotFound);
+  const sb = await rpcClient();
+  const { data, error } = await sb.rpc("admin_delete_public_inquiry_note", { p_note_id: noteId });
+  if (error) {
+    if (/^\s*NOT_FOUND:/.test(error.message ?? "")) return fail("NOT_FOUND", MSG.noteNotFound);
+    return dbFail("deleteInquiryNote", error);
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as { id?: unknown; inquiry_id?: unknown } | undefined;
+  if (!row?.id) return fail("ERROR", MSG.error);
+  return ok({ id: String(row.id), inquiryId: String(row.inquiry_id) });
 }
 
 export type DueInquiry = AdminPublicInquiry & { nextContactOn: string; noteCount: number };

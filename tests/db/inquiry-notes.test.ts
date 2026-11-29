@@ -69,6 +69,7 @@ const ADMIN_FNS = [
   "public.admin_add_public_inquiry_note(uuid, text)",
   "public.admin_set_public_inquiry_next_contact(uuid, date, date)",
   "public.admin_list_public_inquiries_due(integer)",
+  "public.admin_delete_public_inquiry_note(uuid)",
 ];
 
 describe("권한", () => {
@@ -92,6 +93,7 @@ describe("권한", () => {
       ["select * from public.admin_add_public_inquiry_note($1, '메모')", [id]],
       ["select * from public.admin_set_public_inquiry_next_contact($1, $2, null)", [id, today]],
       ["select * from public.admin_list_public_inquiries_due()", []],
+      ["select * from public.admin_delete_public_inquiry_note($1)", [randomUUID()]],
     ];
     for (const [sql, args] of calls) {
       await expectDbError(asUser(db, ownerId, (tx) => tx.query(sql, args)), /FORBIDDEN/);
@@ -132,6 +134,30 @@ describe("메모", () => {
     const bodies = (await followup(id)).notes.map((n) => n.body);
     expect(bodies).toEqual(["첫 줄\n둘째 줄", `${"가".repeat(998)}\n나`]);
     expect(bodies.some((b) => b.includes("\r"))).toBe(false);
+  });
+  it("관리자 RPC 로 지우면 사라지고 기록에는 id·글자 수만, 다시 지우면 NOT_FOUND, 일반 로그인은 FORBIDDEN", async () => {
+    const id = await submit();
+    const keep = await addNote(id, "남길 메모");
+    const gone = await addNote(id, "지울 비밀 메모");
+    await expectDbError(asUser(db, ownerId, (tx) => tx.query("select * from public.admin_delete_public_inquiry_note($1)", [gone.id])), /FORBIDDEN/);
+    const r = await asA2((tx) => one<{ id: string; inquiry_id: string }>(tx, "select * from public.admin_delete_public_inquiry_note($1)", [gone.id]));
+    expect(r).toEqual({ id: gone.id, inquiry_id: id });
+    const log = await lastLog();
+    expect(log).toEqual({ rpc: "admin_delete_public_inquiry_note", params: { id, note_id: gone.id, length: 8 }, row_count: 1 });
+    expect(JSON.stringify(log)).not.toContain("비밀");
+    expect((await followup(id)).notes.map((n) => n.id)).toEqual([keep.id]);
+    await expectDbError(asA((tx) => tx.query("select * from public.admin_delete_public_inquiry_note($1)", [gone.id])), /NOT_FOUND/);
+    // RPC 가 켠 삭제 허용은 그 안에서만: 같은 트랜잭션에서 이어서 직접 지우려 해도 막힌다
+    const tmp = await addNote(id, "임시");
+    await expectDbError(
+      asA(async (tx) => {
+        await tx.query("select * from public.admin_delete_public_inquiry_note($1)", [tmp.id]);
+        await tx.query("reset role");
+        await tx.query("delete from app.public_inquiry_notes where id = $1", [keep.id]);
+      }),
+      /IMMUTABLE_ROW/,
+    );
+    expect((await followup(id)).notes.map((n) => n.id)).toContain(keep.id);
   });
   it("고치기·직접 지우기·비우기는 막힌다(관리 역할로도)", async () => {
     const id = await submit();

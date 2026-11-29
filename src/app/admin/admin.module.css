@@ -622,3 +622,14 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
+.noteDelete {
+  margin-top: var(--space-2);
+}
+.noteDelete > summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}

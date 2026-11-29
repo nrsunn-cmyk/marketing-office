@@ -18,7 +18,7 @@ describe.skipIf(!(() => { try { readFileSync(ROLLBACK); return true; } catch { r
       db,
       `select count(*)::int as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
         where (s.nspname, p.proname) in (('public','admin_list_public_inquiries_due'), ('public','admin_set_public_inquiry_next_contact'),
-          ('public','admin_add_public_inquiry_note'), ('public','admin_public_inquiry_followup'), ('app','public_inquiry_note_immutable'), ('app','kst_today'))`,
+          ('public','admin_add_public_inquiry_note'), ('public','admin_delete_public_inquiry_note'), ('public','admin_public_inquiry_followup'), ('app','public_inquiry_note_immutable'), ('app','kst_today'))`,
     );
     expect(left.n).toBe(0);
     for (const t of ["app.public_inquiry_notes", "app.public_inquiry_followups"]) {

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addInquiryNote, INQUIRY_NOTE_MAX, isIsoDate, normalizeNoteBody, setInquiryNextContact } from "@/features/admin/inquiry-notes";
+import { addInquiryNote, deleteInquiryNote, INQUIRY_NOTE_MAX, isIsoDate, normalizeNoteBody, setInquiryNextContact } from "@/features/admin/inquiry-notes";
 import type { FormState } from "../../_components/form-state";
 import { INQ_COPY } from "./inquiry-copy";
 
@@ -19,6 +19,14 @@ export async function addInquiryNoteAction(_prev: FormState, fd: FormData): Prom
   if (!r.ok) return r.code === "VALIDATION" ? { errors: { body: r.message } } : { message: r.message };
   revalidatePath("/admin/inquiries");
   return { ok: true, message: INQ_COPY.noteDone };
+}
+
+/** 메모 1개 지우기(주인님 결정 2026-11-30). 화면은 2단계 확인 뒤에만 이 동작을 보낸다 */
+export async function deleteInquiryNoteAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const r = await deleteInquiryNote(String(fd.get("noteId") ?? ""));
+  if (!r.ok) return { message: r.message };
+  revalidatePath("/admin/inquiries");
+  return { ok: true, message: INQ_COPY.noteDeleted };
 }
 
 export async function setNextContactAction(_prev: FormState, fd: FormData): Promise<FormState> {
