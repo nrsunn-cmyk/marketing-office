@@ -514,3 +514,90 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* ADMIN-BATCH1-UI-01: 허용 명단 빼기 · 접수 설정 · 운영 상태판 · 전화번호 일괄 삭제(색은 기존 토큰만, 문구·배치는 AGY 확정 뒤 바꿀 수 있음) */
+.allowRemove {
+  display: inline-flex;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+.choice label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+}
+.stateOn {
+  color: var(--success-text);
+}
+.stateOff {
+  color: var(--danger-text);
+}
+.opsSummary {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  font-weight: var(--font-weight-medium);
+}
+.opsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.opsCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.opsLabel {
+  font-size: var(--font-size-sm);
+}
+.opsValue {
+  font-size: var(--font-size-lg, 1.125rem);
+}
+.opsTone {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+.opsOk {
+  border-left-color: var(--success-border);
+}
+.opsWarn {
+  border-left-color: var(--warning-border);
+}
+.opsDanger {
+  border-left-color: var(--danger-border);
+}
+.opsInfo {
+  border-left-color: var(--border-strong);
+}
+.bulkFind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+.bulkList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-2);
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

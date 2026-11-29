@@ -6,6 +6,8 @@ import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, requireAdminOr404 } from "../admin-parts";
 import { deleteInquiryAction, setInquiryStatusAction } from "./actions";
+import { deleteByPhoneAction, findByPhoneAction } from "../batch1-actions";
+import { BulkDeleteByPhone } from "./bulk-delete-by-phone";
 import { cursorText, InquiriesView, parseInquiryCursor } from "./inquiries-view";
 import { INQ_COPY, isInquiryRefCode } from "./inquiry-copy";
 
@@ -62,6 +64,8 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
         action={setInquiryStatusAction}
         deleteAction={deleteInquiryAction}
       />
+      {/* ADMIN-BATCH1-UI-01 삭제 요청 처리(ADM-F1): 목록 아래에 둔다 */}
+      <BulkDeleteByPhone find={findByPhoneAction} remove={deleteByPhoneAction} />
     </>
   );
 }
