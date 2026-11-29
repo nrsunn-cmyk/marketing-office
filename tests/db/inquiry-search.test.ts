@@ -128,3 +128,52 @@ describe("거절", () => {
     await expectDbError(q("꽃", null, null, "done"), /알 수 없는 상담 상태/);
   });
 });
+
+describe("CSV 내보내기용 조회(주인님 결정 2026-11-30)", () => {
+  const exp = (from: string | null, to: string | null, text: string | null = null, status: string | null = null) =>
+    asUser(db, adminId, (tx) => tx.query<{ ref_code: string; phone: string }>("select * from public.admin_export_public_inquiries($1, $2, $3, $4)", [from, to, text, status])).then((r) =>
+      r.rows.map((x) => x.ref_code),
+    );
+  it("정의자·익명 불가, 일반 로그인은 FORBIDDEN", async () => {
+    const p = await one<{ definer: boolean; anon: boolean; auth: boolean }>(
+      db,
+      `select p.prosecdef as definer, has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth
+         from pg_proc p where p.oid = to_regprocedure('public.admin_export_public_inquiries(date, date, text, text)')`,
+    );
+    expect(p).toEqual({ definer: true, anon: false, auth: true });
+    await expectDbError(asUser(db, ownerId, (tx) => tx.query("select * from public.admin_export_public_inquiries('2026-11-01', '2026-11-30')")), /FORBIDDEN/);
+  });
+  it("기간 안 전부를 오래된 순으로, 검색어·상태는 찾기와 같다", async () => {
+    expect(await exp("2026-11-01", "2026-11-30")).toEqual([refs.a, refs.b, refs.c]);
+    expect(await exp("2026-11-01", "2026-11-30", "합성")).toEqual([refs.a, refs.b]);
+    expect(await exp("2026-11-01", "2026-11-15", null, "closed")).toEqual([refs.a]);
+  });
+  it("내보낸 사실을 별도 동작 이름으로 기록(검색어 대신 글자 수, 건수)", async () => {
+    await exp("2026-11-01", "2026-11-30", "김합성");
+    const log = await lastLog();
+    expect(log).toEqual({
+      rpc: "admin_export_public_inquiries",
+      params: { action: "public_inquiry_export", q_length: 3, from: "2026-11-01", to: "2026-11-30", status: null },
+      row_count: 1,
+    });
+    expect(JSON.stringify(log)).not.toContain("김합성");
+  });
+  it("기간 필수·뒤집힘·366일 초과는 거절", async () => {
+    await expectDbError(exp(null, "2026-11-30"), /접수 기간/);
+    await expectDbError(exp("2026-11-30", null), /접수 기간/);
+    await expectDbError(exp("2026-11-30", "2026-11-01"), /시작일이 끝일보다/);
+    await expectDbError(exp("2025-01-01", "2026-01-02"), /최대 366일/);
+  });
+  it("5000건이 넘으면 거절하고 기록하지 않는다", async () => {
+    const before = (await one<{ n: number }>(db, "select count(*)::int as n from public.admin_access_log where rpc = 'admin_export_public_inquiries'")).n;
+    await db.query(
+      `insert into public.public_inquiries (ref_code, company_name, contact_name, phone, phone_digits, services, message, privacy_consent_at, consent_version, client_hash, created_at)
+       select 'ND-251001-' || upper(lpad(to_hex(g), 6, '0')), '대량', '대량', '010', '01000000000', array['logo'], 'm', now(), 'v', repeat('a', 64),
+              ('2025-10-01 12:00'::timestamp at time zone 'Asia/Seoul')
+         from generate_series(1, 5001) g`,
+    );
+    await expectDbError(exp("2025-10-01", "2025-10-01"), /5000건까지.*5001건/);
+    expect((await one<{ n: number }>(db, "select count(*)::int as n from public.admin_access_log where rpc = 'admin_export_public_inquiries'")).n).toBe(before);
+    await db.query("delete from public.public_inquiries where company_name = '대량'");
+  });
+});

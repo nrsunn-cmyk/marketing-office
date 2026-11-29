@@ -55,7 +55,8 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
   const due = sp.due === "1";
   // ADM-A5 찾기 조건(주소 글자 그대로, 길이만 자른다. 검사는 서버 함수가 한다)
   const pick = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
-  const search = { q: pick(sp.q, 60), from: pick(sp.from, 10), to: pick(sp.to, 10) };
+  // 검색어는 앞뒤 공백을 떼서 넘긴다: 공백만이면 조건 없음(화면 안내·탭 주소도 같은 값, QA-ADM-A5-SEARCH-01 D1)
+  const search = { q: pick(sp.q, 60).trim(), from: pick(sp.from, 10), to: pick(sp.to, 10) };
   const searching = !due && hasInquirySearch(search);
   const pageList = async () => {
     if (searching) return searchAdminPublicInquiries({ ...search, status: status ?? undefined, limit: PAGE, before });

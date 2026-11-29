@@ -72,7 +72,7 @@ export function InquiriesView({
   search,
   listError,
 }: InquiriesViewProps) {
-  const sq = search && !due ? { q: search.q || null, from: search.from || null, to: search.to || null } : {};
+  const sq = search && !due ? { q: search.q.trim() || null, from: search.from || null, to: search.to || null } : {};
   const searching = Boolean(sq.q || sq.from || sq.to);
   const total = counts ? INQ_STATUS_ORDER.reduce((n, s) => n + counts[s], 0) : null;
   const selected = selectedId && rows ? (rows.find((r) => r.id === selectedId) ?? null) : null;
@@ -84,6 +84,7 @@ export function InquiriesView({
   return (
     <>
       {!due && <SearchForm status={status} search={search} />}
+      {!due && <ExportForm status={status} search={search} />}
       {searching && (
         <p className={styles.muted} role="status">
           {C.searchOn}
@@ -210,6 +211,7 @@ export function InquiriesView({
               noteAction={noteAction}
               nextAction={nextAction}
               noteDeleteAction={noteDeleteAction}
+              search={sq.q || sq.from || sq.to ? { q: sq.q ?? null, from: sq.from ?? null, to: sq.to ?? null } : undefined}
             />
           )}
         </section>
@@ -220,7 +222,7 @@ export function InquiriesView({
 
 /** ADM-A5 찾기(GET). 자바스크립트 없이도 주소로 동작하고, 지금 상태 탭을 유지한다 */
 function SearchForm({ status, search }: { status: PublicInquiryStatus | null; search?: { q: string; from: string; to: string } }) {
-  const on = Boolean(search && (search.q || search.from || search.to));
+  const on = Boolean(search && (search.q.trim() || search.from || search.to));
   return (
     <form className={ad.filters} action="/admin/inquiries" role="search" aria-label={C.searchHeading}>
       {status && <input type="hidden" name="status" value={status} />}
@@ -251,6 +253,37 @@ function SearchForm({ status, search }: { status: PublicInquiryStatus | null; se
   );
 }
 
+/**
+ * ADM-A5 CSV 내려받기(주인님 결정 2026-11-30). 기간이 정해진 찾기 결과만 내려받는다.
+ * 내려받기는 기록이 남는 동작이라 링크(미리 가져오기 위험)가 아니라 단추를 눌러야 보내는 GET 폼으로 둔다.
+ */
+function ExportForm({ status, search }: { status: PublicInquiryStatus | null; search?: { q: string; from: string; to: string } }) {
+  const ready = Boolean(search?.from && search?.to);
+  return (
+    <section className={ad.exportBox} aria-labelledby="inq-export">
+      <h2 id="inq-export" className={ad.followupHeading}>
+        {C.exportHeading}
+      </h2>
+      {ready ? (
+        <form action="/admin/inquiries/export" method="get">
+          {status && <input type="hidden" name="status" value={status} />}
+          {search!.q.trim() && <input type="hidden" name="q" value={search!.q.trim()} />}
+          <input type="hidden" name="from" value={search!.from} />
+          <input type="hidden" name="to" value={search!.to} />
+          <p className={styles.warnNotice} id="inq-export-warn">
+            {C.exportWarn}
+          </p>
+          <button type="submit" className={styles.secondaryButton} aria-describedby="inq-export-warn">
+            {C.exportSubmit}
+          </button>
+        </form>
+      ) : (
+        <p className={styles.muted}>{C.exportNeedPeriod}</p>
+      )}
+    </section>
+  );
+}
+
 function Detail({
   r,
   action,
@@ -262,8 +295,11 @@ function Detail({
   noteAction,
   nextAction,
   noteDeleteAction,
+  search,
 }: Pick<InquiriesViewProps, "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction" | "noteDeleteAction"> & {
   r: AdminPublicInquiry;
+  /** 찾기 조건(삭제 뒤 같은 찾기 결과로 돌아가게, QA-ADM-A5-SEARCH-01 O1) */
+  search?: { q: string | null; from: string | null; to: string | null };
 }) {
   const rows: [string, ReactNode][] = [
     ["접수 번호", r.refCode],
@@ -325,7 +361,7 @@ function Detail({
         />
       )}
       {/* 상세 칸 맨 아래 위험 동작(2단계 확인). 고른 상담이 바뀌면 확인 영역을 닫은 새 상태로 */}
-      <DeleteInquiry key={r.id} id={r.id} refCode={r.refCode} status={status} cursor={cursor} action={deleteAction} />
+      <DeleteInquiry key={r.id} id={r.id} refCode={r.refCode} status={status} cursor={cursor} search={search} action={deleteAction} />
     </div>
   );
 }

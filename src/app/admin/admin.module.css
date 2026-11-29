@@ -633,3 +633,10 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* ADM-A5 CSV 내려받기(기존 토큰만) */
+.exportBox {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}

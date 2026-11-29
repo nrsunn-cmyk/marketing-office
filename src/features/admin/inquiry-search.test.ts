@@ -69,3 +69,41 @@ describe("검색", () => {
     expect(errSpy).toHaveBeenLastCalledWith("[searchAdminPublicInquiries]", "XX000");
   });
 });
+
+describe("CSV 내보내기", () => {
+  const row = (x: Record<string, unknown> = {}) => ({
+    ref_code: "ND-261130-AAAAAA", created_at: "2026-11-29T15:30:00Z", status: "contacted", company_name: "합성 \"꽃\" 상회", contact_name: "=HYPERLINK(1)",
+    phone: "+82-10-0000-0000", services: ["homepage", "logo"], other_service: null, message: "첫 줄\n둘째, 줄", reference_url: null, desired_timeline: "-급함",
+    budget_range: "@100", privacy_consent_at: "2026-11-29T15:30:00Z", consent_version: "v1", status_changed_at: null, ...x,
+  });
+  it("수식 주입 방지·따옴표·줄바꿈·한국 시각·상태/서비스 한글, BOM·CRLF", async () => {
+    st.result.admin_export_public_inquiries = { data: [row()], error: null };
+    const r = await m.exportAdminPublicInquiriesCsv({ from: "2026-11-01", to: "2026-11-30", q: " 꽃 ", status: "contacted" });
+    expect(st.calls[0]).toEqual({ fn: "admin_export_public_inquiries", args: { p_from: "2026-11-01", p_to: "2026-11-30", p_q: "꽃", p_status: "contacted" } });
+    if (!r.ok) throw new Error(r.message);
+    expect(r.data.count).toBe(1);
+    expect(r.data.filename).toBe("nadaum-inquiries-2026-11-01_2026-11-30.csv");
+    expect(r.data.csv.startsWith("\uFEFF\"접수 번호\",")).toBe(true);
+    const [, line] = r.data.csv.slice(1).split("\r\n");
+    expect(line).toBe(
+      [
+        '"ND-261130-AAAAAA"', '"2026-11-30 00:30:00"', '"연락함"', '"합성 ""꽃"" 상회"', `"'=HYPERLINK(1)"`, `"'+82-10-0000-0000"`, '"홈페이지 제작, 로고 제작"', '""',
+        '"첫 줄\n둘째, 줄"', '""', `"'-급함"`, `"'@100"`, '"2026-11-30 00:30:00"', '"v1"', '""',
+      ].join(","),
+    );
+    expect(r.data.csv.endsWith("\r\n")).toBe(true);
+  });
+  it("기간이 없거나 틀리면 DB 를 부르지 않는다", async () => {
+    expect(await m.exportAdminPublicInquiriesCsv({ from: "2026-11-01", to: "" })).toEqual({ ok: false, code: "VALIDATION", message: "내보낼 접수 기간(시작일·끝일)을 골라 주세요." });
+    expect(await m.exportAdminPublicInquiriesCsv({ from: "2025-01-01", to: "2026-01-02" })).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(st.calls).toEqual([]);
+  });
+  it("5000건 초과 안내는 DB 문구 그대로, 비관리자는 NOT_FOUND", async () => {
+    st.result.admin_export_public_inquiries = { data: null, error: { code: "22023", message: "VALIDATION: 한 번에 5000건까지 내보낼 수 있습니다(지금 5001건). 기간을 줄여 주세요" } };
+    expect(await m.exportAdminPublicInquiriesCsv({ from: "2026-11-01", to: "2026-11-30" })).toEqual({
+      ok: false, code: "VALIDATION", message: "한 번에 5000건까지 내보낼 수 있습니다(지금 5001건). 기간을 줄여 주세요.",
+    });
+    st.result.admin_export_public_inquiries = { data: null, error: { code: "42501", message: "FORBIDDEN" } };
+    expect(await m.exportAdminPublicInquiriesCsv({ from: "2026-11-01", to: "2026-11-30" })).toMatchObject({ ok: false, code: "NOT_FOUND" });
+  });
+});

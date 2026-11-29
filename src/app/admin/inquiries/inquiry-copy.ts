@@ -75,6 +75,11 @@ export const INQ_COPY = {
   searchHint: "전화번호는 숫자 4개 이상이면 하이픈 없이도 찾습니다. 기간은 최대 366일, 끝일을 포함합니다.",
   searchEmpty: "조건에 맞는 공개 상담이 없습니다.",
   searchOn: "찾기 결과입니다. 상태 탭 건수는 전체 기준입니다.",
+  // CSV 내보내기(주인님 결정 2026-11-30, AGY 문구 확인 전 초안)
+  exportHeading: "CSV 내려받기",
+  exportWarn: "이름·연락처·요청 내용이 담긴 개인정보 파일입니다. 업무에만 쓰고 다른 사람에게 보내지 말며, 다 쓰면 지워 주세요. 내려받은 사실(누가·언제·몇 건)은 감사 기록에 남습니다.",
+  exportNeedPeriod: "접수일 시작·끝을 골라 찾으면 그 결과를 CSV로 내려받을 수 있습니다(최대 366일, 5000건).",
+  exportSubmit: "이 조건으로 CSV 내려받기",
 } as const;
 
 /** 삭제 사유 최대 글자 수(Backend deletePublicInquiryAsAdmin·RPC 와 같은 200자) */
