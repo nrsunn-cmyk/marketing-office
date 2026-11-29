@@ -156,7 +156,11 @@ describe("나다움브랜드 공개 화면", () => {
   it("/ 연결: 새 화면을 그리고, 기존 업무실 소개 파일은 그대로 보존된다", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(brand)/page.tsx"), "utf8");
     // NADAUM-BRAND-CONNECT-01: 접수 서버 동작 연결(저장 확인 때만 성공)
-    expect(page).toContain("<NadaumHome submit={submitNadaumInquiry} />");
+    // ADMIN-BATCH1 ⑤: 관리자 접수 켜기·끄기도 함께 넘긴다
+    expect(page).toContain("submit={submitNadaumInquiry}");
+    expect(page).toContain("<ContactForm submit={submitNadaumInquiry} intake={intake} />");
+    expect(page).toContain("await getPublicInquiryIntake()");
+    expect(page).toContain("<Suspense fallback={<ContactForm submit={submitNadaumInquiry} />}>");
     expect(readFileSync(join(process.cwd(), "src/app/_components/landing-page.tsx"), "utf8")).toContain("export function LandingPage");
     // 나다움 파비콘은 / 묶음 폴더에만(루트 icon.svg 는 업무실·관리자용 그대로)
     expect(existsSync(join(process.cwd(), "src/app/page.tsx"))).toBe(false);
@@ -194,3 +198,21 @@ if (process.env.NADAUM_HARNESS) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "home.html"), html);
 }
+
+describe("접수 꺼짐 화면 (ADMIN-BATCH1 ⑤)", () => {
+  const paused = { enabled: false, pausedMessage: "12월 1일까지 상담을 쉽니다.", fallbackPhone: "02-123-4567", fallbackEmail: "hello@nadaum.kr" };
+  it("꺼지면 폼 대신 안내·대체 연락처, 제출 단추와 입력 칸이 없다", () => {
+    const html = renderToString(createElement(NadaumHome, { intake: paused }));
+    expect(html).toContain("data-intake-paused");
+    expect(html).toContain("12월 1일까지 상담을 쉽니다.");
+    expect(html).toContain('href="tel:021234567"');
+    expect(html).toContain('href="mailto:hello@nadaum.kr"');
+    expect(html).not.toContain('id="nd-company"');
+    expect(html).toContain('id="contact-title"'); // 머리글 이동 링크(#contact)·aria-labelledby 는 그대로
+  });
+  it("켜져 있으면 지금 폼 그대로", () => {
+    const html = renderToString(createElement(NadaumHome, { intake: { ...paused, enabled: true } }));
+    expect(html).not.toContain("data-intake-paused");
+    expect(html).toContain('id="nd-company"');
+  });
+});

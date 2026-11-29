@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { BRAND_INDEXABLE, BRAND_META } from "../_components/nadaum-brand/brand-copy";
 import { brandRobots } from "../_components/nadaum-brand/brand-seo";
+import { ContactForm } from "../_components/nadaum-brand/brand-contact";
 import { NadaumHome } from "../_components/nadaum-brand/nadaum-home";
+import { getPublicInquiryIntake } from "@/features/public-inquiries/server";
 import { submitNadaumInquiry } from "./actions";
 
 /**
@@ -21,5 +24,22 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   // NADAUM-BRAND-CONNECT-01: 접수 서버 연결(Backend 51913d4). 서명 키가 없으면 서버가 unavailable 로 답한다(가짜 성공 없음)
-  return <NadaumHome submit={submitNadaumInquiry} />;
+  // ADMIN-BATCH1 ⑤: 관리자 접수 켜기·끄기는 요청마다 읽으므로 상담 구역만 Suspense 안에서 읽는다(cacheComponents: 나머지는 정적 셸).
+  // 기다리는 동안은 지금 폼 그대로 — 꺼져 있으면 안내로 바뀌고, 그사이 보낸 신청은 DB 가 같은 문구로 거절한다
+  return (
+    <NadaumHome
+      submit={submitNadaumInquiry}
+      contact={
+        <Suspense fallback={<ContactForm submit={submitNadaumInquiry} />}>
+          <IntakeAwareContact />
+        </Suspense>
+      }
+    />
+  );
+}
+
+/** 접수 상태를 읽어 상담 폼에 넘긴다(읽기 실패는 켜짐으로 본다) */
+async function IntakeAwareContact() {
+  const intake = await getPublicInquiryIntake();
+  return <ContactForm submit={submitNadaumInquiry} intake={intake} />;
 }

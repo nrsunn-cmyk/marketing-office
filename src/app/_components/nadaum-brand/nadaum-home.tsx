@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CTA, FAQ, FOOTER, HERO, HOOK, NAV, SERVICES, SHOW_FOOTER_WORKSPACE_LOGIN, STATEMENT, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
 import { ContactForm, PresetLink } from "./brand-contact";
 import { FaqAccordion } from "./brand-faq";
 import { PortfolioWorks } from "./brand-works";
 import { PORTFOLIO_ITEMS } from "./portfolio-data";
-import type { ContactSubmit } from "./contact-model";
+import type { ContactIntake, ContactSubmit } from "./contact-model";
 import s from "./nadaum.module.css";
 
 /**
@@ -14,7 +15,8 @@ import s from "./nadaum.module.css";
  * 색·간격은 AGY tokens-nadaum-brand.css 를 이 화면 안(.root)에만 둔다(업무실·관리자 화면에 번지지 않음).
  * 기존 마케팅 업무실 소개(landing-page.tsx)는 그대로 보존하고, / 연결만 이 화면으로 바꾼다.
  */
-export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
+/** contact: 상담 구역을 통째로 바꿔 끼울 때(공개 / 는 접수 상태를 Suspense 안에서 읽는다, ADMIN-BATCH1 ⑤) */
+export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit; intake?: ContactIntake; contact?: ReactNode }) {
   return (
     <div className={s.root}>
       <a href="#main" className={s.skip}>
@@ -174,7 +176,7 @@ export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
         {/* SECTION 07 CONTACT */}
         <section id="contact" className={s.section} aria-labelledby="contact-title">
           <div className={s.container}>
-            <ContactForm submit={submit} />
+            {contact ?? <ContactForm submit={submit} intake={intake} />}
           </div>
         </section>
       </main>
