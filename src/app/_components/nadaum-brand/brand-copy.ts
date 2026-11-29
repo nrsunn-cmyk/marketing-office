@@ -9,17 +9,25 @@ export const BRAND_META = {
   description: "나다움을 발견하고 가능성을 넓히는 AI 크리에이티브 파트너. 홈페이지, 상세페이지, 쇼츠·릴스, 로고, 이미지 제작을 상담하세요.",
 } as const;
 
-/** 버튼 이름(4절): 상담 진입은 '상담하기' 하나, 포트폴리오는 '작업물 보기', 제출은 '상담 신청 완료하기', 헤더 로그인/가입 진입 */
+/** 버튼 이름(4절): 상담 진입은 '상담하기' 하나, 포트폴리오는 '작업물 보기', 제출은 '상담 신청 완료하기'(헤더 로그인·가입은 AUTH_NAV) */
 export const CTA = {
   contact: "상담하기",
   works: "작업물 보기",
   submit: "상담 신청 완료하기",
-  auth: "로그인 / 가입",
 } as const;
 
 export const NAV = [
   { href: "#services", label: "서비스" },
   { href: "#works", label: "작업물" },
+] as const;
+
+/**
+ * HOME-AUTH-NAV-01(주인님 2번 확정, Codex Master msg_08097c29ccf9): 주 메뉴 맨 뒤 묶음(데스크톱·모바일 모두 마지막).
+ * 로그인·가입을 각각 직접 연결한다. 관리자용 단추는 따로 두지 않고, 로그인 뒤 갈 곳은 서버(resolveSignedInDestination·isAdmin)가 역할로 정한다.
+ */
+export const AUTH_NAV = [
+  { href: "/login", label: "로그인" },
+  { href: "/signup", label: "가입" },
 ] as const;
 
 export const HERO = {
