@@ -14,6 +14,10 @@ export const generateMetadata = () => adminMetadata("가입자·업무실");
 
 const PAGE = 50;
 
+/** ADMIN-BATCH1-UI-01(Tester D1): 이 화면에는 허용 명단 추가·빼기가 생겨 「보기만 하는 화면」 안내를 쓰지 않는다(문구는 AGY 확정 전 임시) */
+const ACCOUNTS_NOTICE =
+  "가입자 정보를 보고, 가입 허용 명단에 이메일을 넣거나 뺄 수 있습니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남고, 명단을 바꾼 기록도 감사 기록에 남습니다.";
+
 /** 관리자 ① 가입자·업무실 목록(가입 최신 순, 50명씩 커서 쪽 넘김) + 아직 가입하지 않은 허용 이메일 */
 export default function AdminAccountsPage({ searchParams }: PageProps<"/admin">) {
   return (
@@ -53,7 +57,7 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
 
   return (
     <>
-      <AdminHeader current="/admin" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." />
+      <AdminHeader current="/admin" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." notice={ACCOUNTS_NOTICE} />
 
       <section className={styles.section} aria-labelledby="admin-accounts">
         <h2 id="admin-accounts" className={styles.subtitle}>
