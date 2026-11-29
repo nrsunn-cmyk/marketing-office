@@ -173,9 +173,12 @@ describe("열람 기록 보호·회수", () => {
     // admin_*public_inquir* 3개는 NADAUM-BRAND-BACKEND-01(20261123010000)에서 더했다
     // admin_delete_public_inquiry 는 NADAUM-INQUIRY-DELETE-BACKEND-01(20261123011000)에서 더했다
     // admin_public_inquiry_new_count 는 ADMIN-INQUIRY-COUNT-LITE-01(20261123012000)에서 더했다(기록 없는 배지용)
+    // admin_add/remove_signup_allowlist·admin_get/set_inquiry_intake·admin_ops_status·admin_find/delete_public_inquiries_by_phone 은
+    // ADMIN-BATCH1-BACKEND-01(20261129001000)에서 더했다
     expect(fns.map((f) => f.name)).toEqual([
-      "admin_delete_public_inquiry", "admin_list_accounts", "admin_list_audit", "admin_list_pending_allowlist", "admin_list_public_inquiries", "admin_p3_progress", "admin_p4_execution",
-      "admin_public_inquiry_counts", "admin_public_inquiry_new_count", "admin_set_public_inquiry_status", "admin_usage_summary", "admin_whoami",
+      "admin_add_signup_allowlist", "admin_delete_public_inquiries_by_phone", "admin_delete_public_inquiry", "admin_find_public_inquiries_by_phone", "admin_get_inquiry_intake",
+      "admin_list_accounts", "admin_list_audit", "admin_list_pending_allowlist", "admin_list_public_inquiries", "admin_ops_status", "admin_p3_progress", "admin_p4_execution",
+      "admin_public_inquiry_counts", "admin_public_inquiry_new_count", "admin_remove_signup_allowlist", "admin_set_inquiry_intake", "admin_set_public_inquiry_status", "admin_usage_summary", "admin_whoami",
     ]);
     for (const f of fns) expect(f).toEqual({ name: f.name, secdef: true, cfg: ['search_path=""'], anon: false, auth: true });
     // app 보조 함수 5개(트리거 함수 포함)는 로그인·익명·public 모두 실행 불가
