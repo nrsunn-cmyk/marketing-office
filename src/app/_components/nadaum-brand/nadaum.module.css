@@ -143,6 +143,20 @@
 :root .root.root a.navLink:hover {
   color: var(--nd-text-white);
 }
+:root .root.root a.navAuth {
+  padding: 0 16px;
+  border-radius: var(--nd-radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 18, 28, 0.72);
+  color: var(--nd-text-white);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+:root .root.root a.navAuth:hover {
+  border-color: rgba(216, 180, 254, 0.56);
+  background: rgba(24, 30, 48, 0.88);
+}
 .navMenu {
   display: none;
   position: relative;

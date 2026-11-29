@@ -143,14 +143,17 @@ describe("나다움브랜드 공개 화면", () => {
     expect(text(dl)).toContain("거부 시 상담 신청 접수가 제한됩니다");
   });
 
-  it("푸터 보조 링크 '업무실 로그인'은 /login 하나(머리글에는 없음)", () => {
+  it("헤더 '로그인 / 가입'(PC·모바일)과 푸터 보조 링크 '업무실 로그인'이 모두 /login 으로 연결된다", () => {
     expect(SHOW_FOOTER_WORKSPACE_LOGIN).toBe(true);
-    const links = html.match(/<a [^>]*href="\/login"[^>]*>[^<]*<\/a>/g) ?? [];
-    expect(links).toHaveLength(1);
-    expect(links[0]).toContain(`>${FOOTER.login}</a>`);
-    expect(links[0]).toContain("footerLogin");
     const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
-    expect(header).not.toContain('href="/login"');
+    const headerLoginLinks = header.match(/<a [^>]*href="\/login"[^>]*>[^<]*<\/a>/g) ?? [];
+    expect(headerLoginLinks).toHaveLength(2);
+    for (const l of headerLoginLinks) expect(l).toContain(`>${CTA.auth}</a>`);
+    const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+    const footerLoginLinks = footer.match(/<a [^>]*href="\/login"[^>]*>[^<]*<\/a>/g) ?? [];
+    expect(footerLoginLinks).toHaveLength(1);
+    expect(footerLoginLinks[0]).toContain(`>${FOOTER.login}</a>`);
+    expect(footerLoginLinks[0]).toContain("footerLogin");
   });
 
   it("/ 연결: 새 화면을 그리고, 기존 업무실 소개 파일은 그대로 보존된다", () => {
