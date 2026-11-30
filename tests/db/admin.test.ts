@@ -180,6 +180,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_search_public_inquiries·admin_export_public_inquiries 는 ADM-A5(20261130002000)
     // admin_list_admins 는 ADM-B3(20261130010000)
     // admin_convert_public_inquiry·admin_public_inquiry_conversion 은 ADM-A2(20261130011000)
+    // admin_get/set_notify_settings·admin_list_notify_outbox·admin_retry_notify 는 ADM-A3(20261130012000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
@@ -206,9 +207,11 @@ describe("열람 기록 보호·회수", () => {
       "admin_export_public_inquiries",
       "admin_find_public_inquiries_by_phone",
       "admin_get_inquiry_intake",
+      "admin_get_notify_settings",
       "admin_list_accounts",
       "admin_list_admins",
       "admin_list_audit",
+      "admin_list_notify_outbox",
       "admin_list_pending_allowlist",
       "admin_list_public_inquiries",
       "admin_list_public_inquiries_due",
@@ -220,8 +223,10 @@ describe("열람 기록 보호·회수", () => {
       "admin_public_inquiry_followup",
       "admin_public_inquiry_new_count",
       "admin_remove_signup_allowlist",
+      "admin_retry_notify",
       "admin_search_public_inquiries",
       "admin_set_inquiry_intake",
+      "admin_set_notify_settings",
       "admin_set_public_inquiry_next_contact",
       "admin_set_public_inquiry_status",
       "admin_usage_summary",

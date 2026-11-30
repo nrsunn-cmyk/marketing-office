@@ -7,6 +7,9 @@ import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../admin-parts";
 import ad from "../admin.module.css";
 import { setIntakeAction } from "../batch1-actions";
+import { getNotifySettings } from "@/features/admin/notify";
+import { saveNotifySettingsAction } from "../notify-actions";
+import { NotifySettingsSection } from "./notify-settings";
 
 export const generateMetadata = () => adminMetadata("접수 설정");
 
@@ -34,8 +37,8 @@ export default function AdminSettingsPage() {
 
 async function Settings() {
   await requireAdminOr404();
-  const r = await getAdminInquiryIntake();
-  if (!r.ok && r.code === "NOT_FOUND") notFound();
+  const [r, notify] = await Promise.all([getAdminInquiryIntake(), getNotifySettings()]);
+  if ((!r.ok && r.code === "NOT_FOUND") || (!notify.ok && notify.code === "NOT_FOUND")) notFound();
 
   return (
     <>
@@ -79,6 +82,8 @@ async function Settings() {
           </ActionForm>
         </section>
       )}
+      {/* ADM-A3 새 상담 알림(주인님 결정: 메일 Resend, 카카오톡·문자 솔라피) */}
+      <NotifySettingsSection settings={notify.ok ? notify.data : null} action={saveNotifySettingsAction} />
     </>
   );
 }

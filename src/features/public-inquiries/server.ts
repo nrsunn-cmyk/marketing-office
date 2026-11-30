@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import {
@@ -123,6 +124,15 @@ export async function submitPublicInquiry(
   if (!row || typeof row.ref_code !== "string") {
     console.error("[submitPublicInquiry]", "EMPTY_RESULT");
     return { ok: false, reason: "error", message: MSG.error };
+  }
+  // ADM-A3: 응답을 보낸 뒤 새 상담 알림을 보낸다(대기열은 DB 트리거가 이미 만들었다). 알림 실패가 접수 결과를 바꾸지 않는다
+  try {
+    after(async () => {
+      const { dispatchNotifications } = await import("@/features/notifications/dispatch");
+      await dispatchNotifications().catch(() => undefined);
+    });
+  } catch {
+    // 요청 밖(시험 등)에서는 after 를 쓸 수 없다. 알림은 다음 「지금 보내기」·주기 호출 때 나간다
   }
   return { ok: true, refCode: row.ref_code, receivedAt: String(row.created_at ?? "") };
 }
