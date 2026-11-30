@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getAdminOpsStatus } from "@/features/admin/batch1";
+import { getAdminOpsStatus, listAdminMembers } from "@/features/admin/batch1";
 import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../admin-parts";
 import ad from "../admin.module.css";
+import { AdminList } from "./admin-list";
 import { opsItems, opsSummary, type OpsTone } from "./ops-view";
 
 export const generateMetadata = () => adminMetadata("운영 상태");
@@ -35,8 +36,8 @@ export default function AdminOpsPage() {
 
 async function Ops() {
   await requireAdminOr404();
-  const r = await getAdminOpsStatus();
-  if (!r.ok && r.code === "NOT_FOUND") notFound();
+  const [r, admins] = await Promise.all([getAdminOpsStatus(), listAdminMembers()]);
+  if ((!r.ok && r.code === "NOT_FOUND") || (!admins.ok && admins.code === "NOT_FOUND")) notFound();
 
   return (
     <>
@@ -48,6 +49,7 @@ async function Ops() {
       ) : (
         <OpsBody status={r.data} />
       )}
+      <AdminList rows={admins.ok ? admins.data : null} />
     </>
   );
 }

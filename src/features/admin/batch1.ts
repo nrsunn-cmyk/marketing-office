@@ -255,3 +255,29 @@ export async function deleteAdminInquiriesByPhone(input: {
   const rows = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>;
   return ok({ refCodes: rows.map((r) => String(r.ref_code)) });
 }
+
+// ─────────────────────────────────────────────
+// ADM-B3 관리자 명단 보기(migration 20261130005000). 읽기만 — 추가·삭제는 SQL Editor(권한 상승 길을 화면에 두지 않는다)
+// ─────────────────────────────────────────────
+export interface AdminMember {
+  email: string | null;
+  note: string | null;
+  addedAt: string;
+  lastSignInAt: string | null;
+  isMe: boolean;
+}
+
+export async function listAdminMembers(): Promise<Result<AdminMember[]>> {
+  const sb = await rpcClient();
+  const { data, error } = await sb.rpc("admin_list_admins");
+  if (error) return dbFail("listAdminMembers", error);
+  return ok(
+    ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+      email: textOrNull(r.email),
+      note: textOrNull(r.note),
+      addedAt: String(r.added_at),
+      lastSignInAt: textOrNull(r.last_sign_in_at),
+      isMe: r.is_me === true,
+    })),
+  );
+}
