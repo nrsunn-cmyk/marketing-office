@@ -7,6 +7,7 @@ import { listClients } from "@/features/clients/server";
 import { ActionForm } from "../_components/action-form";
 import { AppNav } from "../_components/app-nav";
 import styles from "../ui.module.css";
+import { CLIENTS_COPY } from "./clients-copy";
 
 export const metadata: Metadata = { title: "고객 · 마케팅 업무실" };
 
@@ -83,7 +84,7 @@ async function ClientList({ searchParams }: { searchParams: PageProps<"/clients"
       </h2>
       <form className={`${styles.row} ${styles.searchForm}`} role="search">
         <label htmlFor="q" className={styles.muted}>
-          검색
+          {CLIENTS_COPY.searchLabel}
         </label>
         <input id="q" name="q" defaultValue={q} />
         <label className={styles.row}>

@@ -1910,6 +1910,11 @@ isOneToOne: false
 "save_web_copy":
 { Args: { "p_doc_id": string,"p_expected_revision": number,"p_pages": Json,"p_status": string }; Returns: number
                            },
+"search_clients":
+{ Args: { "p_include_archived"?: boolean,"p_pattern": string,"p_workspace": string }; Returns: {
+              "archived_at": string,"id": string,"industry": string,"name": string,"updated_at": string
+            }[]
+                           },
 "set_design_asset_usages":
 { Args: { "p_asset_id": string,"p_expected_revision": number,"p_usages": Json }; Returns: number
                            },

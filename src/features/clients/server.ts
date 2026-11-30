@@ -28,20 +28,25 @@ export interface ProfileVersion {
   created_at: string;
 }
 
+/**
+ * 고객 목록. 검색어가 있으면 고객명 또는 업종에 들어 있는 고객을 찾는다(AUDIT-07 C3, 안내 「고객명 또는 업종으로 검색」).
+ * PostgREST `or()` 문자열에 검색어를 넣지 않는다(쉼표·괄호·따옴표로 조건을 바꿔치기할 수 있음).
+ * 검색은 DB 함수 search_clients 한 번(이름 또는 업종 ILIKE, 이름 순, security invoker 라 고객 표 RLS 그대로).
+ * 예전처럼 id 를 모아 .in() 으로 다시 읽으면 일치가 수백 명일 때 주소가 길어져 실패했다(Tester QA-CLIENT-SEARCH-01 D1).
+ */
 export async function listClients(opts: { q?: string; includeArchived?: boolean } = {}): Promise<ClientSummary[]> {
   const { workspace } = await requireWorkspace();
   const sb = await createSupabaseServerClient();
-  let query = sb
-    .from("clients")
-    .select("id, name, industry, archived_at, updated_at")
-    .eq("workspace_id", workspace.id)
-    .order("name");
-  if (!opts.includeArchived) query = query.is("archived_at", null);
   const q = opts.q?.trim();
-  if (q) query = query.ilike("name", `%${escapeLike(q)}%`);
-  const { data, error } = await query;
+  if (!q) {
+    const query = sb.from("clients").select("id, name, industry, archived_at, updated_at").eq("workspace_id", workspace.id);
+    const { data, error } = await (opts.includeArchived ? query : query.is("archived_at", null)).order("name");
+    if (error) throw new Error(`고객 목록을 불러오지 못했습니다: ${error.message}`);
+    return data as unknown as ClientSummary[];
+  }
+  const { data, error } = await sb.rpc("search_clients", { p_workspace: workspace.id, p_pattern: `%${escapeLike(q)}%`, p_include_archived: opts.includeArchived === true });
   if (error) throw new Error(`고객 목록을 불러오지 못했습니다: ${error.message}`);
-  return data;
+  return (data ?? []) as unknown as ClientSummary[];
 }
 
 export async function getClient(id: string): Promise<ClientDetail | null> {

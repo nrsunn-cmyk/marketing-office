@@ -24,7 +24,7 @@ test("준비: 고객·프로젝트·로고 작업을 만들고 1번 초안 생�
   await loginWithWorkspace(page);
   await page.goto("/clients");
   await page.getByLabel("고객명 (필수)").fill(CLIENT);
-  await page.getByLabel("업종").fill("서점");
+  await page.getByLabel("업종", { exact: true }).fill("서점");
   await page.getByRole("button", { name: "고객 등록" }).click();
   await expect(page.getByRole("heading", { level: 1, name: CLIENT })).toBeVisible();
 

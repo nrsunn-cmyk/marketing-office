@@ -15,7 +15,7 @@ const EXE = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]);
 async function createClientNamed(page: Page, name: string, industry = "") {
   await page.goto("/clients");
   await page.getByLabel("고객명 (필수)").fill(name);
-  if (industry) await page.getByLabel("업종").fill(industry);
+  if (industry) await page.getByLabel("업종", { exact: true }).fill(industry);
   await page.getByRole("button", { name: "고객 등록" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   return page.url();
@@ -89,16 +89,16 @@ test("T13 두 탭에서 같은 고객을 고치면 늦게 저장한 쪽은 충�
   const tab2 = await context.newPage();
   await tab2.goto(clientAUrl);
 
-  await page.getByLabel("업종").fill("베이커리 카페");
+  await page.getByLabel("업종", { exact: true }).fill("베이커리 카페");
   await page.getByRole("button", { name: "기본 정보 저장" }).click();
   await expect(page.getByRole("status").filter({ hasText: "저장했습니다." })).toBeVisible();
 
-  await tab2.getByLabel("업종").fill("오래된 화면의 값");
+  await tab2.getByLabel("업종", { exact: true }).fill("오래된 화면의 값");
   await tab2.getByRole("button", { name: "기본 정보 저장" }).click();
   await expect(tab2.getByRole("alert").filter({ hasText: "다른 곳에서 먼저 수정되었습니다" })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel("업종")).toHaveValue("베이커리 카페");
+  await expect(page.getByLabel("업종", { exact: true })).toHaveValue("베이커리 카페");
   await tab2.close();
 });
 

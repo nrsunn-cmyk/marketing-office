@@ -25,7 +25,7 @@ test("고객·프로필·프로젝트 준비 후 로고 작업 시작, 입력은
   await loginWithWorkspace(page);
   await page.goto("/clients");
   await page.getByLabel("고객명 (필수)").fill(CLIENT);
-  await page.getByLabel("업종").fill("꽃집");
+  await page.getByLabel("업종", { exact: true }).fill("꽃집");
   await page.getByRole("button", { name: "고객 등록" }).click();
   await expect(page.getByRole("heading", { level: 1, name: CLIENT })).toBeVisible();
 
