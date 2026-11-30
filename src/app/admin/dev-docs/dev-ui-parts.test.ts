@@ -127,7 +127,7 @@ describe("결정과 CLI 수신", () => {
 });
 
 describe("지침 본문 직접 수정", () => {
-  it("path·baseSha(fileSha256)·content 칸으로 saveGuideAction 에 보낸다, 본문은 글자 그대로", () => {
+  it("path·baseSha(화면이 연 DevDoc.sha256)·content 칸으로 saveGuideAction 에 보낸다, 본문은 글자 그대로", () => {
     const html = renderToStaticMarkup(createElement(GuideEditForm, { path: "docs/dev-management/a.md", baseSha: "abcdef0123456789", content: "# 제목\n<b>굵게</b>" }));
     expect(html).toContain('data-action="saveGuide"');
     expect(html).toContain('name="path" value="docs/dev-management/a.md"');
@@ -143,9 +143,16 @@ describe("지침 본문 직접 수정", () => {
       expect(html).toContain("직접 고칠 수 없습니다");
     }
   });
-  it("지침 상세가 fileSha256 를 baseSha 로 넘긴다", () => {
+  it("양쪽이 바뀐 충돌 상태면 경고, 최대 글자 수는 계약 상수", () => {
+    const html = renderToStaticMarkup(createElement(GuideEditForm, { path: "a.md", baseSha: "abc", content: "x", syncState: "conflict" }));
+    expect(html).toContain('class="warnNotice"');
+    expect(html).toContain('maxLength="200000"');
+    expect(renderToStaticMarkup(createElement(GuideEditForm, { path: "a.md", baseSha: "abc", content: "x", syncState: "in_sync" }))).not.toContain("warnNotice");
+  });
+  it("지침 상세가 화면이 연 sha256 을 baseSha 로 넘긴다", () => {
     const s = readFileSync("src/app/admin/dev-docs/guides/page.tsx", "utf8");
-    expect(s).toContain("<GuideEditForm path={d.path} baseSha={d.fileSha256} content={d.content} />");
+    expect(s).toContain("<GuideEditForm path={d.path} baseSha={d.sha256} content={d.content} syncState={d.syncState} />");
+    expect(s).not.toContain("fileSha256}");
   });
 });
 

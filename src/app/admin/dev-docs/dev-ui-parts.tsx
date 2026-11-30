@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import type { DevRequest, DevTaskEvent } from "@/features/dev-docs/contract";
+import { DOC_CONTENT_MAX, type DevRequest, type DevTaskEvent, type DocSyncState } from "@/features/dev-docs/contract";
 import { ActionForm } from "../../_components/action-form";
 import styles from "../../ui.module.css";
 import { kstDateTime, TableWrap } from "../admin-parts";
@@ -143,20 +143,28 @@ export function DeliveryTable({ rows }: { rows: ApprovalDelivery[] }) {
   );
 }
 
-/** 지침 본문 직접 수정. 기준 파일 해시(baseSha)가 저장소 파일과 다르면 서버가 충돌로 막는다 */
-export function GuideEditForm({ path, baseSha, content }: { path: string; baseSha: string | null | undefined; content: string | null }) {
+/**
+ * 지침 본문 직접 수정. baseSha 는 화면이 연 판(DevDoc.sha256). 그사이 원문이 바뀌면 서버가 충돌로 막는다.
+ * 저장한 내용은 DB 원본에 먼저 들어가고, 저장소 파일에는 역할 CLI pull 로 반영된다(DEV-DOCS-GUIDE-EDIT-02).
+ */
+export function GuideEditForm({ path, baseSha, content, syncState }: { path: string; baseSha: string | null | undefined; content: string | null; syncState?: DocSyncState }) {
   if (!baseSha || content === null)
-    return <p className={styles.muted}>저장소 파일 판을 아직 확인하지 못해 본문을 직접 고칠 수 없습니다. 원문을 다시 동기화한 뒤 시도해 주세요.</p>;
+    return <p className={styles.muted}>원문을 아직 읽지 못해 본문을 직접 고칠 수 없습니다. 원문을 다시 동기화한 뒤 시도해 주세요.</p>;
   return (
     <ActionForm action={saveGuideAction} submitLabel="본문 저장" pendingLabel="저장 중…">
       <input type="hidden" name="path" value={path} />
       <input type="hidden" name="baseSha" value={baseSha} />
       <p className={styles.muted}>
-        지금 파일 판({baseSha.slice(0, 12)})을 기준으로 저장합니다. 그사이 다른 곳에서 파일이 바뀌었으면 저장하지 않고 충돌로 알려 드립니다. 비밀번호·인증 코드·API 키는 적지 마세요.
+        지금 판({baseSha.slice(0, 12)})을 기준으로 저장합니다. 그사이 다른 곳에서 원문이 바뀌었으면 저장하지 않고 알려 드립니다. 저장소 파일에는 역할 CLI가 받아 갈 때 반영됩니다. 비밀번호·인증 코드·API 키는 적지 마세요.
       </p>
+      {syncState === "conflict" && (
+        <p className={styles.warnNotice} role="note">
+          웹과 파일이 둘 다 바뀌어 파일 쪽 판을 아직 반영하지 못했습니다. 변경 이력의 파일 판을 확인한 뒤 고쳐 주세요.
+        </p>
+      )}
       <div className={styles.field}>
         <label htmlFor="ge-content">본문</label>
-        <textarea id="ge-content" name="content" className={dd.guideEditor} defaultValue={content} required maxLength={200000} spellCheck={false} />
+        <textarea id="ge-content" name="content" className={dd.guideEditor} defaultValue={content} required maxLength={DOC_CONTENT_MAX} spellCheck={false} />
       </div>
     </ActionForm>
   );
