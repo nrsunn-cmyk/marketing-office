@@ -36,3 +36,37 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: var(--space-2);
 }
+
+/* DEV-DOCS-UI-02: 승인 대기 카드·결정 수신 표·지침 본문 편집(기존 토큰만, AGY 확인 대상) */
+.approvalList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.approvalCard {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  min-width: 0;
+}
+.rawBody {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+}
+.waiting {
+  color: var(--warning-text);
+  font-weight: var(--font-weight-medium);
+}
+.guideEditor {
+  width: 100%;
+  min-height: 420px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--font-size-sm);
+  white-space: pre;
+  overflow: auto;
+}

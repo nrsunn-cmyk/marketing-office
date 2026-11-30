@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { DOC_LAYER_LABELS, DOC_LAYERS, type DevDoc, type DevOverview } from "@/features/dev-docs/contract";
+import { DOC_LAYER_LABELS, DOC_LAYERS, DOC_SYNC_STATE_LABELS, type DevDoc, type DevOverview } from "@/features/dev-docs/contract";
 import { getDevDoc, listDevDocs } from "@/features/dev-docs/server";
 import { ActionForm } from "../../../_components/action-form";
 import styles from "../../../ui.module.css";
@@ -9,6 +9,7 @@ import ad from "../../admin.module.css";
 import { createRequestAction } from "../actions";
 import dd from "../dev.module.css";
 import { DevHeader, DevPage, ListError, RequestTable, requireDev, roleName, str } from "../dev-parts";
+import { GuideEditForm } from "../dev-ui-parts";
 
 export const generateMetadata = () => adminMetadata("개발 문서 · 지침 관리");
 
@@ -101,6 +102,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/dev-docs
                     <td data-label="원문 판">
                       {d.sha256 ? d.sha256.slice(0, 12) : "—"}
                       {d.sourceVersion ? ` · ${d.sourceVersion}` : ""}
+                      {d.syncState !== "in_sync" && <span className={d.syncState === "conflict" ? dd.fetchError : dd.waiting}> · {DOC_SYNC_STATE_LABELS[d.syncState] ?? d.syncState}</span>}
                     </td>
                     <td data-label="마지막 동기화">
                       {kstDateTime(d.syncedAt)}
@@ -138,6 +140,13 @@ function DocDetail({ d, o }: { d: DevDoc; o: DevOverview }) {
         </dd>
         <dt>마지막 동기화</dt>
         <dd>{kstDateTime(d.syncedAt)}</dd>
+        <dt>파일 동기화</dt>
+        <dd className={d.syncState === "conflict" ? dd.fetchError : d.syncState === "web_ahead" ? dd.waiting : undefined} data-sync-state={d.syncState}>
+          {DOC_SYNC_STATE_LABELS[d.syncState] ?? d.syncState}
+          {d.webEditedAt ? ` · 웹 수정 ${d.webEditedBy ?? "—"} ${kstDateTime(d.webEditedAt)}` : ""}
+          {d.fileSyncedAt ? ` · 파일 맞춤 ${kstDateTime(d.fileSyncedAt)}` : ""}
+          {d.syncState === "conflict" && d.fileConflictSha ? ` · 반영 못 한 파일 판 ${d.fileConflictSha.slice(0, 12)}(${kstDateTime(d.fileConflictAt)})` : ""}
+        </dd>
         <dt>조회 오류</dt>
         <dd className={d.fetchError ? dd.fetchError : undefined}>{d.fetchError ? `${d.fetchError} (${kstDateTime(d.fetchErrorAt)}) — 아래 원문은 마지막으로 성공한 판입니다` : "없음"}</dd>
         <dt>담당 역할 · 적용 범위</dt>
@@ -153,12 +162,16 @@ function DocDetail({ d, o }: { d: DevDoc; o: DevOverview }) {
         </pre>
       )}
 
-      <h3 className={styles.subtitle}>변경 이력(동기화된 판)</h3>
+      <h3 className={styles.subtitle}>본문 직접 수정</h3>
+      <GuideEditForm path={d.path} baseSha={d.sha256} content={d.content} syncState={d.syncState} />
+
+      <h3 className={styles.subtitle}>변경 이력(파일·웹 수정 판)</h3>
       <ul className={ad.pending}>
         {d.versions.map((v) => (
           <li key={v.sha256}>
             {v.sha256.slice(0, 12)} · {kstDateTime(v.syncedAt)}
             {v.sourceVersion ? ` · 저장소 ${v.sourceVersion}` : ""}
+            {v.source === "web" ? " · 웹 수정" : " · 파일"}
             {v.sha256 === d.sha256 ? " · 지금 판" : ""}
           </li>
         ))}
