@@ -6,6 +6,9 @@ import { AppNav } from "../_components/app-nav";
 import { ActionForm } from "../_components/action-form";
 import { ALLOWLIST_NOTE_MAX } from "@/features/admin/batch1";
 import { addAllowlistAction, removeAllowlistAction } from "./batch1-actions";
+import { listSuspensions } from "@/features/admin/suspend";
+import { AccountSuspendSection } from "./account-suspend";
+import { resumeAccountAction, suspendAccountAction } from "./suspend-actions";
 import styles from "../ui.module.css";
 import { AdminHeader, adminMetadata, kstDate, kstDateTime, requireAdminOr404, TableWrap } from "./admin-parts";
 import ad from "./admin.module.css";
@@ -52,7 +55,7 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
   await requireAdminOr404();
   const sp = await searchParams;
   const before = parseCursor(sp.before);
-  const [res, pending] = await Promise.all([listAdminAccounts({ limit: PAGE, before }), listPendingAllowlist()]);
+  const [res, pending, suspended] = await Promise.all([listAdminAccounts({ limit: PAGE, before }), listPendingAllowlist(), listSuspensions()]);
   if (!res.ok && res.code === "NOT_FOUND") notFound();
 
   return (
@@ -173,6 +176,9 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
           </div>
         </ActionForm>
       </section>
+
+      {/* ADM-B2 계정 이용 정지(주인님 결정: 자료 보관) */}
+      <AccountSuspendSection rows={suspended.ok ? suspended.data : null} suspend={suspendAccountAction} resume={resumeAccountAction} />
     </>
   );
 }

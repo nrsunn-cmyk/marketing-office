@@ -17,24 +17,36 @@ export interface SessionUser {
   email: string;
 }
 
-/** JWT를 검증해 로그인 사용자를 돌려준다. 없거나 허용되지 않은 계정이면 null. */
-export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+/**
+ * 로그인 상태(요청당 한 번). suspended: 관리자가 이용을 정지한 계정(ADM-B2, DB public.my_account_suspended).
+ * 정지 확인에 실패하면(일시 오류) 정지가 아닌 것으로 본다 — DB RLS(app.owns_workspace)가 한 번 더 막는다.
+ */
+export const getSessionState = cache(async (): Promise<{ user: SessionUser | null; suspended: boolean }> => {
   // 로그인 확인은 항상 요청 시점에 한다(만료 시각 비교 때문에 미리 렌더링할 수 없다)
   await connection();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (error || !claims?.sub) return null;
+  if (error || !claims?.sub) return { user: null, suspended: false };
   const email = typeof claims.email === "string" ? claims.email : null;
-  if (!isAllowedEmail(email, allowedEmailsFromEnv())) return null;
-  return { userId: claims.sub, email: email as string };
+  if (!isAllowedEmail(email, allowedEmailsFromEnv())) return { user: null, suspended: false };
+  const user = { userId: claims.sub, email: email as string };
+  const { data: suspended, error: sErr } = await supabase.rpc("my_account_suspended" as never);
+  // 운영·로컬 Supabase 에서는 API 사전 요청 함수가 정지 계정의 모든 요청을 ACCOUNT_SUSPENDED 로 거절한다(이 확인 요청 포함)
+  if (sErr && /ACCOUNT_SUSPENDED/.test(sErr.message ?? "")) return { user: null, suspended: true };
+  if (sErr) console.error("[getSessionState]", sErr.code ?? "UNKNOWN");
+  return suspended === true ? { user: null, suspended: true } : { user, suspended: false };
 });
 
-/** 로그인하지 않았거나 허용되지 않은 계정이면 로그인 화면으로 보낸다. */
+/** JWT를 검증해 로그인 사용자를 돌려준다. 없거나 허용되지 않은 계정·이용 정지 계정이면 null. */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => (await getSessionState()).user);
+
+/** 로그인하지 않았거나 허용되지 않은 계정이면 로그인 화면으로, 이용 정지 계정이면 정지 안내 화면으로 보낸다. */
 export async function requireUser(): Promise<SessionUser> {
-  const user = await getSessionUser();
-  if (!user) redirect("/login");
-  return user;
+  const s = await getSessionState();
+  if (s.suspended) redirect("/suspended");
+  if (!s.user) redirect("/login");
+  return s.user;
 }
 
 /** 로그인 뒤 역할에 맞는 첫 화면을 고른다. 관리자 화면의 권한 확인은 화면에서도 수행한다. */
