@@ -42,27 +42,19 @@ export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
                     </a>
                   </li>
                 ))}
-                {/* 로그인·가입은 목록 맨 뒤 묶음(구분선) */}
-                {AUTH_NAV.map((n, i) => (
-                  <li key={n.href} className={i === 0 ? s.navMenuAuthFirst : undefined}>
-                    <Link href={n.href} prefetch={false} className={s.navLink}>
-                      {n.label}
-                    </Link>
-                  </li>
-                ))}
+                <li className={s.navMenuAuth}>
+                  <Link href={AUTH_NAV.href} prefetch={false} className={s.navLink}>
+                    {AUTH_NAV.label}
+                  </Link>
+                </li>
               </ul>
             </details>
             <a href="#contact" className={`${s.btn} ${s.btnPrimary}`}>
               {CTA.contact}
             </a>
-            {/* 데스크톱: 상담하기 다음 맨 뒤 묶음(테두리 알약 모양은 73b6291 그대로). 모바일에서는 위 메뉴 안으로 들어간다 */}
-            <span className={`${s.navAuthGroup} ${s.navWide}`} data-nav-auth="">
-              {AUTH_NAV.map((n) => (
-                <Link key={n.href} href={n.href} prefetch={false} className={`${s.navLink} ${s.navAuth}`}>
-                  {n.label}
-                </Link>
-              ))}
-            </span>
+            <Link href={AUTH_NAV.href} prefetch={false} className={`${s.navLink} ${s.navAuth} ${s.navWide}`}>
+              {AUTH_NAV.label}
+            </Link>
           </nav>
         </div>
       </header>

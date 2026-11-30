@@ -24,7 +24,7 @@ const TODO_LIMIT = 10;
 export default function WorkspacePage() {
   return (
     <>
-      <AppNav />
+      <AppNav showDevelopmentDocs />
       <main className={`${styles.page} ${styles.wide}`}>
         <Suspense
           fallback={
