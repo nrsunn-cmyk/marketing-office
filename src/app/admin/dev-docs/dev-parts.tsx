@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { cache, Suspense, type ReactNode } from "react";
 import {
   DEPLOY_LABELS,
   DEV_TABS,
@@ -13,11 +13,13 @@ import {
   type DevTask,
   type TaskStatus,
 } from "@/features/dev-docs/contract";
+import { getDevTabCounts } from "@/features/dev-docs/approval-server";
 import { getDevOverview } from "@/features/dev-docs/server";
 import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, kstDateTime, requireAdminOr404, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
+import { DevTabBadge } from "./dev-ui-parts";
 
 /**
  * DEV-DOCS-01 개발 문서 관리 화면 공용 부품. 관리자 머리(AdminHeader)·레이아웃은 기존 관리자 화면과 같다.
@@ -64,6 +66,10 @@ export function DevHeader({ current, title, lead }: { current: DevTabHref; title
             <li key={t.href}>
               <Link href={t.href} className={`${ad.tab} ${t.href === current ? ad.tabActive : ""}`} aria-current={t.href === current ? "page" : undefined}>
                 {t.label}
+                {/* DEV-DOCS-UI-02: 메뉴마다 실제 건수. 띄어쓰기는 화면 읽기 이름(「개발 진행 중 3건」)용 */}{" "}
+                <Suspense fallback={null}>
+                  <DevTabCount href={t.href} active={t.href === current} />
+                </Suspense>
               </Link>
             </li>
           ))}
@@ -71,6 +77,13 @@ export function DevHeader({ current, title, lead }: { current: DevTabHref; title
       </nav>
     </>
   );
+}
+
+/** 메뉴 건수는 한 요청에서 한 번만 읽는다. 못 읽으면 배지만 숨긴다(메뉴는 그대로) */
+const devTabCounts = cache(getDevTabCounts);
+async function DevTabCount({ href, active }: { href: DevTabHref; active: boolean }) {
+  const r = await devTabCounts();
+  return r.ok ? <DevTabBadge n={r.data[href]} active={active} /> : null;
 }
 
 export const statusLabel = (s: string) => TASK_STATUS_LABELS[s as TaskStatus] ?? s;

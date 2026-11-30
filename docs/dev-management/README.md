@@ -25,7 +25,7 @@
 |---|---|---|
 | 작업 상태·이력 | DB `app.dev_tasks`, `app.dev_task_events`(migration `20261129002000_dev_docs.sql`) | 관리자 화면, CLI `inbox`(읽기만) |
 | 승인·실행 요청 | DB `app.dev_requests`, `app.dev_request_events` | `/admin/dev-docs/requests`, 작업 상세의 「연결된 요청」, CLI `inbox` |
-| 지침 문서 | 저장소 이 폴더(승인된 뿌리 `docs/dev-management/`). 색인은 `index.json` | CLI `sync`로 DB `app.dev_docs`에 올린다(웹 앱 재배포 없이 읽음) |
+| 지침 문서 | DB `app.dev_docs`의 현재 판과 `index.json`에 등록된 저장소 파일 | 관리자 화면에서 수정하고 CLI `sync`·`pull`로 저장소 파일과 맞춘다. |
 | 프로젝트·멤버·역할 | DB `app.dev_projects`, `app.dev_project_members`(기존 로그인 계정 ↔ 역할), `app.dev_roles` | 모든 권한 판단 |
 
 ## 권한
@@ -53,11 +53,26 @@
 | `inbox` | 내 역할의 작업(읽기만)과 나에게 온·내가 낸 미처리 요청 | 멤버(master는 전부) |
 | `decide <REQ-ID> --action start\|done\|hold\|conflict\|reopen [--note] [--evidence] [--commit] [--sha] [--ranges JSON] [--version] [--idem]` | 요청 처리 결과 기록 | 대상 역할(master는 전부) |
 | `sync [--index docs/dev-management/index.json]` | 색인의 지침을 DB로 올림 | master·backend |
+| `pull [--dry] [--index docs/dev-management/index.json]` | 웹에서 수정한 지침을 색인의 로컬 파일에 반영 | 관리자이면서 master·backend |
 
-- 승인·반려, 작업 상태 바꾸기, 작업 만들기는 관리자 화면에서만 한다.
+- 승인·반려는 관리자 화면에서 처리한다. CLI에서 승인 요청·착수·검토 제출은 아래의 작업 승인 명령을 사용한다.
 - 쓰기에는 멱등 키(`--idem`)와 판 번호(`--version`)를 보낸다.
   - `--idem`으로 같은 요청을 다시 보낼 때는 최초 요청의 `--version`도 사용한다. 같은 키를 같은 값으로 다시 보내면 처음 결과가 돌아온다.
   - 호출자나 값이 다르면 거절한다.
+
+## CLI 작업 승인과 변경 파일 연결
+
+프로젝트에 등록된 역할 계정은 같은 로그인 환경 변수로 승인 요청을 올리고 자기 역할에 온 결과를 받을 수 있다. 승인 버튼은 관리자 화면의 「개발승인 대기중」에 있다.
+
+```powershell
+node scripts/dev-approval-cli.mjs request EXAMPLE-HOME-01 --title "[예시] 첫 화면 제작" --scope "합성 프로젝트의 첫 화면 초안 작업"
+node scripts/dev-approval-cli.mjs wait EXAMPLE-HOME-01 --seconds 300
+node scripts/dev-approval-cli.mjs ack <요청-ID> --version <화면에서 반환된 판>
+node scripts/dev-approval-cli.mjs start EXAMPLE-HOME-01
+node scripts/dev-approval-cli.mjs submit EXAMPLE-HOME-01 --commit HEAD
+```
+
+`wait`를 실행한 담당 CLI는 관리자 결정이 저장되면 결과를 받는다. 다시 확인할 때는 기존 `dev-docs-cli.mjs inbox`도 쓸 수 있다. `ack`가 성공하면 관리 화면에서 수신 확인 시각이 표시된다. 담당 CLI는 승인된 작업에 착수하고 결과를 검수 대기로 올린다. `submit`과 `record-files`는 커밋에서 추가·수정·삭제된 저장소 상대 경로를 작업 이력에 남긴다. 비밀값 파일과 파일 본문은 전송하지 않는다.
 
 ## 색인 형식 — `index.json`
 
@@ -73,7 +88,11 @@
 | `ownerRole` | 담당 역할. 비면 「보강 필요」로 표시 |
 | `appliesTo` | 적용 범위. 비면 「보강 필요」로 표시 |
 
-## 원문이 바뀌었을 때(자동 덮어쓰기 없음)
+## 지침 본문 수정과 파일 동기화
+
+프로젝트에 등록된 관리자는 「지침 관리」에서 본문을 열고 수정한 후 저장한다. 편집 중에 다른 변경이 저장되면 최신 판을 확인하고 다시 편집한다.
+
+관리자 권한이 있는 master·backend는 `node scripts/dev-docs-cli.mjs pull --dry`로 적용 예정 파일을 확인한 뒤, `--dry`를 빼고 실행한다. 파일에 마지막 동기화 내용이 남아 있을 때 최신 웹 편집본을 반영한다. `keep_local`이 나오면 웹과 파일 양쪽의 변경을 검토한다.
 
 - **수정안:** 기준 판 해시를 저장한다. 이 시스템은 수정안을 원문에 자동으로 반영하지 않는다.
 - **원문이 바뀌면:** `sync` 때 그 문서의 미처리 수정안에 「기준 판 이후 원문이 바뀜(옛 해시 → 새 해시)」 근거가 남는다.

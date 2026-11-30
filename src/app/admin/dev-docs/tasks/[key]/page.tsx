@@ -10,6 +10,7 @@ import ad from "../../../admin.module.css";
 import dd from "../../dev.module.css";
 import { deployAction, transitionAction } from "../../actions";
 import { DevHeader, DevPage, programName, RequestTable, requireDev, roleName, statusLabel } from "../../dev-parts";
+import { LinkedFiles } from "../../dev-ui-parts";
 import { TaskForm } from "../../task-form";
 
 export const generateMetadata = () => adminMetadata("개발 문서 · 작업");
@@ -163,6 +164,13 @@ async function Body({ params }: { params: PageProps<"/admin/dev-docs/tasks/[key]
         <p>
           <Link href={`/admin/dev-docs/requests?task=${encodeURIComponent(t.key)}#new-request`}>이 작업에 요청 만들기</Link>
         </p>
+      </section>
+
+      <section className={styles.section} aria-labelledby="t-files">
+        <h2 id="t-files" className={styles.subtitle}>
+          연결된 파일·커밋 <span className={styles.muted}>(역할 CLI가 이력에 남긴 생성·수정·삭제·종류 변경)</span>
+        </h2>
+        <LinkedFiles events={t.events} />
       </section>
 
       <section className={styles.section} aria-labelledby="t-hist">
