@@ -182,12 +182,37 @@ export interface DevDocSummary {
   fetchErrorAt: string | null;
   needsFill: boolean;
   openRevisions: number;
+  /** DEV-DOCS-GUIDE-EDIT-02: 마지막으로 저장소 파일과 맞춘 판의 해시(sha256 과 다르면 웹 수정이 파일에 아직 안 감) */
+  fileSha256: string | null;
+  syncState: DocSyncState;
+  webEditedAt: string | null;
 }
 export interface DevDoc extends Omit<DevDocSummary, "needsFill" | "openRevisions"> {
   content: string | null;
-  versions: Array<{ sha256: string; sourceVersion: string | null; syncedAt: string }>;
+  fileSyncedAt: string | null;
+  /** 양쪽이 바뀌어 반영하지 못한 파일 판의 해시(그 판 원문은 versions 에 source='file' 로 있다) */
+  fileConflictSha: string | null;
+  fileConflictAt: string | null;
+  webEditedBy: string | null;
+  versions: Array<{ sha256: string; sourceVersion: string | null; syncedAt: string; source: "file" | "web" }>;
   revisions: DevRequest[];
 }
+
+/**
+ * DEV-DOCS-GUIDE-EDIT-02 지침 동기화 상태(DB app.dev_doc_sync_state 와 같다)
+ * - in_sync: DB 원문 = 파일 / web_ahead: 웹 수정이 파일에 아직 안 감(CLI pull 대기)
+ * - conflict: 웹과 파일이 둘 다 바뀜(덮어쓰지 않음) / empty: 원문 없음(읽기 실패 등)
+ */
+export const DOC_SYNC_STATES = ["in_sync", "web_ahead", "conflict", "empty"] as const;
+export type DocSyncState = (typeof DOC_SYNC_STATES)[number];
+export const DOC_SYNC_STATE_LABELS: Record<DocSyncState, string> = {
+  in_sync: "파일과 같음",
+  web_ahead: "웹 수정이 파일에 아직 안 감",
+  conflict: "웹과 파일이 둘 다 바뀜",
+  empty: "원문 없음",
+};
+/** 지침 원문 최대 글자 수(DB 와 같다) */
+export const DOC_CONTENT_MAX = 200_000;
 export interface DevOverview {
   project: { slug: string; name: string };
   counts: Partial<Record<TaskStatus, number>>;

@@ -3,6 +3,7 @@ import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import {
   DEV_PROJECT,
+  DOC_CONTENT_MAX,
   isDocLayer,
   isRequestKind,
   isTaskStatus,
@@ -119,6 +120,24 @@ export function listDevDocs(input: { q?: string | null; layer?: string | null } 
 export async function getDevDoc(path: string, project = DEV_PROJECT): Promise<Result<DevDoc>> {
   if (typeof path !== "string" || path.length > 300 || path.includes("..") || path.startsWith("/")) return fail("NOT_FOUND", "문서를 찾을 수 없습니다.");
   return call("admin_dev_get_doc", { p_project: project, p_path: path }, asObj);
+}
+
+/**
+ * DEV-DOCS-GUIDE-EDIT-02 지침 원문 웹 저장. baseSha = 화면이 연 판의 sha256. 그사이 바뀌었으면 CONFLICT.
+ * 지금 원문과 같은 내용이면 바꾸지 않고 성공(changed=false). 줄바꿈은 LF 로 맞춘다(브라우저 폼은 CRLF 로 보낸다 — 파일과 해시가 어긋나지 않게).
+ * 저장소 파일에는 CLI pull 로만 간다(그 전까지 syncState = web_ahead).
+ */
+export async function saveDevGuide(
+  input: { path: string; baseSha: string; content: string },
+  project = DEV_PROJECT,
+): Promise<Result<{ path: string; sha256: string; changed: boolean; syncState: string }>> {
+  const path = typeof input.path === "string" ? input.path : "";
+  if (!path || path.length > 300 || path.includes("..") || path.startsWith("/") || path.includes("\\")) return fail("NOT_FOUND", "문서를 찾을 수 없습니다.");
+  if (typeof input.baseSha !== "string" || !/^[0-9a-f]{64}$/.test(input.baseSha)) return fail("VALIDATION", "원문 판 정보가 올바르지 않습니다. 화면을 새로 고쳐 주세요.");
+  const content = typeof input.content === "string" ? input.content.replace(/\r\n?/g, "\n") : "";
+  if (!content.trim()) return fail("VALIDATION", "지침 원문을 비울 수 없습니다.");
+  if (content.length > DOC_CONTENT_MAX) return fail("VALIDATION", "지침 원문은 200,000자 이하로 입력해 주세요.");
+  return call("admin_dev_save_doc", { p_project: project, p_path: path, p_base_sha: input.baseSha, p_content: content }, asObj);
 }
 
 /** 수정안 충돌 확인: 기준 판과 지금 원문을 줄 단위로 비교(판정만, 기록은 decideDevRequest('conflict')) */

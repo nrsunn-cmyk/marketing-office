@@ -174,6 +174,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_delete_public_inquiry 는 NADAUM-INQUIRY-DELETE-BACKEND-01(20261123011000)에서 더했다
     // admin_public_inquiry_new_count 는 ADMIN-INQUIRY-COUNT-LITE-01(20261123012000)에서 더했다(기록 없는 배지용)
     // admin_dev_* 15개(멤버 등록·관리 포함)는 DEV-DOCS-01(20261129002000)에서 더했다
+    // admin_dev_save_doc 은 DEV-DOCS-GUIDE-EDIT-02(20261130004000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_delete_public_inquiry",
       "admin_dev_bootstrap_project",
@@ -187,6 +188,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_dev_list_tasks",
       "admin_dev_overview",
       "admin_dev_revision_bases",
+      "admin_dev_save_doc",
       "admin_dev_set_deploy",
       "admin_dev_set_member",
       "admin_dev_transition_task",
