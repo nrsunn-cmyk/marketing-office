@@ -79,3 +79,14 @@ it("담당 CLI의 파일 경로와 변경 종류를 작업 이력에 한 번만 
   expect(task.status).toBe("awaiting_approval");
   expect(task.events.filter(({ evidence }) => evidence.some((item) => "ref" in item && item.ref === path))).toHaveLength(1);
 });
+
+it("반려도 담당 CLI에 전달하고 착수를 허용하지 않는다", async () => {
+  const key = "EXAMPLE-REJECT-01";
+  const request = await invoke<{ key: string; version: number }>(front,
+    "public.dev_cli_request_approval($1, $2, $3, $4, $5, $6)", [project, key, "합성 반려 예시", "검수 준비", null, randomUUID()]);
+  await invoke(admin, "public.admin_dev_decide_request($1, $2, 'reject', $3, '검수 범위 보완', null, null, $4)",
+    [project, request.key, request.version, randomUUID()]);
+  const inbox = await invoke<{ approvalDecisions: unknown[] }>(front, "public.dev_cli_inbox($1)", [project]);
+  expect(inbox.approvalDecisions).toContainEqual(expect.objectContaining({ key: request.key, status: "rejected" }));
+  await expectDbError(invoke(front, "public.dev_cli_update_task($1, $2, 'start', null)", [project, key]), /CONFLICT/);
+});

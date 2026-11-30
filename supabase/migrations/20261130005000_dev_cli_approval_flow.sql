@@ -27,12 +27,6 @@ after update of status on app.dev_requests
 for each row when (new.kind = 'approval' and new.status in ('approved', 'rejected') and old.status <> new.status)
 execute function app.dev_queue_approval_decision();
 
--- 이미 처리된 요청의 현재 판도 같은 방식으로 조회한다.
-insert into app.dev_approval_delivery (request_id, request_version, recipient_role, decision, decided_at)
-select id, version, coalesce(target_role, requester_role), status, decided_at
-from app.dev_requests where kind = 'approval' and status in ('approved', 'rejected') and decided_at is not null
-on conflict do nothing;
-
 create function public.admin_dev_tab_counts(p_project text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare pid uuid := app.dev_project_for(p_project, app.assert_admin());
