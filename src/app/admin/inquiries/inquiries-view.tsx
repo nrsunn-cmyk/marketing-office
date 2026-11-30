@@ -335,7 +335,13 @@ function Detail({
         <span className={`${styles.muted} ${ad.urlNote}`}>{C.urlNote}</span>
       </span>,
     ]);
-  rows.push(["개인정보 동의", `${kstDateTime(r.privacyConsentAt)} (${r.consentVersion})`]);
+  // ADM-D3: 판 이름을 눌러 그 판의 동의 원문을 본다
+  rows.push([
+    "개인정보 동의",
+    <span key="cv">
+      {kstDateTime(r.privacyConsentAt)} (<Link href={`/admin/inquiries/consent#${encodeURIComponent(r.consentVersion)}`}>{r.consentVersion}</Link>)
+    </span>,
+  ]);
   if (r.statusChangedAt) rows.push(["상태 바꾼 시각", kstDateTime(r.statusChangedAt)]);
 
   return (
