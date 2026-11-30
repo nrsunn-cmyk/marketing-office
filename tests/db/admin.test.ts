@@ -176,6 +176,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_dev_* 15개(멤버 등록·관리 포함)는 DEV-DOCS-01(20261129002000)에서 더했다
     expect(fns.map((f) => f.name)).toEqual([
       "admin_delete_public_inquiry",
+      "admin_dev_approval_deliveries",
       "admin_dev_bootstrap_project",
       "admin_dev_create_request",
       "admin_dev_decide_request",
@@ -189,6 +190,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_dev_revision_bases",
       "admin_dev_set_deploy",
       "admin_dev_set_member",
+      "admin_dev_tab_counts",
       "admin_dev_transition_task",
       "admin_dev_upsert_task",
       "admin_list_accounts",

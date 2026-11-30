@@ -59,6 +59,20 @@
   - `--idem`으로 같은 요청을 다시 보낼 때는 최초 요청의 `--version`도 사용한다. 같은 키를 같은 값으로 다시 보내면 처음 결과가 돌아온다.
   - 호출자나 값이 다르면 거절한다.
 
+## CLI 작업 승인과 변경 파일 연결
+
+프로젝트에 등록된 역할 계정은 같은 로그인 환경 변수로 승인 요청을 올리고 자기 역할에 온 결과를 받을 수 있다. 승인 버튼은 관리자 화면의 「개발승인 대기중」에 있다.
+
+```powershell
+node scripts/dev-approval-cli.mjs request EXAMPLE-HOME-01 --title "[예시] 첫 화면 제작" --scope "합성 프로젝트의 첫 화면 초안 작업"
+node scripts/dev-approval-cli.mjs wait EXAMPLE-HOME-01 --seconds 300
+node scripts/dev-approval-cli.mjs ack <요청-ID> --version <화면에서 반환된 판>
+node scripts/dev-approval-cli.mjs start EXAMPLE-HOME-01
+node scripts/dev-approval-cli.mjs submit EXAMPLE-HOME-01 --commit HEAD
+```
+
+`wait`를 실행한 담당 CLI는 관리자 결정이 저장되면 결과를 받는다. 다시 확인할 때는 기존 `dev-docs-cli.mjs inbox`도 쓸 수 있다. `ack`가 성공하면 관리 화면에서 수신 확인 시각이 표시된다. 담당 CLI는 승인된 작업에 착수하고 결과를 검수 대기로 올린다. `submit`과 `record-files`는 커밋에서 추가·수정·삭제된 저장소 상대 경로를 작업 이력에 남긴다. 비밀값 파일과 파일 본문은 전송하지 않는다.
+
 ## 색인 형식 — `index.json`
 
 ```json
