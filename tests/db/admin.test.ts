@@ -183,6 +183,7 @@ describe("열람 기록 보호·회수", () => {
     expect(fns.map((f) => f.name)).toEqual([
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
+      "admin_conversions_for_inquiries",
       "admin_convert_public_inquiry",
       "admin_delete_public_inquiries_by_phone",
       "admin_delete_public_inquiry",

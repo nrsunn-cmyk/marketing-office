@@ -61,3 +61,13 @@ export async function convertInquiry(input: {
   if (!d.clientId || !d.projectId) return fail("ERROR", "관리자 작업을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   return ok({ clientId: String(d.clientId), projectId: String(d.projectId), created: d.created === true });
 }
+
+/** 고른 상담 가운데 업무실 고객으로 옮긴 것(전화번호 일괄 삭제 화면 안내용) */
+export async function listConversionsFor(inquiryIds: string[]): Promise<Result<Array<{ inquiryId: string; clientId: string; clientName: string }>>> {
+  const ids = inquiryIds.filter((x) => UUID.test(x)).slice(0, 500);
+  if (ids.length === 0) return ok([]);
+  const sb = await rpcClient();
+  const { data, error } = await sb.rpc("admin_conversions_for_inquiries", { p_ids: ids });
+  if (error) return dbFail("listConversionsFor", error);
+  return ok(((data ?? []) as Array<Record<string, unknown>>).map((r) => ({ inquiryId: String(r.inquiry_id), clientId: String(r.client_id), clientName: String(r.client_name ?? "") })));
+}

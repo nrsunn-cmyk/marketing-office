@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { isPublicInquiryStatus, PUBLIC_INQUIRY_STATUS_LABELS } from "@/features/public-inquiries/contract";
 import { useHydrated } from "../../_components/use-hydrated";
@@ -8,7 +9,29 @@ import ad from "../admin.module.css";
 import type { DeleteByPhoneResult, FindByPhoneResult } from "../batch1-actions";
 import { INQ_DELETE_REASON_MAX } from "./inquiry-copy";
 
-type Found = { phone: string; rows: Array<{ id: string; refCode: string; createdAt: string; status: string; companyName: string }> };
+type Client = { id: string; name: string };
+type Found = { phone: string; rows: Array<{ id: string; refCode: string; createdAt: string; status: string; companyName: string; convertedClient?: Client | null }> };
+const convertedOf = (f: Found) => f.rows.flatMap((x) => (x.convertedClient ? [x.convertedClient] : []));
+
+/** ADM-A2 업무실로 옮긴 고객 안내(QA-ADM-B3A2-01 O1, 주인님 결정: 자동 삭제하지 않고 알려 준다) */
+export function ConvertedNote({ clients, after }: { clients: Client[]; after: boolean }) {
+  if (clients.length === 0) return null;
+  return (
+    <div className={styles.warnNotice} role="note">
+      <p>
+        {after ? "지운 상담 가운데 " : "이 가운데 "}
+        {clients.length}건은 업무실 고객으로 옮긴 상담입니다. 상담을 지워도 고객 설명에 복사된 담당자·연락처·요청 내용은 지워지지 않습니다. 삭제 요청이면 고객 화면에서 따로 지워 주세요.
+      </p>
+      <ul>
+        {clients.map((c) => (
+          <li key={c.id}>
+            <Link href={`/clients/${c.id}`}>{c.name || "(이름 없음)"} 고객 보기</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const KST = 9 * 60 * 60 * 1000;
 const kst = (iso: string) => new Date(new Date(iso).getTime() + KST).toISOString().slice(0, 16).replace("T", " ");
@@ -31,6 +54,7 @@ export function BulkDeleteByPhone({
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [done, setDone] = useState<string[] | null>(null);
+  const [doneClients, setDoneClients] = useState<Client[]>([]);
   const phoneRef = useRef<HTMLInputElement>(null);
   const uid = useId();
 
@@ -40,6 +64,7 @@ export function BulkDeleteByPhone({
     setError(null);
     setConflict(false);
     setDone(null);
+    setDoneClients([]);
     start(async () => {
       const r = await find(phone);
       if (!r.ok) {
@@ -61,6 +86,7 @@ export function BulkDeleteByPhone({
         setConflict(r.conflict);
         return;
       }
+      setDoneClients(convertedOf(found));
       setFound(null);
       setDone(r.refCodes);
       if (phoneRef.current) phoneRef.current.value = "";
@@ -95,6 +121,7 @@ export function BulkDeleteByPhone({
           상담 {done.length}건을 영구 삭제했습니다{done.length ? `(${done.join(", ")})` : ""}.
         </p>
       )}
+      {done && <ConvertedNote clients={doneClients} after />}
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -116,9 +143,11 @@ export function BulkDeleteByPhone({
               {found.rows.map((x) => (
                 <li key={x.id}>
                   <strong>{x.refCode}</strong> · {x.companyName || "(회사명 없음)"} · {kst(x.createdAt)} · {isPublicInquiryStatus(x.status) ? PUBLIC_INQUIRY_STATUS_LABELS[x.status] : x.status}
+                  {x.convertedClient ? " · 업무실 고객으로 옮김" : ""}
                 </li>
               ))}
             </ul>
+            <ConvertedNote clients={convertedOf(found)} after={false} />
             <form onSubmit={onDelete} className={ad.deleteForm} noValidate>
               <input type="text" name="reason" maxLength={INQ_DELETE_REASON_MAX} placeholder="삭제 사유(선택, 예: 본인 삭제 요청)" aria-label="삭제 사유" autoComplete="off" className={ad.deleteReason} disabled={pending} />
               <div className={ad.deleteActions}>

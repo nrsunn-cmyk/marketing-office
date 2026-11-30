@@ -116,3 +116,28 @@ end;
 $$;
 revoke execute on function public.admin_convert_public_inquiry(uuid, text, text) from public, anon;
 grant execute on function public.admin_convert_public_inquiry(uuid, text, text) to authenticated;
+
+-- 전화번호 일괄 삭제(개인정보 삭제 요청) 화면용: 고른 상담 가운데 업무실 고객으로 옮긴 것(QA-ADM-B3A2-01 O1, 주인님 결정 2026-11-30)
+-- 상담을 지워도 옮긴 고객 설명에는 연락처가 남는다 → 화면이 「고객 정보는 따로 지워야 합니다」와 고객 링크를 보여 준다(고객은 자동 삭제하지 않는다)
+create or replace function public.admin_conversions_for_inquiries(p_ids uuid[])
+returns table (inquiry_id uuid, client_id uuid, client_name text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  me uuid := app.assert_admin();
+  n  int;
+begin
+  if cardinality(coalesce(p_ids, '{}')) > 500 then
+    raise exception 'VALIDATION: 한 번에 500건까지 확인할 수 있습니다' using errcode = '22023';
+  end if;
+  return query
+    select c.inquiry_id, c.client_id, cl.name
+      from app.public_inquiry_conversions c
+      join public.clients cl on cl.id = c.client_id
+     where c.inquiry_id = any (coalesce(p_ids, '{}'));
+  get diagnostics n = row_count;
+  perform app.admin_log(me, 'admin_conversions_for_inquiries', jsonb_build_object('ids', cardinality(coalesce(p_ids, '{}'))), n);
+end;
+$$;
+revoke execute on function public.admin_conversions_for_inquiries(uuid[]) from public, anon;
+grant execute on function public.admin_conversions_for_inquiries(uuid[]) to authenticated;

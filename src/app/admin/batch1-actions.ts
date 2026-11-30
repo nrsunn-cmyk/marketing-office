@@ -1,5 +1,6 @@
 "use server";
 
+import { listConversionsFor } from "@/features/admin/inquiry-convert";
 import { revalidatePath } from "next/cache";
 import {
   addAdminSignupAllowlist,
@@ -57,13 +58,18 @@ export async function setIntakeAction(_prev: FormState, fd: FormData): Promise<F
   return { ok: true, message: enabled === "on" ? "상담 접수를 켰습니다. 홈페이지 상담 폼이 다시 열립니다." : "상담 접수를 껐습니다. 홈페이지에는 안내 문구와 대체 연락처가 보입니다." };
 }
 
-export type FindByPhoneResult = { ok: true; rows: AdminInquiryByPhone[] } | { ok: false; message: string };
+/** convertedClient: 업무실 고객으로 옮긴 상담이면 그 고객(ADM-A2 — 상담을 지워도 고객 설명의 연락처는 남는다) */
+export type FoundByPhoneRow = AdminInquiryByPhone & { convertedClient?: { id: string; name: string } | null };
+export type FindByPhoneResult = { ok: true; rows: FoundByPhoneRow[] } | { ok: false; message: string };
 export type DeleteByPhoneResult = { ok: true; refCodes: string[] } | { ok: false; message: string; conflict: boolean };
 
 /** 전화번호로 그 사람의 공개 상담을 모두 찾는다(1단계) */
 export async function findByPhoneAction(phone: string): Promise<FindByPhoneResult> {
   const r = await findAdminInquiriesByPhone(String(phone ?? ""));
-  return r.ok ? { ok: true, rows: r.data } : { ok: false, message: r.message };
+  if (!r.ok) return { ok: false, message: r.message };
+  const conv = await listConversionsFor(r.data.map((x) => x.id));
+  const byId = new Map((conv.ok ? conv.data : []).map((c) => [c.inquiryId, { id: c.clientId, name: c.clientName }]));
+  return { ok: true, rows: r.data.map((x) => ({ ...x, convertedClient: byId.get(x.id) ?? null })) };
 }
 
 /** 화면이 본 id 목록 그대로 한 번에 영구 삭제(2단계). 그사이 목록이 바뀌면 아무것도 지우지 않는다 */

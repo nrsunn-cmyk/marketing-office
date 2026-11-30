@@ -114,6 +114,17 @@ describe("옮기기", () => {
     expect((await one<{ n: number }>(db, "select count(*)::int as n from public.projects where id = $1", [r.projectId])).n).toBe(1);
     expect((await one<{ n: number }>(db, "select count(*)::int as n from app.public_inquiry_conversions where inquiry_id = $1", [q.id])).n).toBe(0);
   });
+  it("전화번호 삭제 화면용: 고른 상담 가운데 옮긴 것만 고객 이름과 함께, 일반 로그인 FORBIDDEN, 500건 넘으면 거절", async () => {
+    const moved = await submit({ company_name: "옮긴 상회" });
+    const kept = await submit();
+    const r = await convert(moved.id);
+    const rows = await asUser(db, admin.userId, (tx) =>
+      tx.query<{ inquiry_id: string; client_id: string; client_name: string }>("select * from public.admin_conversions_for_inquiries($1)", [[moved.id, kept.id, randomUUID()]]),
+    ).then((x) => x.rows);
+    expect(rows).toEqual([{ inquiry_id: moved.id, client_id: r.clientId, client_name: "옮긴 상회" }]);
+    await expectDbError(asUser(db, otherOwner.userId, (tx) => tx.query("select * from public.admin_conversions_for_inquiries($1)", [[moved.id]])), /FORBIDDEN/);
+    await expectDbError(asUser(db, admin.userId, (tx) => tx.query("select * from public.admin_conversions_for_inquiries($1)", [Array.from({ length: 501 }, () => randomUUID())])), /500건/);
+  });
   it("업무실 주인은 옮겨진 고객·프로젝트를 평소처럼 본다(RLS)", async () => {
     const q = await submit({ company_name: "보이는 상회" });
     const r = await convert(q.id);
