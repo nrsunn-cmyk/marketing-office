@@ -81,6 +81,10 @@ describe("로그인 확인", () => {
     expect(await catchRedirect(S.requireUser())).toBe("/login");
     expect(st.calls).toEqual([]);
   });
+  it("API 사전 요청 함수가 거절(ACCOUNT_SUSPENDED)하면 정지로 본다", async () => {
+    st.suspended = { data: null, error: { code: "42501", message: "ACCOUNT_SUSPENDED: 이용이 정지된 계정입니다" } };
+    expect(await catchRedirect(S.requireUser())).toBe("/suspended");
+  });
   it("정지 확인 오류는 정지 아님으로(코드만 기록, DB RLS 가 한 번 더 막는다)", async () => {
     st.suspended = { data: null, error: { code: "XX000", message: "boom" } };
     expect(await S.getSessionUser()).toMatchObject({ userId: "u1" });

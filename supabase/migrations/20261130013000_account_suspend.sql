@@ -103,3 +103,29 @@ end;
 $$;
 revoke execute on function public.admin_list_suspensions() from public, anon;
 grant execute on function public.admin_list_suspensions() to authenticated;
+
+-- ─────────────────────────────────────────────
+-- 정의자 RPC 까지 한 곳에서 막기(Tester QA 착수 전 지적 msg_b94a57ae2ee5)
+--   업무 RPC 120여 개는 정의자 함수 안에서 owner_user_id = auth.uid() 로 직접 소유를 확인한다(RLS 를 건너뛴다).
+--   하나씩 고치지 않고, PostgREST 가 모든 API 요청(표·RPC) 앞에 부르는 사전 요청 함수(db_pre_request)로 정지 계정을 거절한다.
+--   거절 문구 ACCOUNT_SUSPENDED 는 앱이 받아 정지 안내 화면으로 보낸다(src/server/auth/session.ts).
+-- ─────────────────────────────────────────────
+create or replace function public.api_pre_request() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and exists (select 1 from app.account_suspensions s where s.user_id = auth.uid()) then
+    raise exception 'ACCOUNT_SUSPENDED: 이용이 정지된 계정입니다' using errcode = '42501';
+  end if;
+end;
+$$;
+revoke execute on function public.api_pre_request() from public;
+grant execute on function public.api_pre_request() to anon, authenticated;
+
+-- PostgREST 접속 역할(authenticator)이 있는 곳(로컬 Supabase·운영)에서만 건다. 시험용 PGlite 에는 이 역할이 없다
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'authenticator') then
+    execute 'alter role authenticator set pgrst.db_pre_request = ''public.api_pre_request''';
+    perform pg_notify('pgrst', 'reload config');
+  end if;
+end $$;

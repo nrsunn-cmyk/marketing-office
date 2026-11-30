@@ -32,6 +32,8 @@ export const getSessionState = cache(async (): Promise<{ user: SessionUser | nul
   if (!isAllowedEmail(email, allowedEmailsFromEnv())) return { user: null, suspended: false };
   const user = { userId: claims.sub, email: email as string };
   const { data: suspended, error: sErr } = await supabase.rpc("my_account_suspended" as never);
+  // 운영·로컬 Supabase 에서는 API 사전 요청 함수가 정지 계정의 모든 요청을 ACCOUNT_SUSPENDED 로 거절한다(이 확인 요청 포함)
+  if (sErr && /ACCOUNT_SUSPENDED/.test(sErr.message ?? "")) return { user: null, suspended: true };
   if (sErr) console.error("[getSessionState]", sErr.code ?? "UNKNOWN");
   return suspended === true ? { user: null, suspended: true } : { user, suspended: false };
 });

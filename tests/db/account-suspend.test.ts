@@ -65,6 +65,16 @@ describe("정지", () => {
     expect((await asUser(db, other.userId, (tx) => one<{ r: boolean }>(tx, "select public.zz_test_owns($1) as r", [other.workspaceId]))).r).toBe(true);
     await db.query("drop function public.zz_test_owns(uuid)");
   });
+  it("API 사전 요청 함수: 정지 계정이면 ACCOUNT_SUSPENDED, 다른 계정·비로그인은 통과(정의자 RPC 까지 한 곳에서 막음)", async () => {
+    await expectDbError(asUser(db, user.userId, (tx) => tx.query("select public.api_pre_request()")), /ACCOUNT_SUSPENDED/);
+    await asUser(db, other.userId, (tx) => tx.query("select public.api_pre_request()"));
+    await asUser(db, null, (tx) => tx.query("select public.api_pre_request()"));
+    const p = await one<{ definer: boolean; anon: boolean; auth: boolean }>(
+      db,
+      "select p.prosecdef as definer, has_function_privilege('anon', p.oid, 'EXECUTE') as anon, has_function_privilege('authenticated', p.oid, 'EXECUTE') as auth from pg_proc p where p.oid = to_regprocedure('public.api_pre_request()')",
+    );
+    expect(p).toEqual({ definer: true, anon: true, auth: true });
+  });
   it("데이터는 지우지 않는다(보관)", async () => {
     expect((await one<{ n: number }>(db, "select count(*)::int as n from public.clients where id = $1", [clientId])).n).toBe(1);
   });
@@ -92,6 +102,7 @@ describe.skipIf(!(() => { try { readFileSync(ROLLBACK); return true; } catch { r
     await suspend("sp-other@example.test");
     await db.exec(readFileSync(ROLLBACK, "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
     expect((await one<{ t: string | null }>(db, "select to_regclass('app.account_suspensions')::text as t")).t).toBeNull();
+    expect((await one<{ t: string | null }>(db, "select to_regprocedure('public.api_pre_request()')::text as t")).t).toBeNull();
     expect(await seeWorkspace(other.userId)).toBe(1);
     const src = await one<{ s: string }>(db, "select prosrc as s from pg_proc where oid = to_regprocedure('app.owns_workspace(uuid)')");
     expect(src.s).not.toContain("suspended");
