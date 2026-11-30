@@ -93,7 +93,7 @@ describe("client_hash 2일 뒤 정리", () => {
   });
 
   it("되돌림 SQL 뒤 트리거·함수 0개, 접수는 계속 된다", async () => {
-    const sql = readFileSync("C:/nadaum/Plan/Claude-Backend-20261128/PUBLIC-INQUIRY-R2-E4-01/rollback_20261128001000.sql", "utf8");
+    const sql = readFileSync(new URL("./fixtures/rollback-public-inquiry-client-hash-expiry.sql", import.meta.url), "utf8");
     await db.exec(sql);
     const n = await one<{ f: number; t: number }>(
       db,

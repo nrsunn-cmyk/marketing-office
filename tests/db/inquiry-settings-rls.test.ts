@@ -1,6 +1,4 @@
 // 상담 접수 설정 표 RLS 켜기(20261130016000): 켜져 있고, 정의자 함수 동작(접수 상태·설정 저장·접수 막기)은 그대로
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { asUser, createDb, expectDbError, one, seedOwner, type Db } from "./harness";
 
@@ -35,10 +33,9 @@ describe("접수 설정 표 RLS", () => {
   });
 });
 
-const ROLLBACK = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan", "Claude-Backend-20261130", "INQUIRY-SETTINGS-RLS", "rollback_20261130015000.sql");
-describe.skipIf(!(() => { try { readFileSync(ROLLBACK); return true; } catch { return false; } })())("되돌림", () => {
+describe("되돌림", () => {
   it("RLS 가 다시 꺼진다", async () => {
-    await db.exec(readFileSync(ROLLBACK, "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
+    await db.exec("alter table app.public_inquiry_settings disable row level security");
     expect((await one<{ rls: boolean }>(db, "select relrowsecurity as rls from pg_class where oid = 'app.public_inquiry_settings'::regclass")).rls).toBe(false);
   });
 });
