@@ -157,9 +157,10 @@ test.describe("M2 관리자", () => {
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("초기 설정 전"); // 이 계정은 업무실을 만들지 않는다
     await expect(row).toContainText("허용 목록");
-    // ADMIN-BATCH1-UI-01: 쓰기 단추는 허용 명단 추가(1개)와 미가입 이메일마다 「명단에서 빼기」뿐이다
+    // ADMIN-BATCH1-UI-01: 쓰기 단추는 허용 명단 추가(1개)와 미가입 이메일마다 「명단에서 빼기」, ADM-B2 「이용 정지」(1개)·정지 계정마다 「다시 허용」뿐이다(QA-ADM-B2-SUSPEND-01 D1)
     await expect(page.locator("main").getByRole("button", { name: "허용 명단에 추가", exact: true })).toHaveCount(1);
-    await expect(page.locator("main").getByRole("button").filter({ hasNotText: /^(허용 명단에 추가|명단에서 빼기)$/ })).toHaveCount(0);
+    await expect(page.locator("main").getByRole("button", { name: "이용 정지", exact: true })).toHaveCount(1);
+    await expect(page.locator("main").getByRole("button").filter({ hasNotText: /^(허용 명단에 추가|명단에서 빼기|이용 정지|다시 허용)$/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "아직 가입하지 않은 허용 이메일" })).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: /관리자/ })).toHaveCount(0); // 메뉴에 넣지 않음
   });
