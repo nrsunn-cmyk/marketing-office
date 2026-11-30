@@ -257,7 +257,7 @@ export async function deleteAdminInquiriesByPhone(input: {
 }
 
 // ─────────────────────────────────────────────
-// ADM-B3 관리자 명단 보기(migration 20261130005000). 읽기만 — 추가·삭제는 SQL Editor(권한 상승 길을 화면에 두지 않는다)
+// ADM-B3 관리자 명단 보기(migration 20261130010000). 읽기만 — 추가·삭제는 SQL Editor(권한 상승 길을 화면에 두지 않는다)
 // ─────────────────────────────────────────────
 export interface AdminMember {
   email: string | null;
