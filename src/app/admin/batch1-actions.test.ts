@@ -15,6 +15,13 @@ vi.mock("@/features/admin/batch1", () => {
     deleteAdminInquiriesByPhone: f("delete"),
   };
 });
+// ADM-A2: 찾은 상담 가운데 업무실 고객으로 옮긴 것(실패해도 찾기는 그대로)
+vi.mock("@/features/admin/inquiry-convert", () => ({
+  listConversionsFor: async (ids: string[]) => {
+    st.calls.push(["conversions", ids]);
+    return st.result.conversions ?? { ok: true, data: [] };
+  },
+}));
 
 import { addAllowlistAction, deleteByPhoneAction, findByPhoneAction, removeAllowlistAction, setIntakeAction } from "./batch1-actions";
 
@@ -74,7 +81,13 @@ describe("관리자 1차 화면 서버 동작(ADMIN-BATCH1-UI-01)", () => {
 
   it("전화번호 찾기·삭제: 결과를 넘기고, 충돌이면 conflict=true", async () => {
     st.result.find = { ok: true, data: [{ id: "i1", refCode: "R1", createdAt: "t", status: "new", companyName: "회사" }] };
-    expect(await findByPhoneAction("010-1234-5678")).toEqual({ ok: true, rows: [{ id: "i1", refCode: "R1", createdAt: "t", status: "new", companyName: "회사" }] });
+    expect(await findByPhoneAction("010-1234-5678")).toEqual({ ok: true, rows: [{ id: "i1", refCode: "R1", createdAt: "t", status: "new", companyName: "회사", convertedClient: null }] });
+    // 옮긴 상담이면 고객을 붙인다(QA-ADM-B3A2-01 O1). 확인에 실패해도 찾기 결과는 그대로
+    st.result.conversions = { ok: true, data: [{ inquiryId: "i1", clientId: "c1", clientName: "옮긴 고객" }] };
+    expect(await findByPhoneAction("010-1234-5678")).toMatchObject({ ok: true, rows: [{ id: "i1", convertedClient: { id: "c1", name: "옮긴 고객" } }] });
+    st.result.conversions = { ok: false, code: "ERROR", message: "x" };
+    expect(await findByPhoneAction("010-1234-5678")).toMatchObject({ ok: true, rows: [{ id: "i1", convertedClient: null }] });
+    st.result.conversions = undefined;
     st.result.find = { ok: false, code: "VALIDATION", message: "전화번호를 숫자 8~15자리로 입력해 주세요." };
     expect(await findByPhoneAction("1")).toEqual({ ok: false, message: "전화번호를 숫자 8~15자리로 입력해 주세요." });
 

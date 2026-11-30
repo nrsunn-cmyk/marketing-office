@@ -6,7 +6,10 @@ import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../admin-parts";
 import ad from "../admin.module.css";
+import { listNotifyOutbox } from "@/features/admin/notify";
+import { dispatchNowAction, retryNotifyAction } from "../notify-actions";
 import { AdminList } from "./admin-list";
+import { NotifyOutbox } from "./notify-outbox";
 import { opsItems, opsSummary, type OpsTone } from "./ops-view";
 
 export const generateMetadata = () => adminMetadata("운영 상태");
@@ -36,7 +39,7 @@ export default function AdminOpsPage() {
 
 async function Ops() {
   await requireAdminOr404();
-  const [r, admins] = await Promise.all([getAdminOpsStatus(), listAdminMembers()]);
+  const [r, admins, outbox] = await Promise.all([getAdminOpsStatus(), listAdminMembers(), listNotifyOutbox(30)]);
   if ((!r.ok && r.code === "NOT_FOUND") || (!admins.ok && admins.code === "NOT_FOUND")) notFound();
 
   return (
@@ -49,6 +52,7 @@ async function Ops() {
       ) : (
         <OpsBody status={r.data} />
       )}
+      <NotifyOutbox rows={outbox.ok ? outbox.data : null} dispatchAction={dispatchNowAction} retryAction={retryNotifyAction} />
       <AdminList rows={admins.ok ? admins.data : null} />
     </>
   );
