@@ -9,6 +9,7 @@ import ad from "../../admin.module.css";
 import { createRequestAction } from "../actions";
 import dd from "../dev.module.css";
 import { DevHeader, DevPage, ListError, RequestTable, requireDev, roleName, str } from "../dev-parts";
+import { GuideEditForm } from "../dev-ui-parts";
 
 export const generateMetadata = () => adminMetadata("개발 문서 · 지침 관리");
 
@@ -118,7 +119,10 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/dev-docs
   );
 }
 
-function DocDetail({ d, o }: { d: DevDoc; o: DevOverview }) {
+/** DEV-DOCS-UI-02: 저장소 파일 해시(fileSha256, Backend 계약). 계약이 들어오기 전 판에서도 읽히도록 선택 값으로 받는다 */
+type GuideDoc = DevDoc & { fileSha256?: string | null };
+
+function DocDetail({ d, o }: { d: GuideDoc; o: DevOverview }) {
   const lines = (d.content ?? "").replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
   const width = String(lines.length).length;
   return (
@@ -152,6 +156,9 @@ function DocDetail({ d, o }: { d: DevDoc; o: DevOverview }) {
           {lines.map((l, i) => `${String(i + 1).padStart(width, " ")} │ ${l}`).join("\n")}
         </pre>
       )}
+
+      <h3 className={styles.subtitle}>본문 직접 수정</h3>
+      <GuideEditForm path={d.path} baseSha={d.fileSha256} content={d.content} />
 
       <h3 className={styles.subtitle}>변경 이력(동기화된 판)</h3>
       <ul className={ad.pending}>
