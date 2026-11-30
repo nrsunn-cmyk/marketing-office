@@ -152,9 +152,9 @@ begin
   return jsonb_build_object('key', p_key, 'version', p_version, 'acknowledgedAt', acknowledged);
 end $$;
 
-create function public.dev_cli_update_task(p_project text, p_key text, p_action text, p_commit text) returns jsonb
+create function public.dev_cli_update_task(p_project text, p_key text, p_action text, p_commit text, p_files jsonb default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare a record; task app.dev_tasks;
+declare a record; task app.dev_tasks; submission_evidence jsonb;
 begin
   select * into a from app.dev_member(p_project);
   select * into task from app.dev_tasks where project_id = a.project_id and task_key = p_key for update;
@@ -171,8 +171,14 @@ begin
   if p_action <> 'submit' or p_action is null or p_commit is null or p_commit !~ '^[0-9a-f]{40}$' then
     raise exception 'VALIDATION: action: 착수 또는 제출을 선택하고 제출에는 커밋을 적어 주세요' using errcode = 'P0001';
   end if;
-  return app.dev_transition(a.project_id, p_key, 'in_review', task.version, a.role_code, null,
-    jsonb_build_array(jsonb_build_object('type', 'commit', 'ref', p_commit)), null, null);
+  submission_evidence := jsonb_build_array(jsonb_build_object('type', 'commit', 'ref', p_commit));
+  perform public.dev_cli_record_task_files(p_project, p_key, p_commit, p_files);
+  if task.status = 'in_review' and submission_evidence = (
+    select e.evidence from app.dev_task_events e where e.task_id = task.id and e.kind = 'submitted' order by e.id desc limit 1
+  ) then
+    return app.dev_task_json(task);
+  end if;
+  return app.dev_transition(a.project_id, p_key, 'in_review', task.version, a.role_code, null, submission_evidence, null, null);
 end $$;
 
 -- CLI가 커밋에서 확인한 파일 경로와 변경 종류를 작업 이력에 추가한다.
@@ -216,10 +222,10 @@ end $$;
 revoke all on function public.admin_dev_tab_counts(text), public.admin_dev_approval_deliveries(text),
   public.dev_cli_request_approval(text, text, text, text, text, uuid), public.dev_cli_inbox(text),
   public.dev_cli_ack_approval(text, text, integer), public.dev_cli_record_task_files(text, text, text, jsonb),
-  public.dev_cli_update_task(text, text, text, text)
+  public.dev_cli_update_task(text, text, text, text, jsonb)
 from public, anon, authenticated;
 grant execute on function public.admin_dev_tab_counts(text), public.admin_dev_approval_deliveries(text),
   public.dev_cli_request_approval(text, text, text, text, text, uuid), public.dev_cli_inbox(text),
   public.dev_cli_ack_approval(text, text, integer), public.dev_cli_record_task_files(text, text, text, jsonb),
-  public.dev_cli_update_task(text, text, text, text)
+  public.dev_cli_update_task(text, text, text, text, jsonb)
 to authenticated;

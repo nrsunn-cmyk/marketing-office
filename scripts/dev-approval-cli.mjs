@@ -112,10 +112,10 @@ async function main() {
         const key = getTaskKey(pos[0]);
         const { commit, files } = commitChanges(opt.commit ?? "HEAD");
         if (!files.length) throw new Error("커밋에서 연결할 파일을 찾지 못했습니다.");
-        result = await call("dev_cli_record_task_files", { p_key: key, p_commit: commit, p_files: files });
-        if (cmd === "submit") {
-          result = await call("dev_cli_update_task", { p_key: key, p_action: "submit", p_commit: commit });
-        }
+        const changes = { p_key: key, p_commit: commit, p_files: files };
+        result = cmd === "submit"
+          ? await call("dev_cli_update_task", { ...changes, p_action: "submit" })
+          : await call("dev_cli_record_task_files", changes);
         break;
       }
     }

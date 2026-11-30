@@ -39,9 +39,11 @@ it("CLI 요청 → 관리자 승인 → 담당 CLI 수신을 연결하고 건수
   const submitted = await request(front, taskKey, idem);
   expect(await request(front, taskKey, idem)).toEqual({ ...submitted, replayed: true });
   await expectDbError(request(backend, taskKey, randomUUID()), /NOT_FOUND/);
-  const move = (actor: string, action: string, savedCommit: string | null) => invoke<{ status: string }>(actor,
-    "public.dev_cli_update_task($1, $2, $3, $4)", [project, taskKey, action, savedCommit]);
+  const move = (actor: string, action: string, savedCommit: string | null, path = "src/app/page.tsx") =>
+    invoke<{ status: string }>(actor, "public.dev_cli_update_task($1, $2, $3, $4, $5::jsonb)",
+      [project, taskKey, action, savedCommit, savedCommit ? JSON.stringify([{ path, status: "M" }]) : null]);
   await expectDbError(move(front, "start", null), /CONFLICT/);
+  await expectDbError(move(front, "submit", commit, "src/app/other.tsx"), /이 상태로 바꿀 수 없습니다/);
   expect(await counts()).toMatchObject({ "/admin/dev-docs": 1, "/admin/dev-docs/approvals": 1, "/admin/dev-docs/requests": 1 });
   const decide = (actor: string) => invoke(actor, "public.admin_dev_decide_request($1, $2, 'approve', $3, null, null, null, $4)", [project, submitted.key, submitted.version, randomUUID()]);
   await expectDbError(decide(front), /FORBIDDEN/);
@@ -58,7 +60,9 @@ it("CLI 요청 → 관리자 승인 → 담당 CLI 수신을 연결하고 건수
   expect(await deliveries()).toEqual([expect.objectContaining({ key: entry!.key, acknowledgedAt: receipt.acknowledgedAt })]);
   await expectDbError(move(backend, "start", null), /NOT_FOUND/);
   expect((await move(front, "start", null)).status).toBe("in_progress");
-  expect((await move(front, "submit", commit)).status).toBe("in_review");
+  const review = await move(front, "submit", commit);
+  expect(review.status).toBe("in_review");
+  expect(await move(front, "submit", commit)).toEqual(review);
   expect((await counts())["/admin/dev-docs/in-progress"]).toBe(1);
 });
 
