@@ -101,6 +101,39 @@ export function mergePreset(current: readonly string[], preset: readonly string[
  * - 'failed': validation(칸별 오류)·rate_limited·unavailable·error → 서버 문구, 입력 보존
  * - 주입이 없으면 'not_connected' → 미리보기 안내(가짜 성공 금지)
  */
+/** 공개 폼 접수 상태(Backend getPublicInquiryIntake 와 같은 모양, ADMIN-BATCH1 ⑤) */
+export interface ContactIntake {
+  enabled: boolean;
+  pausedMessage: string | null;
+  fallbackPhone: string | null;
+  fallbackEmail: string | null;
+}
+export interface PausedContact {
+  kind: "phone" | "email";
+  value: string;
+  href: string;
+}
+/**
+ * 접수가 꺼졌을 때 보일 안내와 대체 연락처. 켜져 있으면 null(폼을 그린다).
+ * 안내: 관리자 문구 → 연락처가 있으면 기본 문구, 없으면 '다시 찾아 주세요' 문구
+ */
+export function pausedView(
+  intake: ContactIntake | undefined,
+  copy: { pausedDefault: string; pausedNoContact: string },
+): { message: string; contacts: PausedContact[] } | null {
+  if (!intake || intake.enabled) return null;
+  const contacts: PausedContact[] = [];
+  const phone = intake.fallbackPhone?.trim();
+  if (phone) {
+    const digits = phone.replace(/[^\d+]/g, "");
+    if (digits) contacts.push({ kind: "phone", value: phone, href: `tel:${digits}` });
+  }
+  const email = intake.fallbackEmail?.trim();
+  if (email && /^[^\s@]+@[^\s@]+$/.test(email)) contacts.push({ kind: "email", value: email, href: `mailto:${email}` });
+  const message = intake.pausedMessage?.trim() || (contacts.length > 0 ? copy.pausedDefault : copy.pausedNoContact);
+  return { message, contacts };
+}
+
 export type ContactFailReason = "validation" | "rate_limited" | "unavailable" | "error";
 export type ContactSubmitResult = { status: "sent"; refCode: string } | { status: "failed"; reason: ContactFailReason; message: string; errors?: ContactErrors };
 /**

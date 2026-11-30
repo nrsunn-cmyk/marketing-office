@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { listAdminAccounts, listPendingAllowlist, type AdminCursor } from "@/features/admin/server";
 import { AppNav } from "../_components/app-nav";
+import { ActionForm } from "../_components/action-form";
+import { ALLOWLIST_NOTE_MAX } from "@/features/admin/batch1";
+import { addAllowlistAction, removeAllowlistAction } from "./batch1-actions";
 import styles from "../ui.module.css";
 import { AdminHeader, adminMetadata, kstDate, kstDateTime, requireAdminOr404, TableWrap } from "./admin-parts";
 import ad from "./admin.module.css";
@@ -10,6 +13,10 @@ import ad from "./admin.module.css";
 export const generateMetadata = () => adminMetadata("가입자·업무실");
 
 const PAGE = 50;
+
+/** ADMIN-BATCH1-UI-01(Tester D1): 이 화면에는 허용 명단 추가·빼기가 생겨 「보기만 하는 화면」 안내를 쓰지 않는다(문구는 AGY 확정 전 임시) */
+const ACCOUNTS_NOTICE =
+  "가입자 정보를 보고, 가입 허용 명단에 이메일을 넣거나 뺄 수 있습니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남고, 명단을 바꾼 기록도 감사 기록에 남습니다.";
 
 /** 관리자 ① 가입자·업무실 목록(가입 최신 순, 50명씩 커서 쪽 넘김) + 아직 가입하지 않은 허용 이메일 */
 export default function AdminAccountsPage({ searchParams }: PageProps<"/admin">) {
@@ -50,7 +57,7 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
 
   return (
     <>
-      <AdminHeader current="/admin" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." />
+      <AdminHeader current="/admin" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." notice={ACCOUNTS_NOTICE} />
 
       <section className={styles.section} aria-labelledby="admin-accounts">
         <h2 id="admin-accounts" className={styles.subtitle}>
@@ -140,10 +147,31 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
                   · 추가 {kstDate(p.addedAt)}
                   {p.note ? ` · ${p.note}` : ""}
                 </span>
+                {/* ADMIN-BATCH1-UI-01: 명단에서 빼기(다시 추가할 수 있어 한 번에 처리) */}
+                <ActionForm action={removeAllowlistAction} submitLabel="명단에서 빼기" pendingLabel="빼는 중…" variant="secondary" className={ad.allowRemove}>
+                  <input type="hidden" name="email" value={p.email} />
+                </ActionForm>
               </li>
             ))}
           </ul>
         )}
+      </section>
+
+      <section className={styles.section} aria-labelledby="admin-allow-add">
+        <h2 id="admin-allow-add" className={styles.subtitle}>
+          가입 허용 이메일 추가
+        </h2>
+        <p className={styles.muted}>허용 명단에 있는 이메일만 새로 가입할 수 있습니다. 이미 가입한 계정은 명단에서 빼도 그대로 남습니다.</p>
+        <ActionForm action={addAllowlistAction} submitLabel="허용 명단에 추가" pendingLabel="추가 중…">
+          <div className={styles.field}>
+            <label htmlFor="allow-email">이메일</label>
+            <input id="allow-email" name="email" type="email" inputMode="email" autoComplete="off" maxLength={254} required />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="allow-note">메모(선택)</label>
+            <input id="allow-note" name="note" type="text" autoComplete="off" maxLength={ALLOWLIST_NOTE_MAX} placeholder="예: 시범 고객사 담당자" />
+          </div>
+        </ActionForm>
       </section>
     </>
   );

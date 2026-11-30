@@ -174,8 +174,17 @@ describe("열람 기록 보호·회수", () => {
     // admin_delete_public_inquiry 는 NADAUM-INQUIRY-DELETE-BACKEND-01(20261123011000)에서 더했다
     // admin_public_inquiry_new_count 는 ADMIN-INQUIRY-COUNT-LITE-01(20261123012000)에서 더했다(기록 없는 배지용)
     // admin_dev_* 15개(멤버 등록·관리 포함)는 DEV-DOCS-01(20261129002000)에서 더했다
+    // admin_add/remove_signup_allowlist·admin_get/set_inquiry_intake·admin_ops_status·admin_find/delete_public_inquiries_by_phone 은
+    // ADMIN-BATCH1-BACKEND-01(20261129001000)에서 더했다
+    // admin_add_public_inquiry_note·admin_delete_public_inquiry_note·admin_list_public_inquiries_due·admin_public_inquiry_followup·admin_set_public_inquiry_next_contact 는 ADM-A1(20261130001000)
+    // admin_search_public_inquiries·admin_export_public_inquiries 는 ADM-A5(20261130002000)
+    // admin_list_admins 는 ADM-B3(20261130010000)
     expect(fns.map((f) => f.name)).toEqual([
+      "admin_add_public_inquiry_note",
+      "admin_add_signup_allowlist",
+      "admin_delete_public_inquiries_by_phone",
       "admin_delete_public_inquiry",
+      "admin_delete_public_inquiry_note",
       "admin_dev_bootstrap_project",
       "admin_dev_create_request",
       "admin_dev_decide_request",
@@ -191,15 +200,26 @@ describe("열람 기록 보호·회수", () => {
       "admin_dev_set_member",
       "admin_dev_transition_task",
       "admin_dev_upsert_task",
+      "admin_export_public_inquiries",
+      "admin_find_public_inquiries_by_phone",
+      "admin_get_inquiry_intake",
       "admin_list_accounts",
+      "admin_list_admins",
       "admin_list_audit",
       "admin_list_pending_allowlist",
       "admin_list_public_inquiries",
+      "admin_list_public_inquiries_due",
+      "admin_ops_status",
       "admin_p3_progress",
       "admin_p4_execution",
       "admin_public_inquiry_counts",
+      "admin_public_inquiry_followup",
       "admin_public_inquiry_new_count",
+      "admin_remove_signup_allowlist",
+      "admin_search_public_inquiries",
       "admin_set_homepage_hero_image",
+      "admin_set_inquiry_intake",
+      "admin_set_public_inquiry_next_contact",
       "admin_set_public_inquiry_status",
       "admin_usage_summary",
       "admin_whoami",
