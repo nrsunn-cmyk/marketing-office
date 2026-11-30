@@ -6,31 +6,34 @@ import { requestContactPreset } from "./brand-contact";
 import { PORTFOLIO_COPY as P, filterItems, safeLiveUrl, showFilters, type PortfolioFilter, type PortfolioItem } from "./portfolio-data";
 import s from "./nadaum.module.css";
 
-/** '비슷한 프로젝트 상담하기': 상담 구획으로 옮긴다(이미 #contact 면 해시 변화가 없으니 직접 스크롤) */
-/** '사례 보기 →' → '사례 보기'. 끝 화살표는 화면 읽기에서 빼고 따로 그린다 */
-export function hintText(hint: string): string {
-  return hint.replace(/\s*→\s*$/, "");
-}
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** '이 서비스로 상담하기': 상담 구획으로 옮긴다(이미 #contact 면 해시 변화가 없으니 직접 스크롤) */
 function goToContact() {
   if (window.location.hash !== "#contact") {
     window.location.hash = "contact";
     return;
   }
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById("contact")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  document.getElementById("contact")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+}
+
+/** 레일을 한 화면 폭만큼 옮긴다(dir -1 이전, 1 다음) */
+export function railStep(clientWidth: number, dir: -1 | 1): number {
+  return Math.max(1, Math.round(clientWidth * 0.9)) * dir;
 }
 
 /**
- * NADAUM-PORTFOLIO-WORKS-FRONT-01 #works 사례 카드·분류 칩·상세 dialog(AGY PORTFOLIO-WORKS-SPEC-01 2·3절).
- * 사례가 1건 이상일 때만 그린다(0건이면 nadaum-home 이 '프로젝트 준비 중' 세 칸을 그대로 둔다).
- * - 카드 전체가 button. 누르면 네이티브 dialog(showModal). ESC·배경·닫기(×)로 닫으면 연 카드로 초점 복귀
- * - 상세의 '비슷한 프로젝트 상담하기'는 dialog 를 닫고 그 사례의 서비스를 상담 폼에 미리 고른 뒤 #contact 로
+ * MAIN-CINEMA-V3-FRONT-01 #works 가로 시네마틱 카드 레일(AGY MAIN-CINEMA-V3-HANDOFF 3절 4).
+ * - 분류 필(활성 흰 바탕) + 이전·다음 원형 단추, 16:10 썸네일 카드(왼쪽 아래 흰 원 ↗, 아바타 이니셜·분류·제목·한 줄)
+ * - 카드 전체가 button. 누르면 네이티브 dialog(showModal). ESC·배경·닫기로 닫으면 연 카드로 초점 복귀
+ * - 상세의 '이 서비스로 상담하기'는 dialog 를 닫고 그 서비스를 상담 폼에 미리 고른 뒤 #contact 로(AI 음악은 기타 + 한 줄 글자)
+ * - 모든 카드는 '콘셉트 시안' 배지를 단다(지어낸 실적 아님)
  */
 export function PortfolioWorks({ items }: { items: readonly PortfolioItem[] }) {
   const [filter, setFilter] = useState<PortfolioFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const railRef = useRef<HTMLUListElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
   const toContactRef = useRef(false);
 
@@ -52,54 +55,81 @@ export function PortfolioWorks({ items }: { items: readonly PortfolioItem[] }) {
   const onConsult = (item: PortfolioItem) => {
     toContactRef.current = true;
     dialogRef.current?.close();
-    requestContactPreset(item.presetServices);
+    requestContactPreset(item.presetServices, item.presetOther);
     goToContact();
+  };
+
+  const scrollRail = (dir: -1 | 1) => {
+    const r = railRef.current;
+    if (!r) return;
+    r.scrollBy({ left: railStep(r.clientWidth, dir), behavior: reducedMotion() ? "auto" : "smooth" });
+  };
+
+  const pick = (f: PortfolioFilter) => {
+    setFilter(f);
+    railRef.current?.scrollTo({ left: 0 });
   };
 
   const live = open ? safeLiveUrl(open.liveUrl) : null;
 
   return (
     <>
-      {showFilters(items) && (
-        <div className={s.workFilters} role="group" aria-label={P.filtersLabel}>
-          {P.filters.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={`${s.workChip}${filter === f.key ? ` ${s.workChipActive}` : ""}`}
-              aria-pressed={filter === f.key}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
+      <div className={s.railBar}>
+        {showFilters(items) ? (
+          <div className={s.workFilters} role="group" aria-label={P.filtersLabel}>
+            {P.filters.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`${s.workChip}${filter === f.key ? ` ${s.workChipActive}` : ""}`}
+                aria-pressed={filter === f.key}
+                onClick={() => pick(f.key)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
+        <div className={s.railArrows}>
+          <button type="button" className={s.circleBtn} aria-label={P.prev} onClick={() => scrollRail(-1)}>
+            <span aria-hidden="true">←</span>
+          </button>
+          <button type="button" className={s.circleBtn} aria-label={P.next} onClick={() => scrollRail(1)}>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
-      )}
+      </div>
 
-      <ul className={`${s.grid3} ${s.workGrid}`}>
+      <ul ref={railRef} className={s.rail} aria-label={P.listLabel}>
         {shown.map((w) => (
-          <li key={w.id}>
+          <li key={w.id} className={s.railItem}>
             <button
               type="button"
               className={s.workCard}
               aria-haspopup="dialog"
+              data-work={w.category}
               onClick={(e) => {
                 openerRef.current = e.currentTarget;
                 setOpenId(w.id);
               }}
             >
               <span className={s.workCardMedia}>
-                <Image src={w.thumbnailSrc} alt={w.thumbnailAlt} width={960} height={600} unoptimized className={s.workCardImg} />
+                <Image src={w.thumbnailSrc} alt={w.thumbnailAlt} width={1280} height={800} unoptimized className={s.workCardImg} />
                 <span className={s.workKind}>{P.kind[w.kind]}</span>
+                <span className={s.thumbArrow} aria-hidden="true">
+                  ↗
+                </span>
               </span>
-              <span className={s.workCardBody}>
-                <span className={s.workCategory}>{w.categoryLabel}</span>
-                <span className={s.workTitle}>{w.title}</span>
-                <span className={s.workSummary}>{w.summary}</span>
-                {/* Tester QA-NADAUM-PORTFOLIO-CONCEPT3-01 제안: 보이는 글자가 단추 이름에 들어가야 한다(WCAG 2.5.3). 화살표만 숨긴다 */}
-                <span className={s.workHint}>
-                  {hintText(P.viewHint)}
-                  <span aria-hidden="true"> →</span>
+              <span className={s.workMeta}>
+                <span className={s.avatar} aria-hidden="true">
+                  {w.initials}
+                </span>
+                <span className={s.workMetaText}>
+                  <span className={s.workCategory}>{w.categoryLabel}</span>
+                  <span className={s.workTitle}>{w.title}</span>
+                  <span className={s.workSummary}>{w.tagline}</span>
                 </span>
               </span>
             </button>
@@ -119,10 +149,7 @@ export function PortfolioWorks({ items }: { items: readonly PortfolioItem[] }) {
       >
         {open && (
           <div className={s.workDialogInner}>
-            <button type="button" className={s.workClose} aria-label={P.close} onClick={() => dialogRef.current?.close()}>
-              <span aria-hidden="true">×</span>
-            </button>
-            <Image src={open.thumbnailSrc} alt={open.thumbnailAlt} width={960} height={600} unoptimized className={s.workDialogImg} />
+            <Image src={open.thumbnailSrc} alt={open.thumbnailAlt} width={1280} height={800} unoptimized className={s.workDialogImg} />
             <p className={s.workDialogMeta}>
               <span className={s.workKindInline}>{P.kind[open.kind]}</span>
               <span className={s.workCategory}>{open.categoryLabel}</span>
@@ -130,43 +157,33 @@ export function PortfolioWorks({ items }: { items: readonly PortfolioItem[] }) {
             <h3 id="work-dialog-title" className={s.workDialogTitle}>
               {open.title}
             </h3>
-            <dl className={s.workFacts}>
-              {open.industry && (
-                <div>
-                  <dt>{P.industry}</dt>
-                  <dd>{open.industry}</dd>
-                </div>
-              )}
-              <div>
-                <dt>{P.deliverables}</dt>
-                <dd>{open.categoryLabel}</dd>
-              </div>
-              {open.period && (
-                <div>
-                  <dt>{P.period}</dt>
-                  <dd>{open.period}</dd>
-                </div>
-              )}
-            </dl>
-            <ol className={s.workSteps}>
-              <li>
-                <h4>{P.challenge}</h4>
-                <p>{open.challenge}</p>
-              </li>
-              <li>
-                <h4>{P.solution}</h4>
-                <p>{open.solution}</p>
-              </li>
-              <li>
-                <h4>{P.output}</h4>
-                <ul className={s.workTags}>
-                  {open.deliverables.map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              </li>
-            </ol>
+            <p className={s.workDialogDesc}>{open.summary}</p>
+            {(open.industry || open.period || (open.deliverables?.length ?? 0) > 0) && (
+              <dl className={s.workFacts}>
+                {open.industry && (
+                  <div>
+                    <dt>{P.industry}</dt>
+                    <dd>{open.industry}</dd>
+                  </div>
+                )}
+                {open.period && (
+                  <div>
+                    <dt>{P.period}</dt>
+                    <dd>{open.period}</dd>
+                  </div>
+                )}
+                {open.deliverables && open.deliverables.length > 0 && (
+                  <div>
+                    <dt>{P.deliverables}</dt>
+                    <dd>{open.deliverables.join(" · ")}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
             <div className={s.workDialogActions}>
+              <button type="button" className={`${s.btn} ${s.btnOutline}`} onClick={() => dialogRef.current?.close()}>
+                {P.close}
+              </button>
               {live && (
                 <a href={live} target="_blank" rel="noopener noreferrer" className={`${s.btn} ${s.btnOutline}`}>
                   {P.live}

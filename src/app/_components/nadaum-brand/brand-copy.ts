@@ -16,9 +16,11 @@ export const CTA = {
   submit: "상담 신청 완료하기",
 } as const;
 
+/** MAIN-CINEMA-V3: 서비스 구획이 카드 레일(#works)로 합쳐져 작업물·컬렉션·자주 묻는 질문으로 이동(문구 AGY 확인 대상) */
 export const NAV = [
-  { href: "#services", label: "서비스" },
   { href: "#works", label: "작업물" },
+  { href: "#collection", label: "컬렉션" },
+  { href: "#faq", label: "자주 묻는 질문" },
 ] as const;
 
 /** 로그인 화면에서 로그인과 회원가입을 선택한다. */
@@ -29,32 +31,22 @@ export const HERO = {
   /** PC 2줄 중심(줄바꿈 위치) */
   titleLines: ["나다움을 발견하고,", "가능성을 넓히다."],
   desc: "홈페이지·상세페이지·AI 영상 제작까지. 브랜드의 시작과 성장을 하나로 연결합니다.",
+  /** v3 1안 히어로 오른쪽 위 배지 */
+  badge: "AI ATELIER · 01",
+} as const;
+
+/** v3 1안 에디토리얼 디바이더 바(MAIN-CINEMA-V3-HANDOFF 3절 3) */
+export const EDITORIAL = {
+  left: "BEYOND THE ORDINARY.",
+  mid: "WEBSITE · DETAIL · LOGO · IMAGE · SNS · MUSIC · VIDEO",
+  right: "CURATED BY NADAUM",
 } as const;
 
 /** 상담 폼 서비스 7종(3절 SECTION 07, 정확한 문구) */
 export const SERVICE_OPTIONS = ["홈페이지 제작", "상세페이지 제작", "쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지", "SNS 콘텐츠", "기타"] as const;
 export type ServiceOption = (typeof SERVICE_OPTIONS)[number];
 
-export const SERVICES = {
-  eyebrow: "WHAT WE CREATE",
-  title: "필요한 제작, 나다움에서 한 번에.",
-  /**
-   * 홈페이지 제작이 첫 카드. preset: 카드를 누르면 상담 폼에서 추가로 고를 서비스(기존 선택과 합침, 방문자가 바꿀 수 있음).
-   * AI 영상·비주얼은 폼에 같은 항목이 없어 영상·비주얼 두 개(AGY NADAUM-BRAND-ASSETS-HANDOFF 3절). image: 3안 v2 자체 3D PNG 960x600(장식, 카드 제목이 이름을 대신함)
-   */
-  cards: [
-    { title: "홈페이지 제작", desc: "브랜드를 보여주는 가장 중요한 첫 화면.", preset: ["홈페이지 제작"], image: "/brand/nadaum/luxury/work-website.png" },
-    { title: "상세페이지 제작", desc: "상품의 매력을 구매 이유로 바꾸는 화면.", preset: ["상세페이지 제작"], image: "/brand/nadaum/luxury/work-detail.png" },
-    { title: "AI 영상·비주얼", desc: "시선을 끌고 기억에 남는 브랜드 콘텐츠.", preset: ["쇼츠·릴스 영상", "광고·상품 이미지"], image: "/brand/nadaum/luxury/work-ai-video.png" },
-  ] satisfies { title: string; desc: string; preset: ServiceOption[]; image: string }[],
-  more: "로고·브랜딩, 쇼츠·릴스, 광고·상품 이미지, SNS 콘텐츠도 함께 상담할 수 있습니다.",
-} as const;
 
-export const HOOK = {
-  eyebrow: "MORE THAN DESIGN",
-  title: "보여주는 디자인에서, 선택받는 경험으로.",
-  desc: "우리 브랜드의 첫인상, 그 다음 가능성까지 생각합니다.",
-} as const;
 
 /**
  * 작업물(3절 SECTION 04): 공개 허락된 실제 사례가 아직 없으므로(8절 미확정) 세 칸 모두 '프로젝트 준비 중'.
@@ -67,8 +59,10 @@ export const WORK_STATUS_LABEL: Record<WorkStatus, string> = {
   published: "납품 사례",
 };
 export const WORKS = {
-  eyebrow: "SELECTED WORKS",
-  title: "결과물로 보여드리겠습니다.",
+  eyebrow: "SELECTED WORKS / FULL SERVICES",
+  title: "지금 만나는 나다움 오리지널",
+  desc: "홈페이지·상세페이지·로고부터 AI 이미지·SNS·음악·영상까지 한 번에.",
+  collectionLink: "AI 비주얼 & 사운드 컬렉션",
   items: [
     { type: "홈페이지 제작", status: "preparing" },
     { type: "상세페이지 제작", status: "preparing" },
@@ -76,9 +70,20 @@ export const WORKS = {
   ] satisfies { type: string; status: WorkStatus }[],
 } as const;
 
-export const STATEMENT = {
-  eyebrow: "FROM IDENTITY TO POSSIBILITY",
-  title: "하나의 브랜드, 끝없이 이어지는 가능성.",
+
+/**
+ * v3 1안 하단 컬렉션 밴드(MAIN-CINEMA-V3-HANDOFF 3절 5). 상담 진입 단추 이름은 '상담하기' 하나(CTA.contact) 규칙을 따른다.
+ * 커버는 자체 제작 AI 아트(사례·실적 아님)
+ */
+export const COLLECTION = {
+  eyebrow: "SOUND MEETS VISION",
+  title: "AI 비주얼 · 사운드 컬렉션",
+  desc: "한 장의 럭셔리 아트워크, 한 줄의 시그니처 사운드, 무한한 브랜드 가능성.",
+  covers: [
+    { src: "/brand/nadaum/cinema/col-1-orchid.jpg", kicker: "AI IMAGE ART", name: "CHROME ORCHID", alt: "검은 수면 위 크롬·바이올렛 오키드 조형물" },
+    { src: "/brand/nadaum/cinema/col-2-jellyfish.jpg", kicker: "MUSIC COVER · BGM", name: "COSMIC PULSE", alt: "우주 속에서 빛나는 크리스털 해파리" },
+    { src: "/brand/nadaum/cinema/hero-2-emerald-prism.jpg", kicker: "SPATIAL VISUAL", name: "EMERALD PRISM", alt: "에메랄드 크리스털과 빛줄기로 만든 공간 홀로그램" },
+  ],
 } as const;
 
 export const FAQ = {

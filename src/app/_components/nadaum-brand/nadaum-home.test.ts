@@ -4,11 +4,11 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-/** NADAUM-BRAND-FRONT-01 나다움브랜드 공개 화면: 기획서(DOCX) 문구·순서·앵커·버튼 이름·가짜 정보 없음·접근성 속성 */
+/** 나다움브랜드 공개 화면(MAIN-CINEMA-V3-FRONT-01 v3 1안): 문구·순서·앵커·버튼 이름·가짜 정보 없음·접근성 속성 */
 vi.mock("./nadaum.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 
 const { NadaumHome } = await import("./nadaum-home");
-const { AUTH_NAV, BRAND_INDEXABLE, CONTACT, CTA, FAQ, FOOTER, PHONE_PLACEHOLDER, PRIVACY_RETENTION, SERVICE_OPTIONS, SERVICES, SHOW_FOOTER_WORKSPACE_LOGIN } = await import("./brand-copy");
+const { AUTH_NAV, BRAND_INDEXABLE, COLLECTION, CONTACT, CTA, EDITORIAL, FAQ, FOOTER, HERO, PHONE_PLACEHOLDER, PRIVACY_RETENTION, SERVICE_OPTIONS, SHOW_FOOTER_WORKSPACE_LOGIN } = await import("./brand-copy");
 const { brandRobots } = await import("./brand-seo");
 const { PORTFOLIO_ITEMS, hasVerifiedWorks } = await import("./portfolio-data");
 
@@ -18,31 +18,26 @@ const t = text(html);
 const count = (re: RegExp) => (html.match(re) ?? []).length;
 
 describe("나다움브랜드 공개 화면", () => {
-  it("기획서 순서: 헤더 → 첫 화면 → 서비스 → 후킹 → 작업물 → 브랜드 한 줄 → FAQ → 상담 → 푸터", () => {
-    const order = [
-      "AI CREATIVE PARTNER",
-      "나다움을 발견하고,",
-      "WHAT WE CREATE",
-      "보여주는 디자인에서, 선택받는 경험으로.",
-      "결과물로 보여드리겠습니다.",
-      "하나의 브랜드, 끝없이 이어지는 가능성.",
-      "자주 묻는 질문",
-      "당신의 브랜드, 다음 장면은 무엇인가요?",
-      "© NADAUM BRAND",
-    ];
-    const idx = order.map((s) => t.indexOf(s));
+  it("v3 순서: 헤더 → 히어로 → 에디토리얼 바 → 작업물 레일 → 컬렉션 → FAQ → 상담 → 푸터", () => {
+    const order = ["AI CREATIVE PARTNER", "나다움을 발견하고,", EDITORIAL.left, "지금 만나는 나다움 오리지널", COLLECTION.title, FAQ.title, "당신의 브랜드, 다음 장면은 무엇인가요?", "© NADAUM BRAND"];
+    // 머리글 메뉴에도 '자주 묻는 질문'이 있으므로 본문(<main>) 뒤에서 찾는다
+    const body = text(html.slice(html.indexOf("<main")));
+    const idx = order.map((s) => body.indexOf(s));
     expect(idx.every((i) => i >= 0), JSON.stringify(idx)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    const ids = ["top", "works", "collection", "faq", "contact"].map((id) => html.indexOf(` id="${id}"`));
+    expect([...ids].sort((a, b) => a - b)).toEqual(ids);
     expect(html.indexOf("<header")).toBeLessThan(html.indexOf("<main"));
     expect(html.indexOf("</main>")).toBeLessThan(html.indexOf("<footer"));
   });
 
-  it("h1 하나(헤드라인), 확정 설명문, 섹션 앵커 #top·#services·#works·#contact 가 있고 링크가 모두 실제 id 를 가리킨다", () => {
+  it("h1 하나(헤드라인), 확정 설명문, 섹션 앵커 #top·#works·#collection·#faq·#contact 가 있고 링크가 모두 실제 id 를 가리킨다", () => {
     expect(count(/<h1[\s>]/g)).toBe(1);
     expect(t).toContain("나다움을 발견하고, 가능성을 넓히다.");
     expect(t).toContain("홈페이지·상세페이지·AI 영상 제작까지. 브랜드의 시작과 성장을 하나로 연결합니다.");
     const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
-    for (const a of ["top", "services", "works", "contact", "main"]) expect(ids.has(a), a).toBe(true);
+    for (const a of ["top", "works", "collection", "faq", "contact", "main"]) expect(ids.has(a), a).toBe(true);
+    expect(ids.has("services")).toBe(false); // 서비스 구획은 카드 레일로 합쳐졌다
     const hrefs = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
     expect(hrefs.length).toBeGreaterThan(0);
     for (const h of hrefs) expect(ids.has(h), `#${h}`).toBe(true);
@@ -51,29 +46,26 @@ describe("나다움브랜드 공개 화면", () => {
   it("버튼 이름 규칙: 상담 진입은 '상담하기'(모두 #contact), 포트폴리오는 '작업물 보기'(#works), 제출은 폼 안 '상담 신청 완료하기' 하나", () => {
     const links = [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gs)].map((m) => ({ href: m[1], label: text(m[2]).trim() }));
     const contact = links.filter((l) => l.label === CTA.contact);
-    expect(contact.length).toBe(2); // 헤더 + 첫 화면(후킹·서비스 카드에는 별도 단추 없음)
+    expect(contact.length).toBe(3); // 헤더 + 히어로 + 컬렉션 밴드
     for (const l of contact) expect(l.href).toBe("#contact");
     expect(links.filter((l) => l.label === CTA.works).map((l) => l.href)).toEqual(["#works"]);
     expect(count(/<button[^>]*type="submit"/g)).toBe(1);
     expect(t).toContain(CTA.submit);
-    for (const bad of ["프로젝트 문의", "홈페이지 상담하기", "상세페이지 상담하기", "제작 신청하기"]) expect(t).not.toContain(bad);
+    for (const bad of ["프로젝트 문의", "홈페이지 상담하기", "상세페이지 상담하기", "제작 신청하기", "맞춤 제작 상담하기"]) expect(t).not.toContain(bad);
   });
 
-  it("서비스 카드 3장(홈페이지 제작이 첫째), 카드 전체가 #contact 링크, 보조 한 줄", () => {
-    const pos = SERVICES.cards.map((c) => t.indexOf(c.title + " "));
-    expect(SERVICES.cards.map((c) => c.title)).toEqual(["홈페이지 제작", "상세페이지 제작", "AI 영상·비주얼"]);
-    expect(pos.every((p) => p > 0)).toBe(true);
-    expect(count(/class="card serviceCard( featured)?"/g)).toBe(3);
-    // 3안 스페이셜 벤토: 첫 카드(홈페이지 제작)만 강조, 서비스 목록은 전용 3단 격자, 히어로는 글·비주얼 두 타일, 후킹·브랜드 한 줄은 배너
-    expect(count(/class="card serviceCard featured"/g)).toBe(1);
-    expect(html.indexOf("card serviceCard featured")).toBeLessThan(html.indexOf("상세페이지 제작"));
-    expect(html).toContain('class="grid3 serviceGrid"');
-    expect(html).toMatch(/class="heroBento"><div class="heroText">/);
-    expect(count(/class="banner"/g)).toBe(2);
-    expect(t).toContain(SERVICES.more);
-    // AI 영상·비주얼 → 영상·비주얼 두 개 미리 선택(AGY 인계 3절), 모두 폼의 7종 안
-    expect(SERVICES.cards[2].preset).toEqual(["쇼츠·릴스 영상", "광고·상품 이미지"]);
-    for (const c of SERVICES.cards) for (const p of c.preset) expect(SERVICE_OPTIONS).toContain(p);
+  it("v3 1안 구조: 풀블리드 히어로(배지·스크림)·에디토리얼 바·카드 레일·컬렉션 커버 3장", () => {
+    expect(html).toMatch(/<div class="hero"><img [^>]*class="heroImg"/);
+    expect(html).toContain('<span class="heroScrim" aria-hidden="true">');
+    expect(html).toContain(`<span class="heroBadge">${HERO.badge}</span>`);
+    for (const s of [EDITORIAL.left, EDITORIAL.mid, EDITORIAL.right]) expect(t).toContain(s);
+    expect(html).toContain('<ul class="rail" aria-label="작업물 목록">');
+    expect(count(/class="railItem"/g)).toBe(7);
+    expect(count(/<li class="cover">/g)).toBe(3);
+    for (const c of COLLECTION.covers) {
+      expect(html).toContain(`alt="${c.alt}"`);
+      expect(existsSync(join(process.cwd(), "public", c.src)), c.src).toBe(true);
+    }
   });
 
   it("작업물: 지어낸 사례 없이 자체 콘셉트 시안만(배지 '콘셉트 시안'), 가짜 실적·가격·주소·이메일 없음", () => {
@@ -121,11 +113,12 @@ describe("나다움브랜드 공개 화면", () => {
     expect(hpInput.toLowerCase()).toContain('autocomplete="off"');
   });
 
-  it("장식 이미지(히어로·카드)는 대체 텍스트를 비우고, 로고 링크에는 이름이 있다", () => {
+  it("히어로 사진은 장식(대체 텍스트 비움), 작업물·컬렉션 사진은 설명이 있고, 로고 링크에는 이름이 있다", () => {
     expect(html).toMatch(/aria-label="NADAUM 맨 위로"/);
-    expect(html).toMatch(/alt=""[^>]*src="\/brand\/nadaum\/luxury\/hero-obsidian\.jpg"|src="\/brand\/nadaum\/luxury\/hero-obsidian\.jpg"[^>]*alt=""/);
-    // 서비스 카드 3장(장식) + 작업물 카드(같은 사진을 쓰되 대체 글자 있음)
-    expect(count(/src="\/brand\/nadaum\/luxury\/work-[a-z-]+\.png"/g)).toBe(3 + PORTFOLIO_ITEMS.length);
+    const hero = html.match(/<img [^>]*class="heroImg"[^>]*>/)?.[0] ?? "";
+    expect(hero).toContain('alt=""');
+    expect(hero).toContain('src="/brand/nadaum/cinema/v3-1-violet-atelier.jpg"');
+    expect(existsSync(join(process.cwd(), "public/brand/nadaum/cinema/v3-1-violet-atelier.jpg"))).toBe(true);
     for (const w of PORTFOLIO_ITEMS) expect(html).toContain(`alt="${w.thumbnailAlt}"`);
   });
 
@@ -156,7 +149,7 @@ describe("나다움브랜드 공개 화면", () => {
     expect(AUTH_NAV).toEqual({ href: "/login", label: "로그인·가입" });
     const nav = html.match(/<nav [^>]*aria-label="주 메뉴"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const menu = nav.match(/<ul [\s\S]*?<\/ul>/)?.[0] ?? "";
-    expect(text(menu).trim()).toBe("서비스 작업물 로그인·가입");
+    expect(text(menu).trim()).toBe("작업물 컬렉션 자주 묻는 질문 로그인·가입");
     expect(menu).toMatch(/<li class="navMenuAuth"><a [^>]*href="\/login"[^>]*>로그인·가입<\/a><\/li><\/ul>$/);
     const desktop = nav.slice(nav.indexOf("</details>") + "</details>".length);
     expect(text(desktop).trim()).toBe(`${CTA.contact} 로그인·가입`);
