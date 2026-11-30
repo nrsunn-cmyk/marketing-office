@@ -25,7 +25,7 @@
 // 같은 --idem 으로 다시 보낼 때는 처음과 같은 --version·값을 줘야 처음 결과가 돌아온다(다르면 거절 — 키가 호출자·값에 묶임).
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -136,6 +136,7 @@ async function pull(sb, opt) {
   const ver = sourceVersion();
   const { docs } = await rpc(sb, "dev_cli_pull_docs", {});
   const out = [];
+  const realRoot = realpathSync(ROOT);
   for (const doc of docs ?? []) {
     const d = approved.get(doc.path);
     const full = d ? safeRepoPath(doc.path) : null;
@@ -145,9 +146,15 @@ async function pull(sb, opt) {
     }
     let local = null;
     try {
+      const canonical = join(realRoot, doc.path);
+      const info = lstatSync(full);
+      if (!info.isFile() || info.nlink !== 1 || realpathSync(full) !== canonical) {
+        out.push({ path: doc.path, action: "unsafe_path" });
+        continue;
+      }
       local = readFileSync(full, "utf8");
-    } catch {
-      local = null;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
     }
     const action = planPull(doc, local);
     if (opt.dry || (action !== "write" && action !== "already")) {

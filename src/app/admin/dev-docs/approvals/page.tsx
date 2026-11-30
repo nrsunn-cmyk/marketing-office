@@ -48,7 +48,7 @@ async function ApprovalPanels() {
         <h2 id="dd-delivery" className={styles.subtitle}>
           결정과 CLI 수신 {deliveries.ok ? <span className={styles.muted}>({deliveries.data.length}건)</span> : null}
         </h2>
-        <p className={styles.muted}>승인·반려한 결정이 담당 역할 CLI에 전달됐는지 보여 줍니다. 「수신 대기」는 그 CLI가 아직 결정을 받아 가지 않았다는 뜻입니다.</p>
+        <p className={styles.muted}>「수신 대기」는 담당 CLI의 수신 확인을 기다리는 상태입니다.</p>
         {deliveries.ok ? <DeliveryTable rows={deliveries.data} /> : <ListError message={deliveries.message} />}
       </section>
     </>
