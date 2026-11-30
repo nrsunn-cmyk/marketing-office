@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AUTH_NAV, CTA, FAQ, FOOTER, HERO, HOOK, NAV, SERVICES, SHOW_FOOTER_WORKSPACE_LOGIN, STATEMENT, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
-import { ContactForm, PresetLink } from "./brand-contact";
+import { AUTH_NAV, COLLECTION, CTA, EDITORIAL, FAQ, FOOTER, HERO, NAV, SHOW_FOOTER_WORKSPACE_LOGIN, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
+import { ContactForm } from "./brand-contact";
 import { FaqAccordion } from "./brand-faq";
 import { PortfolioWorks } from "./brand-works";
 import { PORTFOLIO_ITEMS } from "./portfolio-data";
@@ -10,10 +10,11 @@ import type { ContactIntake, ContactSubmit } from "./contact-model";
 import s from "./nadaum.module.css";
 
 /**
- * NADAUM-BRAND-FRONT-01 나다움브랜드 공개 홍보 화면(/). 배치는 3안 스페이셜 벤토(NADAUM-BRAND-CONCEPT3-FRONT-01, CONCEPT-3-FINAL-SPEC 4~9).
- * 기획서(DOCX) 3절 순서: 헤더 → 첫 화면 → 서비스 → 후킹 → 작업물 → 브랜드 한 줄 → FAQ → 상담 → 푸터.
- * 색·간격은 AGY tokens-nadaum-brand.css 를 이 화면 안(.root)에만 둔다(업무실·관리자 화면에 번지지 않음).
- * 기존 마케팅 업무실 소개(landing-page.tsx)는 그대로 보존하고, / 연결만 이 화면으로 바꾼다.
+ * 나다움브랜드 공개 홍보 화면(/). MAIN-CINEMA-V3-FRONT-01: 주인님 확정 v3 1안 일렉트릭 퍼플 시네마틱
+ * (AGY Design/nadaum-ui-20261130-hitech/MAIN-CINEMA-V3-HANDOFF.md, 기준 시안 cinema-3concepts-v3.html data-theme v1).
+ * 순서: 헤더 → 풀블리드 히어로 → 에디토리얼 바 → 작업물 카드 레일(#works) → 컬렉션 밴드 → FAQ → 상담 → 푸터.
+ * 색·간격은 이 화면 안(.root)에만 둔다(업무실·관리자 화면에 번지지 않음).
+ * 지키는 계약: 상담 7종·개인정보 고지·로그인·가입 단일 메뉴(/login)·noindex·콘셉트 시안 배지(실제 사례 0건).
  */
 /** contact: 상담 구역을 통째로 바꿔 끼울 때(공개 / 는 접수 상태를 Suspense 안에서 읽는다, ADMIN-BATCH1 ⑤) */
 export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit; intake?: ContactIntake; contact?: ReactNode }) {
@@ -62,19 +63,31 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
       </header>
 
       <main id="main">
-        {/* SECTION 01 HERO */}
-        <section id="top" className={s.section} aria-labelledby="hero-title">
+        {/* 01 HERO — v3 1안 풀블리드 시네마틱(사진은 장식, 글이 먼저 읽힌다) */}
+        <section id="top" className={s.heroSection} aria-labelledby="hero-title">
           <div className={s.container}>
-            {/* 3안 스페이셜 벤토: 글 타일 + 비주얼 타일(모바일은 글이 먼저) */}
-            <div className={s.heroBento}>
-              <div className={s.heroText}>
-                <span className={s.eyebrow}>{HERO.eyebrow}</span>
+            <div className={s.hero}>
+              <Image
+                src="/brand/nadaum/cinema/v3-1-violet-atelier.jpg"
+                alt=""
+                width={1376}
+                height={768}
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
+                className={s.heroImg}
+              />
+              <span className={s.heroScrim} aria-hidden="true" />
+              <span className={s.heroTint} aria-hidden="true" />
+              <span className={s.heroBadge}>{HERO.badge}</span>
+              <div className={s.heroContent}>
+                <span className={s.kicker}>{HERO.eyebrow}</span>
                 <h1 id="hero-title" className={s.heroTitle}>
                   {HERO.titleLines[0]}
                   <br />
                   {HERO.titleLines[1]}
                 </h1>
-                <p className={s.lead}>{HERO.desc}</p>
+                <p className={s.heroLead}>{HERO.desc}</p>
                 <div className={s.ctaRow}>
                   <a href="#contact" className={`${s.btn} ${s.btnPrimary}`}>
                     {CTA.contact}
@@ -84,60 +97,32 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
                   </a>
                 </div>
               </div>
-              <div className={s.heroVisual} aria-hidden="true">
-                {/* 1안 옵시디언 크롬 럭셔리 풀블리드 실사 히어로(AGY 제작, 워터마크 없음) */}
-                <Image src="/brand/nadaum/luxury/hero-obsidian.jpg" alt="" width={1280} height={720} unoptimized loading="eager" className={s.mobius} />
-              </div>
             </div>
+
+            {/* 02 에디토리얼 디바이더 바 */}
+            <p className={s.strip}>
+              <span className={s.stripLeft}>{EDITORIAL.left}</span>
+              <span className={s.stripMid}>{EDITORIAL.mid}</span>
+              <span className={s.stripRight}>{EDITORIAL.right}</span>
+            </p>
           </div>
         </section>
 
-        {/* SECTION 02 SERVICES */}
-        <section id="services" className={s.section} aria-labelledby="services-title">
-          <div className={s.container}>
-            <div className={s.secHead}>
-              <span className={s.eyebrow}>{SERVICES.eyebrow}</span>
-              <h2 id="services-title" className={s.secTitle}>
-                {SERVICES.title}
-              </h2>
-            </div>
-            <ul className={`${s.grid3} ${s.serviceGrid}`}>
-              {SERVICES.cards.map((c, i) => (
-                <li key={c.title} className={i === 0 ? s.featuredItem : undefined}>
-                  {/* 3안: 첫 카드(홈페이지 제작)를 넓게 강조 */}
-                  <PresetLink preset={c.preset} className={`${s.card} ${s.serviceCard}${i === 0 ? ` ${s.featured}` : ""}`}>
-                    <Image src={c.image} alt="" width={960} height={600} unoptimized className={s.cardImg} />
-                    <h3 className={s.cardTitle}>{c.title}</h3>
-                    <p className={s.cardDesc}>{c.desc}</p>
-                  </PresetLink>
-                </li>
-              ))}
-            </ul>
-            <p className={s.subServices}>{SERVICES.more}</p>
-          </div>
-        </section>
-
-        {/* SECTION 03 MID-PAGE HOOK — 상담 단추를 두지 않는다 */}
-        <section className={s.section} aria-labelledby="hook-title">
-          <div className={s.container}>
-            <div className={s.banner}>
-              <span className={s.eyebrow}>{HOOK.eyebrow}</span>
-              <h2 id="hook-title" className={s.statementTitle}>
-                {HOOK.title}
-              </h2>
-              <p className={`${s.lead} ${s.center}`}>{HOOK.desc}</p>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 04 WORKS — 공개 허락된 사례가 없으면 '프로젝트 준비 중'(지어낸 사례 없음). 사례가 생기면 카드·상세(NADAUM-PORTFOLIO-WORKS-FRONT-01) */}
+        {/* 03 WORKS — 서비스 7종 콘셉트 시안 카드 레일. 공개 허락된 사례·시안이 없으면 '프로젝트 준비 중'(지어낸 사례 없음) */}
         <section id="works" className={s.section} aria-labelledby="works-title">
           <div className={s.container}>
-            <div className={s.secHead}>
-              <span className={s.eyebrow}>{WORKS.eyebrow}</span>
-              <h2 id="works-title" className={s.secTitle}>
-                {WORKS.title}
-              </h2>
+            <div className={s.railHead}>
+              <div>
+                <span className={s.railEyebrow}>{WORKS.eyebrow}</span>
+                <h2 id="works-title" className={s.secTitle}>
+                  {WORKS.title}
+                </h2>
+                <p className={s.railDesc}>{WORKS.desc}</p>
+              </div>
+              <a href="#collection" className={s.railLink}>
+                {WORKS.collectionLink}
+                <span aria-hidden="true"> ↗</span>
+              </a>
             </div>
             {PORTFOLIO_ITEMS.length > 0 ? (
               <PortfolioWorks items={PORTFOLIO_ITEMS} />
@@ -157,19 +142,36 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
           </div>
         </section>
 
-        {/* SECTION 05 BRAND STATEMENT — 설명 없이 한 문장 */}
-        <section className={s.section} aria-labelledby="statement-title">
+        {/* 04 COLLECTION — 2열(제목·상담 / 1:1 커버 3장), 모바일 1열 */}
+        <section id="collection" className={s.section} aria-labelledby="collection-title">
           <div className={s.container}>
-            <div className={s.banner}>
-              <span className={s.eyebrow}>{STATEMENT.eyebrow}</span>
-              <h2 id="statement-title" className={s.statementTitle}>
-                {STATEMENT.title}
-              </h2>
+            <div className={s.collection}>
+              <div className={s.collectionCopy}>
+                <span className={s.railEyebrowAccent}>{COLLECTION.eyebrow}</span>
+                <h2 id="collection-title" className={s.collectionTitle}>
+                  {COLLECTION.title}
+                </h2>
+                <p className={s.railDesc}>{COLLECTION.desc}</p>
+                <a href="#contact" className={`${s.btn} ${s.btnPrimary}`}>
+                  {CTA.contact}
+                </a>
+              </div>
+              <ul className={s.coverGrid}>
+                {COLLECTION.covers.map((c) => (
+                  <li key={c.name} className={s.cover}>
+                    <Image src={c.src} alt={c.alt} width={800} height={800} unoptimized className={s.coverImg} />
+                    <span className={s.coverCap}>
+                      <span className={s.coverKicker}>{c.kicker}</span>
+                      {c.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        {/* SECTION 06 FAQ */}
+        {/* 05 FAQ */}
         <section id="faq" className={s.section} aria-labelledby="faq-title">
           <div className={s.container}>
             <div className={s.secHead}>
@@ -181,7 +183,7 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
           </div>
         </section>
 
-        {/* SECTION 07 CONTACT */}
+        {/* 06 CONTACT */}
         <section id="contact" className={s.section} aria-labelledby="contact-title">
           <div className={s.container}>
             {contact ?? <ContactForm submit={submit} intake={intake} />}
@@ -189,7 +191,7 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
         </section>
       </main>
 
-      {/* SECTION 08 FOOTER — 주소·임의 이메일 없음, 전화번호는 확정 전까지 자리 표시 */}
+      {/* 07 FOOTER — 주소·임의 이메일 없음, 전화번호는 확정 전까지 자리 표시 */}
       <footer className={s.footer}>
         <div className={`${s.container} ${s.footerInner}`}>
           <div className={s.footerBrand}>

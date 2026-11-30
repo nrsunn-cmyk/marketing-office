@@ -1,109 +1,166 @@
 import type { ServiceOption } from "./brand-copy";
 
 /**
- * NADAUM-PORTFOLIO-WORKS-FRONT-01: #works 사례 데이터 계약(AGY PORTFOLIO-WORKS-SPEC-01 4절).
- * - 공개 허락을 받은 실제 사례(verified)와 자체 제작 콘셉트 시안(concept)만 넣는다. 지어낸 실적·별점·가격 금지(1절)
- * - 비어 있으면 화면은 지금처럼 '프로젝트 준비 중' 세 칸을 그대로 보여 준다
+ * #works 사례 데이터 계약(AGY PORTFOLIO-WORKS-SPEC-01 4절 → MAIN-CINEMA-V3-HANDOFF 3절 4).
+ * - 공개 허락을 받은 실제 사례(verified)와 자체 제작 콘셉트 시안(concept)만 넣는다. 지어낸 실적·별점·가격·고객사 금지
+ * - 비어 있으면 화면은 '프로젝트 준비 중' 세 칸을 그대로 보여 준다
  */
-export type PortfolioCategory = "website" | "detail" | "ai-visual";
+export type PortfolioCategory = "website" | "detail" | "logo" | "image" | "sns" | "video" | "music";
 
 export type PortfolioItem = {
   id: string;
   kind: "verified" | "concept";
   category: PortfolioCategory;
   categoryLabel: string;
+  /** 카드 아바타 이니셜(장식, 화면 읽기에서 뺀다) */
+  initials: string;
   title: string;
+  /** 카드 아래 한 줄(작업 이름) */
+  tagline: string;
+  /** 상세 설명 */
   summary: string;
-  /** public 아래 사진 경로(/brand/nadaum/…, 960x600). 실제 사례 사진은 /brand/nadaum/works/<id>.webp */
+  /** public 아래 사진 경로(/brand/nadaum/…, 16:10). 실제 사례 사진은 /brand/nadaum/works/<id>.webp */
   thumbnailSrc: string;
   thumbnailAlt: string;
   /** 고객 업종(공개 동의 범위). 예: "B2B 제조" */
   industry?: string;
-  /** 제작 기간(실제 값만, 명세 3절 2). 4절 표에는 없어 선택 칸으로 둔다 */
+  /** 제작 기간(실제 값만) */
   period?: string;
   /** 산출물·제작 범위. 예: ["반응형 홈페이지", "상담 폼 연동"] */
-  deliverables: string[];
-  challenge: string;
-  solution: string;
+  deliverables?: string[];
   /** https:// 만 허용(그 밖이면 링크를 그리지 않는다) */
   liveUrl?: string;
-  /** '비슷한 프로젝트 상담하기' 때 #contact 폼에서 미리 고를 서비스(폼 항목 이름 그대로) */
+  /** '이 서비스로 상담하기' 때 #contact 폼에서 미리 고를 서비스(폼 항목 이름 그대로, PUBLIC_INQUIRY_SERVICES 7종) */
   presetServices: ServiceOption[];
+  /** 폼에 같은 항목이 없는 서비스(AI 음악)는 '기타'를 고르고 그 한 줄 칸에 미리 적을 글자 */
+  presetOther?: string;
 };
 
+const IMG = "/brand/nadaum/cinema";
+
 /**
- * 사례 목록. 공개 허락이 확인된 사례와 자체 제작 콘셉트 시안만 넣는다.
- * NADAUM-PORTFOLIO-CONCEPT3-FRONT-01: 주인님 1-A안 확정(자체 콘셉트 시안 3건 우선 공개), 내용은 AGY 배정 msg_4461a18d0584 그대로.
- * 모두 kind 'concept'·liveUrl 없음이므로 hasVerifiedWorks 는 계속 false(검색 노출 안전장치 유지)
+ * 사례 목록. MAIN-CINEMA-V3-FRONT-01: 주인님 확정 v3 1안 카드 레일 7종(AGY cinema-3concepts-v3.html 그대로).
+ * 모두 자체 제작 콘셉트 시안(kind 'concept'·liveUrl 없음) → hasVerifiedWorks 는 계속 false(검색 노출 안전장치 유지)
  */
 export const PORTFOLIO_ITEMS: readonly PortfolioItem[] = [
   {
-    id: "website-brand-concept",
+    id: "website-aether-pavilion",
     kind: "concept",
     category: "website",
     categoryLabel: "홈페이지 제작",
-    title: "프리미엄 브랜드 원페이지 홍보 사이트 시안",
-    summary: "방문자가 3초 안에 핵심 서비스를 이해하고 통합 상담 폼으로 자연스럽게 이어지는 다크 스페이셜 벤토 구조",
-    thumbnailSrc: "/brand/nadaum/luxury/work-website.png",
-    thumbnailAlt: "나다움브랜드 홈페이지 제작 콘셉트 시안 럭셔리 스튜디오 비주얼",
-    industry: "자체 제작 쇼케이스 (B2B · 브랜드 홍보)",
-    deliverables: ["반응형 원페이지 UI", "통합 상담 폼 연동", "모바일 접근성 최적화"],
-    challenge: "서비스 소개와 문의 동선이 흩어져 방문자가 이탈하기 쉬운 기존 기업 홍보 사이트의 한계를 정리해야 했습니다.",
-    solution: "첫 화면 3D 비주얼과 3가지 핵심 서비스 카드를 중심으로 시선을 모으고, 모든 상담 진입을 단일 #contact 폼과 서비스 프리선택으로 연결했습니다.",
+    initials: "WEB",
+    title: "AETHER PAVILION",
+    tagline: "Nadaum Web · 최첨단 럭셔리 브랜드 웹",
+    summary: "미래형 건축 미학과 초고속 반응형 UI로 설계한 럭셔리 브랜드 홈페이지 시안입니다.",
+    thumbnailSrc: `${IMG}/v3-3-pavilion.jpg`,
+    thumbnailAlt: "검은 수면 위 글래스 파빌리온과 은빛 전기 세단(홈페이지 제작 콘셉트 시안)",
     presetServices: ["홈페이지 제작"],
   },
   {
-    id: "detail-commerce-concept",
+    id: "video-violet-hologram",
+    kind: "concept",
+    category: "video",
+    categoryLabel: "쇼츠·릴스 영상",
+    initials: "VID",
+    title: "VIOLET HOLOGRAM",
+    tagline: "Nadaum Film · AI 시네마틱 브랜드 필름",
+    summary: "홀로그래픽 AI 연출과 35mm 시네마틱 색감을 결합한 브랜드 쇼츠·릴스 필름 시안입니다.",
+    thumbnailSrc: `${IMG}/v3-1-violet-atelier.jpg`,
+    thumbnailAlt: "바이올렛 홀로그램이 비치는 AI 아틀리에의 디렉터(쇼츠·릴스 영상 콘셉트 시안)",
+    presetServices: ["쇼츠·릴스 영상"],
+  },
+  {
+    id: "logo-solaris-monogram",
+    kind: "concept",
+    category: "logo",
+    categoryLabel: "로고 제작",
+    initials: "LOG",
+    title: "SOLARIS MONOGRAM",
+    tagline: "Nadaum Identity · 3D 크롬·골드 심벌",
+    summary: "3D 리퀴드 골드·크롬 조형 언어로 브랜드의 상징을 조각하는 로고·아이덴티티 시안입니다.",
+    thumbnailSrc: `${IMG}/hero-1-solaris-gold.jpg`,
+    thumbnailAlt: "리퀴드 골드와 프리즘으로 만든 입체 심벌(로고 제작 콘셉트 시안)",
+    presetServices: ["로고 제작"],
+  },
+  {
+    id: "image-quantum-gallery",
+    kind: "concept",
+    category: "image",
+    categoryLabel: "광고·상품 이미지",
+    initials: "IMG",
+    title: "QUANTUM GALLERY",
+    tagline: "Nadaum Visual · 하이엔드 캠페인 키비주얼",
+    summary: "실사 촬영 이상의 압도적 럭셔리 스케일을 구현한 AI 광고·상품 키비주얼 시안입니다.",
+    thumbnailSrc: `${IMG}/v3-2-quantum.jpg`,
+    thumbnailAlt: "검은 대리석 갤러리에 떠 있는 금빛 조형물(광고·상품 이미지 콘셉트 시안)",
+    presetServices: ["광고·상품 이미지"],
+  },
+  {
+    id: "detail-atelier-serum",
     kind: "concept",
     category: "detail",
     categoryLabel: "상세페이지 제작",
-    title: "전환 중심 제품 상세페이지 구조 시안",
-    summary: "제품의 핵심 강점과 신뢰 근거를 모바일 스크롤 흐름에 맞춰 설득력 있게 배치한 상세페이지 레이아웃",
+    initials: "DTL",
+    title: "ATELIER SERUM",
+    tagline: "Nadaum Commerce · 프리미엄 전환형 상세",
+    summary: "120mm 매크로 광원 연출과 구매 전환 스토리텔링을 담은 프리미엄 상세페이지 시안입니다.",
     thumbnailSrc: "/brand/nadaum/luxury/work-detail.png",
-    thumbnailAlt: "나다움브랜드 상세페이지 제작 콘셉트 시안 럭셔리 스튜디오 비주얼",
-    industry: "자체 제작 쇼케이스 (커머스 · 브랜드 제품)",
-    deliverables: ["전환 스토리보드", "모바일 퍼스트 상세페이지", "핵심 포인트 비주얼"],
-    challenge: "긴 설명과 과도한 이미지 나열로 모바일 방문자가 핵심 장점을 파악하기 전에 이탈하는 문제를 줄여야 했습니다.",
-    solution: "도입 후킹 → 핵심 가치 3단 요약 → 사용 시나리오 → FAQ 흐름으로 정보 밀도를 재설계해 읽기 피로도를 낮췄습니다.",
+    thumbnailAlt: "세럼 병을 가까이 찍은 매크로 사진(상세페이지 제작 콘셉트 시안)",
     presetServices: ["상세페이지 제작"],
   },
   {
-    id: "ai-visual-motion-concept",
+    id: "sns-nova-campaign",
     kind: "concept",
-    category: "ai-visual",
-    categoryLabel: "AI 영상·비주얼",
-    title: "AI 기반 브랜드 쇼츠 · 3D 키비주얼 시안",
-    summary: "브랜드 고유의 톤앤매너를 유지하면서 쇼츠·릴스·광고 이미지를 빠르게 확장하는 AI 비주얼 제작 워크플로우",
-    thumbnailSrc: "/brand/nadaum/luxury/work-ai-video.png",
-    thumbnailAlt: "나다움브랜드 AI 영상 및 비주얼 콘셉트 시안 시네마틱 스튜디오 이미지",
-    industry: "자체 제작 쇼케이스 (디지털 캠페인 · SNS)",
-    deliverables: ["3D 키비주얼 에셋", "쇼츠·릴스 숏폼 구성", "SNS 광고 이미지 세트"],
-    challenge: "매체별 규격과 캠페인 일정에 맞춰 일관된 브랜드 무드의 영상·이미지를 신속하게 제작해야 했습니다.",
-    solution: "브랜드 컬러와 질감 기준을 먼저 고정한 뒤 AI 생성·후보정 파이프라인으로 키비주얼과 숏폼을 하나의 톤으로 통일했습니다.",
-    presetServices: ["쇼츠·릴스 영상", "광고·상품 이미지"],
+    category: "sns",
+    categoryLabel: "SNS 콘텐츠",
+    initials: "SNS",
+    title: "NOVA CAMPAIGN",
+    tagline: "Nadaum Social · 인스타그램·릴스 시리즈",
+    summary: "피드와 릴스에서 단번에 시선을 고정시키는 강렬한 럭셔리 SNS 캠페인 시리즈 시안입니다.",
+    thumbnailSrc: `${IMG}/hero-3-imperial-ruby.jpg`,
+    thumbnailAlt: "루비빛 크리스털 코어가 빛나는 캠페인 비주얼(SNS 콘텐츠 콘셉트 시안)",
+    presetServices: ["SNS 콘텐츠"],
+  },
+  {
+    id: "music-sonic-horizon",
+    kind: "concept",
+    category: "music",
+    categoryLabel: "AI 음악 · 사운드",
+    initials: "MUS",
+    title: "SONIC HORIZON",
+    tagline: "Nadaum Sound · 브랜드 BGM·사운드 로고",
+    summary: "브랜드 필름과 매장을 위한 맞춤형 AI 오리지널 BGM 및 시그니처 사운드 디자인 시안입니다.",
+    thumbnailSrc: `${IMG}/card-music.jpg`,
+    thumbnailAlt: "검은 사운드 콘솔 위에 뜬 홀로그램 음파(AI 음악 콘셉트 시안)",
+    // 상담 폼에는 AI 음악 항목이 없다(DB 계약 7종 그대로) → '기타' + 한 줄 칸에 'AI 음악'
+    presetServices: ["기타"],
+    presetOther: "AI 음악",
   },
 ];
 
-/** 화면 문구 — AGY PORTFOLIO-WORKS-SPEC-01 그대로 */
+/** 화면 문구 — AGY PORTFOLIO-WORKS-SPEC-01 + MAIN-CINEMA-V3 시안 */
 export const PORTFOLIO_COPY = {
   kind: { verified: "실제 사례", concept: "콘셉트 시안" },
   filtersLabel: "작업물 분류",
   filters: [
     { key: "all", label: "전체" },
-    { key: "website", label: "홈페이지" },
+    { key: "website", label: "홈페이지 제작" },
     { key: "detail", label: "상세페이지" },
-    { key: "ai-visual", label: "AI 영상·비주얼" },
+    { key: "logo", label: "로고 제작" },
+    { key: "image", label: "광고·상품 이미지" },
+    { key: "sns", label: "SNS 콘텐츠" },
+    { key: "video", label: "쇼츠·릴스 영상" },
+    { key: "music", label: "AI 음악" },
   ],
-  viewHint: "사례 보기 →",
-  close: "사례 상세 닫기",
+  listLabel: "작업물 목록",
+  prev: "이전 작품",
+  next: "다음 작품",
+  close: "닫기",
   industry: "고객 업종",
   deliverables: "제작 범위",
   period: "제작 기간",
-  challenge: "과제",
-  solution: "해결 방향",
-  output: "산출물",
   live: "새 창으로 사이트 보기 ↗",
-  cta: "비슷한 프로젝트 상담하기",
+  cta: "이 서비스로 상담하기",
 } as const;
 
 export type PortfolioFilter = "all" | PortfolioCategory;

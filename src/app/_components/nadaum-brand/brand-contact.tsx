@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CONTACT, CTA, SERVICE_OPTIONS } from "./brand-copy";
 import {
   CONTACT_LIMITS,
@@ -17,24 +17,29 @@ import {
 } from "./contact-model";
 import s from "./nadaum.module.css";
 
-/** 서비스 카드 → 상담 폼 미리 선택 신호(카드와 폼은 서로 다른 구획이라 브라우저 이벤트로 잇는다) */
+/** 작업물 카드 → 상담 폼 미리 선택 신호(카드와 폼은 서로 다른 구획이라 브라우저 이벤트로 잇는다) */
 const PRESET_EVENT = "nadaum:contact-preset";
 
-/** 상담 폼에 서비스를 더해 고르라는 신호(서비스 카드·작업물 상세의 '비슷한 프로젝트 상담하기'가 함께 쓴다) */
-export function requestContactPreset(preset: readonly string[]) {
-  window.dispatchEvent(new CustomEvent(PRESET_EVENT, { detail: [...preset] }));
-}
+export type ContactPreset = { services: string[]; other?: string };
 
 /**
- * 서비스 카드 전체 링크(#contact). 누르면 폼에 해당 서비스를 더해 고른다(기존 선택 유지, 방문자가 바꿀 수 있음).
- * 스크립트가 없어도 #contact 로는 이동한다.
+ * 상담 폼에 서비스를 더해 고르라는 신호(작업물 상세의 '이 서비스로 상담하기').
+ * other: 폼에 같은 항목이 없는 서비스(AI 음악)는 '기타'와 함께 그 한 줄 칸에 미리 적는다(칸이 비어 있을 때만, 서버 계약 7종 그대로)
  */
-export function PresetLink({ preset, className, children }: { preset: readonly string[]; className?: string; children: ReactNode }) {
-  return (
-    <a href="#contact" className={className} onClick={() => requestContactPreset(preset)}>
-      {children}
-    </a>
-  );
+export function requestContactPreset(preset: readonly string[], other?: string) {
+  const detail: ContactPreset = { services: [...preset], ...(other ? { other } : {}) };
+  window.dispatchEvent(new CustomEvent(PRESET_EVENT, { detail }));
+}
+
+/** 신호 내용 읽기(예전 모양인 서비스 배열도 받는다) */
+export function readPreset(detail: unknown): ContactPreset {
+  if (Array.isArray(detail)) return { services: detail.filter((x): x is string => typeof x === "string") };
+  if (detail && typeof detail === "object") {
+    const d = detail as { services?: unknown; other?: unknown };
+    const services = Array.isArray(d.services) ? d.services.filter((x): x is string => typeof x === "string") : [];
+    return typeof d.other === "string" && d.other.trim() ? { services, other: d.other.trim() } : { services };
+  }
+  return { services: [] };
 }
 
 type Status =
@@ -82,6 +87,8 @@ export function ContactPending() {
 
 export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake?: ContactIntake }) {
   const [services, setServices] = useState<string[]>([]);
+  // '기타' 한 줄 칸에 미리 적을 글자(n 은 같은 글자를 다시 요청해도 효과가 다시 돌게)
+  const [otherSeed, setOtherSeed] = useState<{ text: string; n: number } | null>(null);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const formRef = useRef<HTMLFormElement>(null);
@@ -94,8 +101,9 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
 
   useEffect(() => {
     const onPreset = (ev: Event) => {
-      const preset = (ev as CustomEvent<string[]>).detail ?? [];
+      const { services: preset, other } = readPreset((ev as CustomEvent<unknown>).detail);
       setServices((cur) => mergePreset(cur, preset));
+      if (other) setOtherSeed((cur) => ({ text: other, n: (cur?.n ?? 0) + 1 }));
       setErrors((e) => ({ ...e, services: undefined }));
       // 이동 뒤 키보드 초점을 폼 첫 칸으로(화면은 #contact 위치 그대로)
       requestAnimationFrame(() => document.getElementById(FIELD_ID.company_name)?.focus({ preventScroll: true }));
@@ -103,6 +111,13 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
     window.addEventListener(PRESET_EVENT, onPreset);
     return () => window.removeEventListener(PRESET_EVENT, onPreset);
   }, []);
+
+  // '기타' 칸이 그려진 뒤 비어 있을 때만 채운다(방문자가 이미 적은 글은 덮지 않음)
+  useEffect(() => {
+    if (!otherSeed) return;
+    const el = document.getElementById(FIELD_ID.other_service);
+    if (el instanceof HTMLInputElement && !el.value.trim()) el.value = otherSeed.text.slice(0, CONTACT_LIMITS.other);
+  }, [otherSeed, services]);
 
   const toggle = (v: string, on: boolean) => setServices((cur) => (on ? mergePreset(cur, [v]) : cur.filter((x) => x !== v)));
 
