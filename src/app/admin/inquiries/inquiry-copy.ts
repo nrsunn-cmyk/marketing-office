@@ -84,7 +84,7 @@ export const INQ_COPY = {
   convertPending: "만드는 중…",
   convertDone: "내 업무실에 고객과 프로젝트를 만들었습니다.",
   convertAlready: "이미 옮긴 상담입니다. 처음 만든 고객·프로젝트를 그대로 둡니다.",
-  convertedAt: (at: string, by: string | null) => `${at}에 ${by ?? "관리자"}가 업무실로 옮겼습니다.`,
+  convertedAt: (at: string, by: string | null) => `${at}에 업무실로 옮겼습니다(${by ?? "관리자"}).`,
   convertClientLink: "고객 보기",
   convertProjectLink: "프로젝트 보기",
   convertLoadError: "옮긴 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",

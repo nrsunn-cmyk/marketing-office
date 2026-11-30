@@ -89,7 +89,7 @@ describe("상세 칸", () => {
     expect(html).not.toContain("<form");
     expect(html).toContain(`href="/clients/${C1}"`);
     expect(html).toContain(`href="/projects/${P1}"`);
-    expect(html).toContain("a@example.test가 업무실로 옮겼습니다");
+    expect(html).toContain("업무실로 옮겼습니다(a@example.test).");
   });
   it("못 불러오면 오류 안내", () => {
     expect(panel(undefined)).toContain(INQ_COPY.convertLoadError);
