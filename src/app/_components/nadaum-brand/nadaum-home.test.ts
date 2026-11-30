@@ -123,7 +123,7 @@ describe("나다움브랜드 공개 화면", () => {
 
   it("장식 이미지(히어로·카드)는 대체 텍스트를 비우고, 로고 링크에는 이름이 있다", () => {
     expect(html).toMatch(/aria-label="NADAUM 맨 위로"/);
-    expect(html).toMatch(/alt=""[^>]*src="\/brand\/nadaum\/luxury\/hero-obsidian\.jpg"|src="\/brand\/nadaum\/luxury\/hero-obsidian\.jpg"[^>]*alt=""/);
+    expect(html).toMatch(/alt=""[^>]*src="\/brand\/hero-image"|src="\/brand\/hero-image"[^>]*alt=""/);
     // 서비스 카드 3장(장식) + 작업물 카드(같은 사진을 쓰되 대체 글자 있음)
     expect(count(/src="\/brand\/nadaum\/luxury\/work-[a-z-]+\.png"/g)).toBe(3 + PORTFOLIO_ITEMS.length);
     for (const w of PORTFOLIO_ITEMS) expect(html).toContain(`alt="${w.thumbnailAlt}"`);

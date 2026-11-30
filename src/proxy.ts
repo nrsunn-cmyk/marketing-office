@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeReturnPath } from "@/server/auth/redirect";
+import { PUBLIC_HERO_IMAGE } from "@/app/_components/nadaum-brand/hero-image";
 
 /**
  * 1차 거름 (Next.js proxy). 할 일은 세 가지뿐이다.
@@ -14,7 +15,7 @@ import { safeReturnPath } from "@/server/auth/redirect";
 
 // 로그인 없이 열 수 있는 화면. /reset-password 는 재설정 메일 링크로 로그인된 뒤에만 연다.
 // 루트 경로("/")는 공개 메인이며 업무실 현황("/workspace")과 관리자 화면("/admin")은 로그인이 필요하다.
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", PUBLIC_HERO_IMAGE];
 
 function isPublic(pathname: string): boolean {
   if (pathname === "/") return true;

@@ -36,6 +36,7 @@ const TABS = [
   { href: "/admin/p3", label: "P3 진행 현황" },
   { href: "/admin/p4", label: "P4 실행 현황" },
   { href: "/admin/inquiries", label: "공개 상담" },
+  { href: "/admin/hero-image", label: "홈페이지 대표 이미지" },
 ] as const;
 
 /**

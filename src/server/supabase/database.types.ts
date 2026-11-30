@@ -1601,6 +1601,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+            "homepage_hero_image": {
+              Args: { "p_include_body"?: boolean }; Returns: { "revision": number; "mime_type": string | null; "image_base64": string | null }[]
+            },
+            "admin_set_homepage_hero_image": {
+              Args: { "p_expected_revision": number; "p_mime_type"?: string; "p_image_base64"?: string }; Returns: boolean
+            },
             "accept_brief_copy":
 { Args: { "p_expected_revision": number,"p_run_id": string,"p_variant": number }; Returns: number
                            },

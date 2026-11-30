@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AUTH_NAV, CTA, FAQ, FOOTER, HERO, HOOK, NAV, SERVICES, SHOW_FOOTER_WORKSPACE_LOGIN, STATEMENT, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
 import { ContactForm, PresetLink } from "./brand-contact";
 import { FaqAccordion } from "./brand-faq";
+import { PUBLIC_HERO_IMAGE } from "./hero-image";
 import { PortfolioWorks } from "./brand-works";
 import { PORTFOLIO_ITEMS } from "./portfolio-data";
 import type { ContactSubmit } from "./contact-model";
@@ -84,7 +85,7 @@ export function NadaumHome({ submit }: { submit?: ContactSubmit }) {
               </div>
               <div className={s.heroVisual} aria-hidden="true">
                 {/* 1안 옵시디언 크롬 럭셔리 풀블리드 실사 히어로(AGY 제작, 워터마크 없음) */}
-                <Image src="/brand/nadaum/luxury/hero-obsidian.jpg" alt="" width={1280} height={720} unoptimized loading="eager" className={s.mobius} />
+                <Image src={PUBLIC_HERO_IMAGE} alt="" width={1280} height={720} unoptimized loading="eager" className={s.mobius} />
               </div>
             </div>
           </div>

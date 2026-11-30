@@ -163,7 +163,7 @@ describe("열람 기록 보호·회수", () => {
     await asA((tx) => tx.query("select * from admin_list_audit(null, null, null, null, 1)"));
   });
 
-  it("정의자 함수 6개: search_path 고정, authenticated 만 실행", async () => {
+  it("관리자 정의자 함수: search_path 고정, authenticated 만 실행", async () => {
     const fns = (await db.query<{ name: string; secdef: boolean; cfg: string[]; anon: boolean; auth: boolean }>(
       `select p.proname as name, p.prosecdef as secdef, p.proconfig as cfg,
               has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
@@ -199,6 +199,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_p4_execution",
       "admin_public_inquiry_counts",
       "admin_public_inquiry_new_count",
+      "admin_set_homepage_hero_image",
       "admin_set_public_inquiry_status",
       "admin_usage_summary",
       "admin_whoami",
