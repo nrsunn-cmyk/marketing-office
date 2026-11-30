@@ -39,6 +39,7 @@ const TABS = [
   // ADMIN-BATCH1-UI-01: 접수 켜기·끄기, 운영 상태판
   { href: "/admin/settings", label: "접수 설정" },
   { href: "/admin/ops", label: "운영 상태" },
+  { href: "/admin/hero-image", label: "홈페이지 대표 이미지" },
 ] as const;
 
 /**
