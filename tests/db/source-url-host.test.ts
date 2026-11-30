@@ -1,4 +1,4 @@
-// SRC-URL-HOST-IMPL-01: 자료·출처 주소 규칙에 "호스트 필수"를 더한 20261124010000 시험.
+// SRC-URL-HOST-IMPL-01: 자료·출처 주소 규칙에 "호스트 필수"를 더한 20261130012200(원래 후보 20261124010000) 시험.
 // 1) 도우미 app.source_url_ok 판정이 설계 대조표(35종)와 같고, 서버(z.url)가 받는 값은 새로 거절하지 않는다.
 // 2) 브라우저 역할의 자료 직접 insert·출처 RPC·전략 사실 검사가 호스트 없는 주소를 거절하고 정상 주소는 받는다.
 // 3) 권한과 제약 상태: anon 실행 불가, authenticated 실행 가능(CHECK 가 쓰는 사람 권한으로 부르므로 필수), 두 제약 validated.
@@ -46,7 +46,7 @@ const CASES: Array<[string, boolean, boolean]> = [
 const CHECK_VIOLATION = /violates check constraint/;
 const EMPTY_HOST = ["https://", "http://", "https:///", "https://?q=1", "https://#frag", "https:// "];
 
-describe("20261124010000 자료·출처 주소 호스트 필수", () => {
+describe("20261130012200 자료·출처 주소 호스트 필수", () => {
   it("도우미 판정이 대조표 35종과 같고 서버가 받는 값은 새로 거절하지 않는다", async () => {
     const db = await createDb();
     expect(CASES.length).toBe(35);

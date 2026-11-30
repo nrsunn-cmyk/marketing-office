@@ -1,4 +1,4 @@
-// PUBLIC-INQUIRY-R2-E4-01 (20261128001000): 접속자 구분값(client_hash)을 접수 2일 뒤 '0'×64 로 바꾼다(합성 데이터)
+// PUBLIC-INQUIRY-R2-E4-01 (배포 번호 20261130012100, 원래 20261128001000): 접속자 구분값(client_hash)을 접수 2일 뒤 '0'×64 로 바꾼다(합성 데이터)
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -63,9 +63,9 @@ describe("client_hash 2일 뒤 정리", () => {
       expect(p).toEqual({ cfg: ['search_path=""'], pub: false, anon: false, auth: false });
     }
     const t = await db.query<{ tgname: string; tgtype: number }>(
-      "select tgname, tgtype from pg_trigger where tgrelid = 'public.public_inquiries'::regclass and not tgisinternal",
+      "select tgname, tgtype from pg_trigger where tgrelid = 'public.public_inquiries'::regclass and not tgisinternal and tgname = 'public_inquiries_expire_client_hash'",
     );
-    // tgtype 4 = INSERT, 행 단위(1)·BEFORE(2) 비트 없음
+    // tgtype 4 = INSERT, 행 단위(1)·BEFORE(2) 비트 없음. 같은 표의 다른 트리거(1차 묶음 접수 막기·ADM-A3 알림)는 따로 있다(통합 4cdab3f)
     expect(t.rows).toEqual([{ tgname: "public_inquiries_expire_client_hash", tgtype: 4 }]);
   });
 

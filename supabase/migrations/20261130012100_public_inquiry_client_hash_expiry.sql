@@ -1,3 +1,4 @@
+-- 배포 번호: 원래 20261128001000(R2). 운영·통합 기준 4cdab3f 의 최신 20261130012000 뒤로 번호만 바꿈(내용 동일, Master msg_8db48583cff7)
 -- PUBLIC-INQUIRY-R2-E4-01 (R2): 공개 상담 접속자 구분값(client_hash)을 접수 2일 뒤 의미 없는 값으로 바꾼다
 -- 설계: Plan/Claude-Backend-20261123/PUBLIC-INQUIRY-RETENTION-DESIGN-01.md 2절 T3·6-1절, 주인님 승인 2026-11-28(권장 2일)
 --
