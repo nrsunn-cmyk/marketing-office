@@ -1,4 +1,4 @@
-// ADM-B3 (20261130005000): 관리자 명단 보기(읽기만, 합성 데이터)
+// ADM-B3 (20261130010000): 관리자 명단 보기(읽기만, 합성 데이터)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -49,7 +49,7 @@ describe("관리자 명단", () => {
   });
 });
 
-const ROLLBACK = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan", "Claude-Backend-20261130", "ADM-B3-ADMIN-LIST", "rollback_20261130005000.sql");
+const ROLLBACK = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan", "Claude-Backend-20261130", "ADM-B3-ADMIN-LIST", "rollback_20261130010000.sql");
 describe.skipIf(!(() => { try { readFileSync(ROLLBACK); return true; } catch { return false; } })())("되돌림", () => {
   it("함수만 사라지고 관리자 표는 그대로", async () => {
     await db.exec(readFileSync(ROLLBACK, "utf8").replace(/^delete from supabase_migrations.*$/m, ""));

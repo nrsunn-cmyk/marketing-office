@@ -178,7 +178,7 @@ describe("열람 기록 보호·회수", () => {
     // ADMIN-BATCH1-BACKEND-01(20261129001000)에서 더했다
     // admin_add_public_inquiry_note·admin_delete_public_inquiry_note·admin_list_public_inquiries_due·admin_public_inquiry_followup·admin_set_public_inquiry_next_contact 는 ADM-A1(20261130001000)
     // admin_search_public_inquiries·admin_export_public_inquiries 는 ADM-A5(20261130002000)
-    // admin_list_admins 는 ADM-B3(20261130005000)
+    // admin_list_admins 는 ADM-B3(20261130010000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
