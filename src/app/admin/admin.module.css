@@ -1,83 +1,128 @@
 /* 관리자 페이지(ADMIN-UI-01). 색·간격은 토큰만, 누르는 곳은 44px(공용 .touchPage·.touchLink 규격) */
 
 /*
- * NADAUM-OBSIDIAN-LUXURY-RENEWAL-01 나다움 1안 옵시디언 크롬 럭셔리 다크 테마(관리자 화면에서만).
- * layout.tsx 의 <div data-theme="dark" class=theme> 에 건다.
- * 대비: 본문 #F8FAFC/#0E121C 18:1+, 보조 #CBD5E1/#0E121C 12:1+, 링크 라일락 #B67AF5/#0E121C 6.5:1+,
- *       라일락 단추·활성 탭 글자 #06070C/#B67AF5 6.80:1(admin-theme.test.ts 계약 유지)
+ * ADMIN-CINEMA-V3-01 관리자 콘솔 1안 · 시네마틱 글래스 커맨드 센터(관리자 화면에서만).
+ * 명세: Design/admin-cinema-v3-20261130/ADMIN-CINEMA-V3-HANDOFF.md, 공개 홈 v3 1안(일렉트릭 퍼플)과 같은 토큰.
+ * layout.tsx 의 <div data-theme="dark" class=theme> 에 건다(업무실 화면에는 번지지 않음).
+ * 대비: 본문 #FFFFFF/#120E1E 18:1+, 보조 #B5ACC6/#120E1E 8:1+, 링크·강조 #E879F9/#120E1E 6.9:1+,
+ *       --primary-600(링크색과 공용 단추 바탕을 함께 맡음) 위 글자 #07050E 8:1+(그라데이션을 못 받는 곳의 안전한 기본값),
+ *       주 단추·콘솔 활성 탭은 흰 글자 + #9333EA→#C026D3(5.4:1·4.7:1). admin-theme.test.ts 가 계약을 지킨다
  */
 .theme[data-theme="dark"] {
-  --bg-app: #040508;
-  --bg-surface: #0e121c;
-  --bg-subtle: #141a29;
-  --bg-hover: #1b2438;
+  --bg-app: #07050e;
+  --bg-surface: #120e1e;
+  --bg-subtle: #19132a;
+  --bg-hover: #221a36;
 
-  --border-subtle: #232c40;
-  --border-strong: #37435e;
+  --border-subtle: rgba(217, 70, 239, 0.2);
+  --border-strong: rgba(217, 70, 239, 0.34);
+  --border-hover: rgba(232, 121, 249, 0.48);
 
-  --text-main: #f8fafc;
-  --text-muted: #cbd5e1;
-  --text-muted-strong: #cbd5e1;
-  --text-dim: #94a3b8;
-  --text-on-primary: #06070c;
+  --text-main: #ffffff;
+  --text-muted: #b5acc6;
+  --text-muted-strong: #b5acc6;
+  --text-dim: #a69db8;
+  --text-on-primary: #07050e;
 
-  --primary-50: #0e121c;
-  --primary-100: #141a29;
-  --primary-600: #b67af5;
-  --primary-700: #d8b4fe;
+  --primary-50: #120e1e;
+  --primary-100: #19132a;
+  --primary-600: #e879f9;
+  --primary-700: #f0abfc;
 
-  --theme-primary-gradient: linear-gradient(135deg, #ffffff 0%, #d8b4fe 100%);
-  --theme-primary-shadow: 0 8px 24px -6px rgba(216, 180, 254, 0.35);
-  --theme-badge-bg: rgba(216, 180, 254, 0.14);
-  --theme-badge-border: rgba(216, 180, 254, 0.42);
-  --theme-badge-text: #ede9fe;
-  --header-nav-bg: #05060a;
-  --header-nav-text: #f8fafc;
-  --header-nav-border: #1d2538;
+  --accent-gradient: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+  --accent-glow: 0 6px 18px -4px rgba(192, 38, 211, 0.32);
+  --theme-primary-gradient: var(--accent-gradient);
+  --theme-primary-shadow: var(--accent-glow);
+  --theme-badge-bg: rgba(217, 70, 239, 0.14);
+  --theme-badge-border: rgba(232, 121, 249, 0.48);
+  --theme-badge-text: #e879f9;
+  --header-nav-bg: #07050e;
+  --header-nav-text: #ffffff;
+  --header-nav-border: rgba(217, 70, 239, 0.2);
 
-  --info-bg: rgba(103, 232, 249, 0.12);
-  --info-border: rgba(103, 232, 249, 0.45);
-  --info-text: #cffafe;
+  --info-bg: rgba(168, 85, 247, 0.14);
+  --info-border: rgba(192, 132, 252, 0.5);
+  --info-text: #e9d5ff;
 
-  --border-focus: #67e8f9;
-  --focus-ring-color: #67e8f9;
+  --border-focus: #f5d0fe;
+  --focus-ring-color: #f5d0fe;
+
+  /* 카드·구획 모서리 18px(명세 2절 3) */
+  --radius-lg: 18px;
 
   color-scheme: dark;
   flex: 1;
   min-height: 100dvh;
-  /* 1안 옵시디언 크롬 럭셔리: 도트 그리드 제거, 피치 옵시디언 바탕 + 은은한 앰비언트 글로우 */
   background-color: var(--bg-app);
-  background-image:
-    radial-gradient(920px 440px at 84% 2%, rgba(182, 122, 245, 0.14), transparent 62%),
-    radial-gradient(720px 380px at 14% 22%, rgba(86, 206, 216, 0.07), transparent 64%);
-  background-size: 100% 100%;
+  background-image: radial-gradient(960px 440px at 84% 0%, rgba(168, 85, 247, 0.16), transparent 64%);
+  background-repeat: no-repeat;
   color: var(--text-main);
 }
 
 /*
  * 탭 글자색: 전역 링크 색 규칙([data-theme="dark"] a 0,1,1 · OS 다크의 :root:not([data-theme="light"]) a 0,2,1)이
- * .tab·.tabActive(0,1,0)를 이겨 활성 탭 글자가 배경과 같은 색(라일락 위 라일락)이 되던 문제를 관리자 안에서 바로잡는다
- * (기존 다크 모드에도 있던 문제). :root 를 붙여 0,3,0 으로 올린다.
+ * .tab·.tabActive(0,1,0)를 이기지 않게 :root 를 붙여 0,3,0 이상으로 올린다.
+ * - 상단 콘솔 9탭(.console 안) 활성: 일렉트릭 퍼플 그라데이션 + 흰 글자
+ * - 그 밖의 칩(상담 상태 필터·개발 문서 하위 메뉴) 활성: 흰 바탕 + #07050E(공개 홈 카드 레일 필과 같음)
  */
 :root .theme .tab {
+  color: var(--text-muted);
+}
+:root .theme .tab:hover {
   color: var(--text-main);
 }
 :root .theme .tabActive,
 :root .theme .tabActive:hover {
-  color: var(--text-on-primary);
+  color: #07050e;
 }
-/* 키보드 초점: 청록 2px 외곽선 + 2px 간격(3안 3번) */
+:root .theme .console .tabActive,
+:root .theme .console .tabActive:hover {
+  color: #ffffff;
+}
+/* 키보드 초점: 옅은 분홍보라 2px 외곽선 + 2px 간격(공개 홈과 같음) */
 .theme :focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
 
-/* 공용 머리글 메뉴 글자는 테마별 고정값(!important)이라 관리자 안에서 밝은 보조색으로 맞춘다(#CBD5E1/#131C2E 11:1 이상) */
+/* 공용 머리글 메뉴 글자는 테마별 고정값(!important)이라 관리자 안에서 밝은 보조색으로 맞춘다(#B5ACC6 8:1+) */
 :root .theme.theme [class*="navLink"] {
-  color: #cbd5e1 !important;
+  color: #b5acc6 !important;
 }
 :root .theme.theme [class*="navLink"]:hover {
-  color: #f7f8fb !important;
+  color: #ffffff !important;
+}
+
+/*
+ * 주 단추(공용 ui.module.css .button: 링크 단추·ActionForm 제출 포함)는 관리자 안에서만 일렉트릭 퍼플 그라데이션 + 흰 글자.
+ * CSS 모듈 클래스 이름에 원래 이름이 남는 점을 쓴다(위 navLink 와 같은 방식). 소문자 'button' 이 든 클래스는 공용 .button 하나뿐이다
+ */
+:root .theme.theme button[class*="button"],
+:root .theme.theme a[class*="button"] {
+  background-color: #9333ea;
+  background-image: var(--accent-gradient);
+  color: #ffffff !important;
+  box-shadow: var(--accent-glow);
+}
+:root .theme.theme button[class*="button"]:hover:not(:disabled),
+:root .theme.theme a[class*="button"]:hover {
+  filter: brightness(1.08);
+}
+
+/* 상단 콘솔 헤더 패널: 바이올렛 오로라 글래스(명세 1절 헤더 배너) */
+.console {
+  display: grid;
+  gap: var(--space-4);
+  padding: 20px 22px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgba(147, 51, 234, 0.16) 0%, rgba(18, 14, 30, 0.92) 55%, rgba(7, 5, 14, 0.96) 100%);
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .console {
+    padding: 16px;
+  }
 }
 
 /* 관리자 머리: 나다움 로고 + '관리자 · 읽기 전용' */
@@ -103,7 +148,7 @@
   background: var(--theme-badge-bg);
   color: var(--theme-badge-text);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 800;
 }
 
 .kicker {
@@ -124,44 +169,64 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-full);
-  background: var(--bg-surface);
-  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .tab:hover {
-  background: var(--bg-subtle);
+  border-color: var(--border-hover);
 }
 
+/* 필터·하위 메뉴 칩 활성: 흰 바탕 + 짙은 글자 */
 .tabActive,
 .tabActive:hover {
-  border-color: var(--primary-600);
-  background: var(--primary-600);
-  color: var(--text-on-primary);
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #07050e;
+}
+
+/* 상단 콘솔 9탭 활성: 일렉트릭 퍼플 그라데이션 + 미세 글로우 */
+.console .tabActive,
+.console .tabActive:hover {
+  border-color: transparent;
+  background-color: #9333ea;
+  background-image: var(--accent-gradient);
+  color: #ffffff;
+  box-shadow: var(--accent-glow);
 }
 
 /*
- * ADMIN-INQUIRY-BADGE-01 「공개 상담」 탭 신규 배지(AGY 규격): 11px 굵게, 2px 7px, 완전 둥글게, 탭 글자와 6px.
- * 비활성 탭: #B67AF5 바탕·#06070C 글자 6.80:1 / 활성 탭(라일락 바탕 위): #06070C 바탕·#F1F3F8 글자 18.3:1
+ * 탭 신규·건수 배지(11px 굵게, 2px 7px, 완전 둥글게, 탭 글자와 6px).
+ * 비활성: rgba(217,70,239,.14) 바탕·#E879F9 글자 / 콘솔 활성 탭(퍼플) 안: rgba(7,5,14,.45)·#FFFFFF /
+ * 흰 칩 활성(개발 문서 하위 메뉴) 안: #07050E·#FFFFFF 19:1
  */
 .tabBadge {
   margin-left: 6px;
   padding: 2px 7px;
   border-radius: 9999px;
-  background: #b67af5;
-  color: #06070c;
+  background: rgba(217, 70, 239, 0.14);
+  color: #e879f9;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
   white-space: nowrap;
 }
 .tabBadgeActive {
-  background: #06070c;
-  color: #f1f3f8;
+  background: #07050e;
+  color: #ffffff;
+}
+.console .tabBadgeActive {
+  background: rgba(7, 5, 14, 0.45);
+  color: #ffffff;
 }
 
 .readonly {
@@ -173,8 +238,15 @@
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 18px;
   background: var(--bg-surface);
+}
+/* 표 머리·행 호버: 은은한 바이올렛 틴트 */
+.tableWrap thead th {
+  background: rgba(217, 70, 239, 0.06);
+}
+.tableWrap tbody tr:hover td {
+  background: rgba(217, 70, 239, 0.05);
 }
 
 .tableWrap:focus-visible {
@@ -276,14 +348,25 @@
   margin: 0;
 }
 
+/* 합계 카드: 반투명 글래스 + 위쪽 2px 일렉트릭 퍼플 액센트 줄(명세 1절 KPI 카드) */
 .total {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
+  padding: 16px 18px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  border-radius: 16px;
+  background: rgba(18, 14, 30, 0.84);
+}
+.total::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--accent-gradient);
+  opacity: 0.7;
 }
 
 .totalValue {
@@ -372,8 +455,22 @@
   font-size: var(--font-size-xs);
 }
 
-.rowSelected td {
-  background: var(--bg-hover);
+/* 선택된 상담 행: 분홍보라 왼쪽 줄 + 옅은 바이올렛 바탕(휴대폰 카드에서는 테두리) */
+.rowSelected td,
+.tableWrap tbody tr.rowSelected:hover td {
+  background: rgba(192, 38, 211, 0.1);
+}
+.rowSelected td:first-child {
+  box-shadow: inset 3px 0 0 #e879f9;
+}
+@media (max-width: 640px) {
+  .rowSelected {
+    outline: 1px solid #e879f9;
+    outline-offset: -1px;
+  }
+  .rowSelected td:first-child {
+    box-shadow: none;
+  }
 }
 
 .statusPill {
@@ -424,9 +521,10 @@
  * NADAUM-INQUIRY-DELETE-FRONT-01 공개 상담 건별 영구 삭제(AGY INQUIRY-ADMIN-DELETE-SPEC-01 3절). 관리자 화면은 늘 다크라 값을 그대로 쓴다.
  * 대비: [삭제] #FCA5A5/#101927, [영구 삭제] #FFFFFF/#DC2626 4.83:1, 안내·오류 #FCA5A5/#131C2E. 누르는 곳은 모두 44px.
  */
+/* 영구 삭제 구획: 위험 보더로 다른 블록과 분리(명세 2절 3) */
 .deleteBox {
   padding-top: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid rgba(220, 38, 38, 0.35);
 }
 .dangerOutline,
 .dangerSolid,
@@ -474,7 +572,7 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid rgba(248, 113, 113, 0.35);
+  border: 1px solid rgba(220, 38, 38, 0.35);
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
 }
@@ -639,4 +737,15 @@
   display: grid;
   gap: var(--space-2);
   margin: var(--space-3) 0;
+}
+
+/* 움직임 줄이기: 파일 맨 끝(같은 특이도의 전환·밝기 효과를 덮는다) */
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+  :root .theme.theme button[class*="button"]:hover:not(:disabled),
+  :root .theme.theme a[class*="button"]:hover {
+    filter: none;
+  }
 }

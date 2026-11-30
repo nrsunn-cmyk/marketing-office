@@ -50,11 +50,12 @@ describe("관리자 나다움 테마", () => {
     expect(existsSync(join(root, "public/brand/nadaum/nadaum-logo.svg"))).toBe(true);
   });
 
-  it("토큰 대비(WCAG AA 4.5:1 이상): 본문·보조·링크·라일락 단추 글자", () => {
+  it("토큰 대비(WCAG AA 4.5:1 이상): 본문·보조·링크·기본 단추 글자(ADMIN-CINEMA-V3-01 v3 1안 값)", () => {
     const [bg, surface, subtle, text, muted, primary, primaryHover, onPrimary] = ["bg-app", "bg-surface", "bg-subtle", "text-main", "text-muted", "primary-600", "primary-700", "text-on-primary"].map(token);
     for (const v of [bg, surface, subtle, text, muted, primary, primaryHover, onPrimary]) expect(v).toMatch(/^#[0-9a-f]{6}$/i);
-    expect(primary!.toLowerCase()).toBe("#b67af5");
-    expect(onPrimary!.toLowerCase()).toBe("#06070c"); // 라일락 위 흰 글자 금지
+    expect([bg, surface, subtle].map((v) => v!.toLowerCase())).toEqual(["#07050e", "#120e1e", "#19132a"]);
+    expect(primary!.toLowerCase()).toBe("#e879f9"); // 링크·강조 글자(공개 홈 v3 와 같음)
+    expect(onPrimary!.toLowerCase()).toBe("#07050e"); // 분홍보라 바탕 위 흰 글자 금지(대비 부족)
     const pairs: [string, string, string][] = [
       ["본문/배경", text!, bg!],
       ["본문/카드", text!, surface!],
@@ -62,10 +63,25 @@ describe("관리자 나다움 테마", () => {
       ["보조/옅은 면", muted!, subtle!],
       ["링크/카드", primary!, surface!],
       ["링크/배경", primary!, bg!],
-      ["단추 글자/라일락", onPrimary!, primary!],
-      ["단추 글자/라일락 hover", onPrimary!, primaryHover!],
+      ["링크/옅은 면", primary!, subtle!],
+      ["단추 글자/분홍보라", onPrimary!, primary!],
+      ["단추 글자/분홍보라 hover", onPrimary!, primaryHover!],
     ];
     for (const [name, a, b] of pairs) expect(contrast(a, b), `${name} ${a}/${b}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("주 단추·콘솔 활성 탭: 흰 글자 + #9333EA→#C026D3(양 끝 모두 4.5:1 이상), 필터 칩 활성은 흰 바탕·짙은 글자", () => {
+    expect(css).toContain("--accent-gradient: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);");
+    for (const stop of ["#9333ea", "#c026d3"]) expect(contrast("#ffffff", stop), stop).toBeGreaterThanOrEqual(4.5);
+    // 콘솔 9탭 활성(퍼플) / 그 밖 칩 활성(흰 바탕)
+    expect(css).toMatch(/\.console \.tabActive,\n\.console \.tabActive:hover \{[^}]*background-image: var\(--accent-gradient\);[^}]*color: #ffffff;/);
+    expect(css).toMatch(/\n\.tabActive,\n\.tabActive:hover \{\n  border-color: #ffffff;\n  background: #ffffff;\n  color: #07050e;/);
+    expect(contrast("#07050e", "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    // 공용 주 단추(.button)는 관리자 안에서만 그라데이션 + 흰 글자
+    expect(css).toMatch(/:root \.theme\.theme button\[class\*="button"\],\n:root \.theme\.theme a\[class\*="button"\] \{[^}]*background-color: #9333ea;[^}]*color: #ffffff !important;/);
+    // 움직임 줄이기 블록이 맨 끝
+    expect(css.trimEnd().endsWith("}\n}")).toBe(true);
+    expect(css.lastIndexOf("@media (prefers-reduced-motion: reduce)")).toBeGreaterThan(css.lastIndexOf(".exportBox"));
   });
 });
 

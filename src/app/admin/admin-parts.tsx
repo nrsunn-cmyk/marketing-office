@@ -67,31 +67,34 @@ const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가�
 export function AdminHeader({ current, title, lead, notice = READONLY_NOTICE }: { current: (typeof TABS)[number]["href"]; title: string; lead: string; notice?: string }) {
   return (
     <>
-      {/* NADAUM-BRAND-ADMIN-THEME-01: 관리자 머리에 나다움 로고(어두운 배경 전용 흰 로고) */}
-      <p className={`${ad.kicker} ${ad.brandBar}`}>
-        <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized className={ad.brandLogo} />
-        <span className={ad.adminPill}>관리자 콘솔</span>
-      </p>
-      <nav aria-label="관리자 화면">
-        <ul className={ad.tabs}>
-          {TABS.map((t) => (
-            <li key={t.href}>
-              <Link href={t.href} className={`${ad.tab} ${t.href === current ? ad.tabActive : ""}`} aria-current={t.href === current ? "page" : undefined}>
-                {t.label}
-                {/* 띄어쓰기는 화면 읽기 이름(「공개 상담 신규 3」)용. 눈에 보이는 간격은 배지 여백 6px */}
-                {t.href === "/admin/inquiries" && (
-                  <>
-                    {" "}
-                    <Suspense fallback={null}>
-                      <InquiryBadge active={t.href === current} />
-                    </Suspense>
-                  </>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* ADMIN-CINEMA-V3-01: 로고·9탭을 바이올렛 오로라 콘솔 헤더 패널로 감싼다(문구·탭·링크 그대로, 스타일용 래퍼 하나) */}
+      <div className={ad.console}>
+        {/* NADAUM-BRAND-ADMIN-THEME-01: 관리자 머리에 나다움 로고(어두운 배경 전용 흰 로고) */}
+        <p className={`${ad.kicker} ${ad.brandBar}`}>
+          <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized className={ad.brandLogo} />
+          <span className={ad.adminPill}>관리자 콘솔</span>
+        </p>
+        <nav aria-label="관리자 화면">
+          <ul className={ad.tabs}>
+            {TABS.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className={`${ad.tab} ${t.href === current ? ad.tabActive : ""}`} aria-current={t.href === current ? "page" : undefined}>
+                  {t.label}
+                  {/* 띄어쓰기는 화면 읽기 이름(「공개 상담 신규 3」)용. 눈에 보이는 간격은 배지 여백 6px */}
+                  {t.href === "/admin/inquiries" && (
+                    <>
+                      {" "}
+                      <Suspense fallback={null}>
+                        <InquiryBadge active={t.href === current} />
+                      </Suspense>
+                    </>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
       <h1 className={styles.title}>{title}</h1>
       <p className={styles.muted}>{lead}</p>
       <p className={`${styles.notice} ${ad.readonly}`} role="note">
