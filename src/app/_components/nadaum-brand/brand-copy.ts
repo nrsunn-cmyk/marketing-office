@@ -133,6 +133,16 @@ export const CONTACT = {
   /** 접수 서버가 아직 연결되지 않은 미리보기(가짜 성공 금지, 5절 '테스트용 모드는 명시적으로 구분') — 문구 AGY 확인 대상 */
   notConnected: "미리보기 화면입니다. 상담 접수 서버가 아직 연결되지 않아 신청은 전송되지 않았습니다. 입력하신 내용은 그대로 남아 있습니다.",
   errorSummary: "입력 내용을 확인해 주세요.",
+  /**
+   * 관리자가 접수를 끈 경우(ADMIN-BATCH1 ⑤). 안내는 관리자가 넣은 문구가 먼저이고, 없을 때만 아래 기본 문구.
+   * pausedDefault 는 서버 거절 문구(public-inquiries MSG.closed)와 같다. pausedNoContact·전화·이메일 이름표는 AGY 확인 대상
+   */
+  pausedDefault: "지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 안내된 연락처로 문의해 주세요.",
+  pausedNoContact: "지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 잠시 후 다시 찾아 주세요.",
+  pausedPhone: "전화",
+  /** 접수 상태를 읽는 동안(입력 칸 없음 — 폼이 바뀌며 입력이 사라지지 않게, QA-ADMIN-BATCH1 O1). 다른 화면의 '…불러오는 중…' 방식 */
+  loading: "상담 신청서를 불러오는 중…",
+  pausedEmail: "이메일",
   /** 개인정보 보호법 제15조 제2항 고지 4요소(AGY PRIVACY-CONSENT-SPEC-01 1절). 동의 칸 바로 아래 늘 펼쳐 보인다 */
   privacy: [
     { term: "수집·이용 목적", desc: "프로젝트 상담 확인, 견적 안내 및 회신 연락" },

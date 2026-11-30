@@ -145,19 +145,21 @@ test.describe("M2 관리자", () => {
     expect(adminRows()).toBe("0");
   });
 
-  test("가입자·업무실: 시험 계정 줄, 읽기 전용 안내, 쓰기 단추 없음, 메뉴에 없음", async ({ page, baseURL }) => {
+  test("가입자·업무실: 시험 계정 줄, 안내, 허용 명단 추가·빼기 말고는 쓰기 단추 없음, 메뉴에 없음", async ({ page, baseURL }) => {
     await signIn(page, baseURL!);
     await page.goto("/admin");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("가입자·업무실");
     await expect(page).toHaveTitle(/관리자/);
-    await expect(page.getByRole("note").filter({ hasText: "운영 상태를 보기만 하는 화면입니다." })).toBeVisible();
+    await expect(page.getByRole("note").filter({ hasText: "가입 허용 명단에 이메일을 넣거나 뺄 수 있습니다." })).toBeVisible(); // ADMIN-BATCH1-UI-01 D1
     const nav = page.getByRole("navigation", { name: "관리자 화면" });
     await expect(nav.getByRole("link", { name: "가입자·업무실" })).toHaveAttribute("aria-current", "page");
     const row = page.getByRole("region", { name: /가입자 목록/ }).getByRole("row").filter({ hasText: ACCOUNT.email });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("초기 설정 전"); // 이 계정은 업무실을 만들지 않는다
     await expect(row).toContainText("허용 목록");
-    await expect(page.locator("main").getByRole("button")).toHaveCount(0); // 쓰기 단추 없음
+    // ADMIN-BATCH1-UI-01: 쓰기 단추는 허용 명단 추가(1개)와 미가입 이메일마다 「명단에서 빼기」뿐이다
+    await expect(page.locator("main").getByRole("button", { name: "허용 명단에 추가", exact: true })).toHaveCount(1);
+    await expect(page.locator("main").getByRole("button").filter({ hasNotText: /^(허용 명단에 추가|명단에서 빼기)$/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "아직 가입하지 않은 허용 이메일" })).toBeVisible();
     await expect(page.getByRole("banner").getByRole("link", { name: /관리자/ })).toHaveCount(0); // 메뉴에 넣지 않음
   });

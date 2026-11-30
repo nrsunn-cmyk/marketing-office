@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SERVICE_OPTIONS } from "./brand-copy";
-import { firstErrorField, mergePreset, readContactForm, validateContact, type ContactInput } from "./contact-model";
+import { CONTACT, SERVICE_OPTIONS } from "./brand-copy";
+import { firstErrorField, mergePreset, pausedView, readContactForm, validateContact, type ContactInput } from "./contact-model";
 
 /** NADAUM-BRAND-FRONT-01 상담 폼 화면 쪽 입력 검사(서버 검증은 Backend 3B) */
 const ok: ContactInput = {
@@ -58,5 +58,30 @@ describe("상담 폼 입력 검사", () => {
     expect(mergePreset(["로고 제작"], ["쇼츠·릴스 영상", "광고·상품 이미지"])).toEqual(["쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지"]);
     expect(mergePreset(["홈페이지 제작"], ["홈페이지 제작"])).toEqual(["홈페이지 제작"]);
     expect(SERVICE_OPTIONS).toHaveLength(7);
+  });
+});
+
+describe("접수 꺼짐 안내 (ADMIN-BATCH1 ⑤)", () => {
+  const copy = { pausedDefault: "기본", pausedNoContact: "연락처 없음" };
+  const base = { enabled: false, pausedMessage: null, fallbackPhone: null, fallbackEmail: null };
+  it("켜져 있거나 상태가 없으면 폼(null)", () => {
+    expect(pausedView(undefined, copy)).toBeNull();
+    expect(pausedView({ ...base, enabled: true, pausedMessage: "x" }, copy)).toBeNull();
+  });
+  it("관리자 문구가 먼저, 연락처는 tel·mailto", () => {
+    expect(pausedView({ ...base, pausedMessage: " 12월 1일까지 쉽니다 ", fallbackPhone: "02-123-4567", fallbackEmail: "a@b.co" }, copy)).toEqual({
+      message: "12월 1일까지 쉽니다",
+      contacts: [
+        { kind: "phone", value: "02-123-4567", href: "tel:021234567" },
+        { kind: "email", value: "a@b.co", href: "mailto:a@b.co" },
+      ],
+    });
+  });
+  it("관리자 문구가 없으면 연락처 유무로 기본 문구를 고른다, 이상한 이메일은 뺀다", () => {
+    expect(pausedView({ ...base, fallbackPhone: "+82 10-1234-5678" }, copy)).toEqual({ message: "기본", contacts: [{ kind: "phone", value: "+82 10-1234-5678", href: "tel:+821012345678" }] });
+    expect(pausedView({ ...base, fallbackEmail: "메일 없음" }, copy)).toEqual({ message: "연락처 없음", contacts: [] });
+  });
+  it("기본 문구는 서버 거절 문구와 같다", () => {
+    expect(CONTACT.pausedDefault).toBe("지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 안내된 연락처로 문의해 주세요.");
   });
 });

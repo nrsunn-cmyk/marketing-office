@@ -19,12 +19,15 @@ export function DeleteInquiry({
   refCode,
   status,
   cursor,
+  search,
   action,
 }: {
   id: string;
   refCode: string;
   status: PublicInquiryStatus | null;
   cursor: string | null;
+  /** ADM-A5 찾기 조건(삭제 뒤 같은 찾기 결과로 돌아가게) */
+  search?: { q: string | null; from: string | null; to: string | null };
   action: (prev: FormState, fd: FormData) => Promise<FormState>;
 }) {
   const [open, setOpen] = useState(false);
@@ -86,6 +89,9 @@ export function DeleteInquiry({
             <input type="hidden" name="id" value={id} />
             {status && <input type="hidden" name="status" value={status} />}
             {cursor && <input type="hidden" name="before" value={cursor} />}
+            {search?.q && <input type="hidden" name="q" value={search.q} />}
+            {search?.from && <input type="hidden" name="from" value={search.from} />}
+            {search?.to && <input type="hidden" name="to" value={search.to} />}
             <input
               ref={reasonRef}
               type="text"

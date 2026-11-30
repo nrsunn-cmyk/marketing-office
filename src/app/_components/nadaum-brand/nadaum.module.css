@@ -497,6 +497,28 @@
 }
 
 /* SECTION 07 CONTACT */
+/* ADMIN-BATCH1 ⑤ 접수 꺼짐: 대체 연락처(누르는 높이 44px) */
+.pausedContacts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.pausedContacts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pausedContacts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
 .contactBox {
   background: var(--nd-tile);
   border: 1px solid rgba(86, 206, 216, 0.34);

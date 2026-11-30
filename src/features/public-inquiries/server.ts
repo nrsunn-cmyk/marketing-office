@@ -32,6 +32,8 @@ const MSG = {
   error: "상담 신청을 저장하지 못했습니다. 입력하신 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.",
   tooFast: "잠시 후 다시 시도해 주세요.",
   validation: "입력 내용을 확인해 주세요.",
+  // ADMIN-BATCH1(20261129001000): 관리자가 접수를 끈 경우. 대체 연락처는 화면이 getPublicInquiryIntake() 로 읽어 함께 보여 준다
+  closed: "지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 안내된 연락처로 문의해 주세요.",
 } as const;
 
 export function signPublicInquiry(key: string, signedAt: number, nonce: string, clientHash: string, payload: string): string {
@@ -66,6 +68,7 @@ export function submitErrorFromDb(error: { code?: string; message: string }): Pu
   if (head === "RATE_LIMITED") {
     return { ok: false, reason: "rate_limited", message: /[가-힣]/.test(detail) ? (/[.다요]$/.test(detail) ? detail : `${detail}.`) : MSG.tooFast };
   }
+  if (head === "INTAKE_CLOSED") return { ok: false, reason: "unavailable", message: MSG.closed };
   console.error("[submitPublicInquiry]", error.code, head || "UNKNOWN");
   if (head === "NOT_CONFIGURED" || head === "BAD_SIGNATURE") return { ok: false, reason: "unavailable", message: MSG.unavailable };
   return { ok: false, reason: "error", message: MSG.error };
@@ -175,4 +178,29 @@ export async function deletePublicInquiryAsAdmin(input: {
     return fail("ERROR", DELETE_MSG.error);
   }
   return ok({ id: String(row.id ?? id), refCode: row.ref_code });
+}
+
+// ─────────────────────────────────────────────
+// ADMIN-BATCH1-BACKEND-01(20261129001000) ADM-A4: 공개 폼이 읽는 접수 상태와 대체 연락처(익명 가능)
+//   읽기에 실패하면 켜짐으로 본다(폼을 보여 주되, 실제로 꺼져 있으면 DB 트리거가 INTAKE_CLOSED 로 막는다).
+// ─────────────────────────────────────────────
+export interface PublicInquiryIntake {
+  enabled: boolean;
+  pausedMessage: string | null;
+  fallbackPhone: string | null;
+  fallbackEmail: string | null;
+}
+export const PUBLIC_INQUIRY_INTAKE_OPEN: PublicInquiryIntake = { enabled: true, pausedMessage: null, fallbackPhone: null, fallbackEmail: null };
+
+export async function getPublicInquiryIntake(): Promise<PublicInquiryIntake> {
+  const sb = (await createSupabaseServerClient()) as unknown as DeleteRpc;
+  const { data, error } = await sb.rpc("public_inquiry_intake_status");
+  if (error) {
+    console.error("[getPublicInquiryIntake]", error.code ?? "UNKNOWN");
+    return PUBLIC_INQUIRY_INTAKE_OPEN;
+  }
+  const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
+  if (!r || typeof r.intake_enabled !== "boolean") return PUBLIC_INQUIRY_INTAKE_OPEN;
+  const t = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  return { enabled: r.intake_enabled, pausedMessage: t(r.paused_message), fallbackPhone: t(r.fallback_phone), fallbackEmail: t(r.fallback_email) };
 }

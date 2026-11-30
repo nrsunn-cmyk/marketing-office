@@ -35,8 +35,12 @@ export async function deleteInquiryAction(_prev: FormState, fd: FormData): Promi
   if ([...reason.trim()].length > INQ_DELETE_REASON_MAX) return { message: `삭제 사유는 ${INQ_DELETE_REASON_MAX}자 이하로 입력해 주세요.` };
   const status = fd.get("status");
   const before = cursorText(parseInquiryCursor(fd.get("before")));
+  // ADM-A5 찾기 조건을 되돌려 싣는다(QA-ADM-A5-SEARCH-01 O1). 검색어는 50자, 날짜는 형식이 맞을 때만
+  const text = (k: string) => String(fd.get(k) ?? "").trim();
+  const day = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(k)) ? text(k) : null);
+  const q = [...text("q")].slice(0, 50).join("") || null;
   const r = await deletePublicInquiryAsAdmin({ id, reason });
   if (!r.ok) return { message: r.message };
   revalidatePath("/admin/inquiries");
-  redirect(inquiriesHref({ status: isPublicInquiryStatus(status) ? status : null, before, deleted: r.data.refCode }));
+  redirect(inquiriesHref({ status: isPublicInquiryStatus(status) ? status : null, before, deleted: r.data.refCode, q, from: day("from"), to: day("to") }));
 }
