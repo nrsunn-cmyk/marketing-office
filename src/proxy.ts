@@ -14,7 +14,8 @@ import { safeReturnPath } from "@/server/auth/redirect";
 
 // 로그인 없이 열 수 있는 화면. /reset-password 는 재설정 메일 링크로 로그인된 뒤에만 연다.
 // 루트 경로("/")는 공개 메인이며 업무실 현황("/workspace")과 관리자 화면("/admin")은 로그인이 필요하다.
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/"];
+// /api/notify/dispatch: 알림 주기 재발송(ADM-A3). 라우트가 CRON_SECRET 머리글을 직접 확인하고 틀리면 404 다(QA-ADM-A3-NOTIFY-01 D1)
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/api/notify/dispatch"];
 
 function isPublic(pathname: string): boolean {
   if (pathname === "/") return true;

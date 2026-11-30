@@ -128,4 +128,12 @@ describe("Proxy 로그인 돌아갈 주소(next)", () => {
       expect(r.status, p).toBe(200);
     }
   });
+
+  it("알림 주기 재발송 주소는 로그인 검사 없이 라우트로 간다(라우트가 CRON_SECRET 으로 막음, QA-ADM-A3-NOTIFY-01 D1). 비슷한 다른 주소는 그대로 /login", async () => {
+    expect((await proxy(req("/api/notify/dispatch"))).status).toBe(200);
+    for (const p of ["/api/notify/dispatch/x", "/api/notify", "/api/other"]) {
+      const r = await proxy(req(p));
+      expect(r.status, p).toBe(307);
+    }
+  });
 });

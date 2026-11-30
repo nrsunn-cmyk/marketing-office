@@ -137,7 +137,12 @@ describe("대기열·가져가기·결과", () => {
     const list = await asUser(db, adminId, (tx) => tx.query<{ id: string; status: string; attempts: number; can_retry: boolean; last_error: string }>("select * from public.admin_list_notify_outbox(10)")).then((r) => r.rows);
     const row = list.find((x) => x.id === sms!.id)!;
     expect(row).toMatchObject({ status: "failed", attempts: 3, can_retry: true, last_error: "x" });
+    const before = await one<{ c: string }>(db, "select created_at::text as c from app.notify_outbox where id = $1", [sms!.id]);
     await asUser(db, adminId, (tx) => tx.query("select public.admin_retry_notify($1)", [sms!.id]));
+    // 처음 대기열 시각은 그대로, 다시 보낸 시각만 따로(QA-ADM-A3-NOTIFY-01 O2)
+    const after = await one<{ c: string; r: string | null }>(db, "select created_at::text as c, retried_at::text as r from app.notify_outbox where id = $1", [sms!.id]);
+    expect(after.c).toBe(before.c);
+    expect(after.r).not.toBeNull();
     expect((await claim(["sms"])).map((x) => [x.id, x.attempts])).toEqual([[sms!.id, 1]]);
     await expectDbError(asUser(db, adminId, (tx) => tx.query("select public.admin_retry_notify($1)", [randomUUID()])), /NOT_FOUND/);
   });

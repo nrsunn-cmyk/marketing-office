@@ -83,6 +83,7 @@ describe("화면", () => {
     expect(html).toContain('name="revision" value="2"');
     expect(html).toMatch(/name="emailEnabled" checked=""/);
     expect(html).toContain(">a@x.kr</textarea>");
+    expect(html).toContain("카카오톡과 문자를 둘 다 켜면 같은 번호로 두 번 갑니다");
   });
   it("최근 알림: 상태·오류·실패 건만 다시 보내기", () => {
     const html = renderToString(
@@ -100,5 +101,12 @@ describe("화면", () => {
     expect(html).toContain("Solapi 401");
     expect(html.match(/다시 보내기<\/button>/g)).toHaveLength(1);
     expect(html).toContain("지금 보내기");
+  });
+});
+
+describe("QA-ADM-A3-NOTIFY-01 D2", () => {
+  it("알림 설정 폼에 key 를 주지 않는다(저장 성공 안내 유지)", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/admin/settings/notify-settings.tsx", "utf8")).not.toMatch(/<ActionForm[^>]*key=/);
   });
 });

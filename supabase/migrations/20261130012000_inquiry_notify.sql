@@ -43,6 +43,7 @@ create table app.notify_outbox (
   last_error  text check (last_error is null or char_length(last_error) <= 300),
   lease_until timestamptz,
   created_at  timestamptz not null default now(),
+  retried_at  timestamptz,  -- 관리자 「다시 보내기」 시각(처음 대기열 시각 created_at 은 그대로 둔다, QA-ADM-A3-NOTIFY-01 O2)
   sent_at     timestamptz
 );
 create index notify_outbox_status_idx on app.notify_outbox (status, created_at);
@@ -134,7 +135,7 @@ begin
     with picked as (
       select o.id from app.notify_outbox o
        where o.channel = any (coalesce(p_channels, '{}'))
-         and o.created_at > now() - interval '1 day'
+         and coalesce(o.retried_at, o.created_at) > now() - interval '1 day'
          and o.attempts < app.notify_max_attempts()
          and (o.status in ('pending', 'failed') or (o.status = 'sending' and o.lease_until < now()))
        order by o.created_at
@@ -238,7 +239,7 @@ declare me uuid := app.assert_admin(); lim int := least(100, greatest(1, coalesc
 begin
   return query
     select o.id, o.ref_code, o.channel, o.recipient, o.status, o.attempts, o.last_error, o.created_at, o.sent_at,
-           (o.status = 'failed' or (o.status = 'pending' and o.created_at <= now() - interval '1 day'))
+           (o.status = 'failed' or (o.status = 'pending' and coalesce(o.retried_at, o.created_at) <= now() - interval '1 day'))
       from app.notify_outbox o order by o.created_at desc, o.id desc limit lim;
   get diagnostics n = row_count;
   perform app.admin_log(me, 'admin_list_notify_outbox', jsonb_build_object('limit', lim), n);
@@ -252,7 +253,7 @@ create or replace function public.admin_retry_notify(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := app.assert_admin();
 begin
-  update app.notify_outbox o set status = 'pending', attempts = 0, last_error = null, lease_until = null, created_at = now()
+  update app.notify_outbox o set status = 'pending', attempts = 0, last_error = null, lease_until = null, retried_at = now()
    where o.id = p_id and o.status in ('failed', 'pending');
   if not found then
     raise exception 'NOT_FOUND: 다시 보낼 알림을 찾을 수 없습니다' using errcode = 'P0002';

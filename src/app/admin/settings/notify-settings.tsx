@@ -8,7 +8,8 @@ import ad from "../admin.module.css";
 /**
  * ADM-A3 「새 상담 알림」 설정(접수 설정 화면 아래). 주인님 결정: 메일 Resend, 카카오톡·문자 솔라피.
  * 키는 화면에서 넣지 않는다(Vercel 환경 변수). 여기서는 채널 켜기·받는 사람만 정하고, 키가 있는지 「준비됨/키 없음」만 보여 준다.
- * 폼 key 는 판 번호(revision): 저장 뒤 숨은 판 번호·기본값을 새 값으로 맞춘다(접수 설정 폼과 같은 방식).
+ * 폼에 key 를 주지 않는다: 판 번호로 폼을 다시 만들면 저장 성공 안내가 사라진다(QA-ADM-A3-NOTIFY-01 D2).
+ *   숨은 판 번호는 value 로 새 값이 들어가고, 저장에 성공하면 ActionForm 이 입력을 새 기본값으로 맞춘다.
  */
 export function NotifySettingsSection({ settings, action }: { settings: NotifySettings | null; action: (prev: FormState, fd: FormData) => Promise<FormState> }) {
   return (
@@ -24,7 +25,7 @@ export function NotifySettingsSection({ settings, action }: { settings: NotifySe
           알림 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
         </p>
       ) : (
-        <ActionForm key={settings.revision} action={action} submitLabel="알림 설정 저장" pendingLabel="저장 중…">
+        <ActionForm action={action} submitLabel="알림 설정 저장" pendingLabel="저장 중…">
           <input type="hidden" name="revision" value={settings.revision} />
           <fieldset className={ad.choice}>
             <legend>보낼 채널</legend>
@@ -41,7 +42,7 @@ export function NotifySettingsSection({ settings, action }: { settings: NotifySe
             <textarea id="notify-phone-to" name="phoneTo" rows={2} defaultValue={settings.phoneTo.join("\n")} />
           </div>
           <p className={styles.muted}>
-            키가 없는 채널은 켜 두어도 보내지 않고 기다립니다. 키를 넣으면 그때부터 보냅니다. 마지막 변경 {kstDateTime(settings.updatedAt || null)}
+            카카오톡과 문자를 둘 다 켜면 같은 번호로 두 번 갑니다. 카카오톡만 켜도 카카오톡이 안 되면 솔라피가 문자로 대신 보냅니다. 키가 없는 채널은 켜 두어도 보내지 않고 기다립니다. 키를 넣으면 그때부터 보냅니다. 마지막 변경 {kstDateTime(settings.updatedAt || null)}
           </p>
         </ActionForm>
       )}
