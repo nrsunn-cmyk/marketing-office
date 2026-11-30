@@ -5,9 +5,11 @@ import { isPublicInquiryStatus } from "@/features/public-inquiries/contract";
 import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, requireAdminOr404 } from "../admin-parts";
+import { getInquiryConversion } from "@/features/admin/inquiry-convert";
 import { getInquiryFollowup, listDueInquiries } from "@/features/admin/inquiry-notes";
 import { hasInquirySearch, searchAdminPublicInquiries } from "@/features/admin/inquiry-search";
 import { deleteInquiryAction, setInquiryStatusAction } from "./actions";
+import { convertInquiryAction } from "./convert-actions";
 import { addInquiryNoteAction, deleteInquiryNoteAction, setNextContactAction } from "./followup-actions";
 import { deleteByPhoneAction, findByPhoneAction } from "../batch1-actions";
 import { BulkDeleteByPhone } from "./bulk-delete-by-phone";
@@ -64,10 +66,11 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
     const d = await listDueInquiries(200);
     return d.ok ? ({ ok: true, data: { rows: d.data, next: null } } as const) : d;
   };
-  const [list, counts, followup] = await Promise.all([
+  const [list, counts, followup, converted] = await Promise.all([
     pageList(),
     countAdminPublicInquiries(), // 상태 탭 건수(감사 기록 한 줄). 머리글 배지는 기록 없는 신규 건수 함수(ADMIN-INQUIRY-COUNT-LITE-01)
     id ? getInquiryFollowup(id) : null, // 고른 상담의 메모·다음 연락일(ADM-A1)
+    id ? getInquiryConversion(id) : null, // 고른 상담을 업무실로 옮긴 결과(ADM-A2)
   ]);
   if ((!list.ok && list.code === "NOT_FOUND") || (!counts.ok && counts.code === "NOT_FOUND")) notFound();
   const today = kstToday();
@@ -95,6 +98,8 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
         noteAction={addInquiryNoteAction}
         nextAction={setNextContactAction}
         noteDeleteAction={deleteInquiryNoteAction}
+        conversion={converted === null ? null : converted.ok ? converted.data : undefined}
+        convertAction={convertInquiryAction}
         search={search}
         listError={!list.ok && list.code === "VALIDATION" ? list.message : null}
       />

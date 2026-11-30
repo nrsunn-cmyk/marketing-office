@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { InquiryConversion } from "@/features/admin/inquiry-convert";
 import type { DueInquiry, InquiryFollowup } from "@/features/admin/inquiry-notes";
 import type { AdminPublicInquiry, PublicInquiryStatus } from "@/features/public-inquiries/contract";
 import { ActionForm } from "../../_components/action-form";
@@ -9,6 +10,7 @@ import { kstDateTime, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
 import { DeleteInquiry } from "./delete-inquiry";
 import { inquiriesHref } from "./inquiries-href";
+import { InquiryConvertPanel } from "./inquiry-convert";
 import { InquiryFollowupPanel } from "./inquiry-followup";
 import { INQ_COPY as C, INQ_STATUS_LABEL, INQ_STATUS_ORDER } from "./inquiry-copy";
 
@@ -42,6 +44,9 @@ export interface InquiriesViewProps {
   search?: { q: string; from: string; to: string };
   /** ADM-A5: 찾기 조건이 틀렸을 때 안내(목록 대신 보인다) */
   listError?: string | null;
+  /** ADM-A2: 고른 상담을 옮긴 결과(아직이면 null, 못 불러오면 undefined)와 옮기기 동작 */
+  conversion?: InquiryConversion | null;
+  convertAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
 }
 
 // 주소 도우미는 inquiries-href.ts 로 옮겼다(기존 가져오기 유지용 다시 내보내기)
@@ -71,6 +76,8 @@ export function InquiriesView({
   noteDeleteAction,
   search,
   listError,
+  conversion,
+  convertAction,
 }: InquiriesViewProps) {
   const sq = search && !due ? { q: search.q.trim() || null, from: search.from || null, to: search.to || null } : {};
   const searching = Boolean(sq.q || sq.from || sq.to);
@@ -211,6 +218,8 @@ export function InquiriesView({
               noteAction={noteAction}
               nextAction={nextAction}
               noteDeleteAction={noteDeleteAction}
+              conversion={conversion}
+              convertAction={convertAction}
               search={sq.q || sq.from || sq.to ? { q: sq.q ?? null, from: sq.from ?? null, to: sq.to ?? null } : undefined}
             />
           )}
@@ -295,8 +304,13 @@ function Detail({
   noteAction,
   nextAction,
   noteDeleteAction,
+  conversion,
+  convertAction,
   search,
-}: Pick<InquiriesViewProps, "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction" | "noteDeleteAction"> & {
+}: Pick<
+  InquiriesViewProps,
+  "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction" | "noteDeleteAction" | "conversion" | "convertAction"
+> & {
   r: AdminPublicInquiry;
   /** 찾기 조건(삭제 뒤 같은 찾기 결과로 돌아가게, QA-ADM-A5-SEARCH-01 O1) */
   search?: { q: string | null; from: string | null; to: string | null };
@@ -358,6 +372,16 @@ function Detail({
           noteAction={noteAction}
           nextAction={nextAction}
           noteDeleteAction={noteDeleteAction}
+        />
+      )}
+      {/* ADM-A2 업무실로 옮기기(메모 아래, 삭제 위) */}
+      {convertAction && (
+        <InquiryConvertPanel
+          inquiryId={r.id}
+          companyName={r.companyName}
+          defaultTitle={`${r.companyName} · ${r.serviceLabels.join(", ")}`.slice(0, 200)}
+          conversion={conversion === null ? null : (conversion ?? undefined)}
+          action={convertAction}
         />
       )}
       {/* 상세 칸 맨 아래 위험 동작(2단계 확인). 고른 상담이 바뀌면 확인 영역을 닫은 새 상태로 */}
