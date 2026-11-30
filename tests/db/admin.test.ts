@@ -181,6 +181,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_list_admins 는 ADM-B3(20261130010000)
     // admin_convert_public_inquiry·admin_public_inquiry_conversion 은 ADM-A2(20261130011000)
     // admin_get/set_notify_settings·admin_list_notify_outbox·admin_retry_notify 는 ADM-A3(20261130012000)
+    // admin_suspend_account·admin_resume_account·admin_list_suspensions 는 ADM-B2(20261130013000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
@@ -215,6 +216,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_list_pending_allowlist",
       "admin_list_public_inquiries",
       "admin_list_public_inquiries_due",
+      "admin_list_suspensions",
       "admin_ops_status",
       "admin_p3_progress",
       "admin_p4_execution",
@@ -223,12 +225,14 @@ describe("열람 기록 보호·회수", () => {
       "admin_public_inquiry_followup",
       "admin_public_inquiry_new_count",
       "admin_remove_signup_allowlist",
+      "admin_resume_account",
       "admin_retry_notify",
       "admin_search_public_inquiries",
       "admin_set_inquiry_intake",
       "admin_set_notify_settings",
       "admin_set_public_inquiry_next_contact",
       "admin_set_public_inquiry_status",
+      "admin_suspend_account",
       "admin_usage_summary",
       "admin_whoami",
     ]);
