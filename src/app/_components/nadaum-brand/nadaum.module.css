@@ -157,13 +157,7 @@
   border-color: rgba(216, 180, 254, 0.56);
   background: rgba(24, 30, 48, 0.88);
 }
-/* HOME-AUTH-NAV-01: 로그인·가입 묶음(데스크톱은 상담하기 뒤, 모바일은 메뉴 목록 맨 뒤 구분선) */
-.navAuthGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.navMenuAuthFirst {
+.navMenuAuth {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--nd-border-strong);

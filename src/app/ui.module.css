@@ -222,6 +222,10 @@ a.secondaryButton.settingsActive {
     display: block;
     font-size: 1.15rem;
   }
+  .navDevelopmentDocs {
+    white-space: normal;
+    text-align: center;
+  }
   /* 모바일 다크 모드 하단 탭바 명도 대비 보강 (UI-NAV-CONTRAST-01, WCAG AAA 준수) */
   [data-theme="dark"] .navLink,
   :global([data-theme="dark"]) .navLink {

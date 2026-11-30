@@ -21,14 +21,8 @@ export const NAV = [
   { href: "#works", label: "작업물" },
 ] as const;
 
-/**
- * HOME-AUTH-NAV-01(주인님 2번 확정, Codex Master msg_08097c29ccf9): 주 메뉴 맨 뒤 묶음(데스크톱·모바일 모두 마지막).
- * 로그인·가입을 각각 직접 연결한다. 관리자용 단추는 따로 두지 않고, 로그인 뒤 갈 곳은 서버(resolveSignedInDestination·isAdmin)가 역할로 정한다.
- */
-export const AUTH_NAV = [
-  { href: "/login", label: "로그인" },
-  { href: "/signup", label: "가입" },
-] as const;
+/** 로그인 화면에서 로그인과 회원가입을 선택한다. */
+export const AUTH_NAV = { href: "/login", label: "로그인·가입" } as const;
 
 export const HERO = {
   eyebrow: "AI CREATIVE PARTNER",

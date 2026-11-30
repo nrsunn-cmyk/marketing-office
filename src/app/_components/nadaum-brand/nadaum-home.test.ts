@@ -152,31 +152,18 @@ describe("나다움브랜드 공개 화면", () => {
     expect(links[0]).toContain("footerLogin");
   });
 
-  it("HOME-AUTH-NAV-01: 주 메뉴 맨 뒤 묶음에 로그인(/login)·가입(/signup) 각각, 데스크톱·모바일 모두 마지막", () => {
-    expect(AUTH_NAV).toEqual([
-      { href: "/login", label: "로그인" },
-      { href: "/signup", label: "가입" },
-    ]);
+  it("데스크톱·모바일 메뉴 끝의 로그인·가입 링크는 /login으로 연결한다", () => {
+    expect(AUTH_NAV).toEqual({ href: "/login", label: "로그인·가입" });
     const nav = html.match(/<nav [^>]*aria-label="주 메뉴"[\s\S]*?<\/nav>/)?.[0] ?? "";
-    // 모바일 메뉴 목록: 서비스·작업물 뒤에 로그인·가입(맨 뒤)
     const menu = nav.match(/<ul [\s\S]*?<\/ul>/)?.[0] ?? "";
-    expect(text(menu).trim()).toBe("서비스 작업물 로그인 가입");
-    expect(menu).toContain("navMenuAuthFirst");
-    // 데스크톱: 상담하기 다음, nav 의 마지막 묶음
-    const desk = nav.match(/<span [^>]*data-nav-auth=""[^>]*>[\s\S]*?<\/span>/)?.[0] ?? "";
-    expect(desk).toContain("navWide");
-    expect(text(desk).trim()).toBe("로그인 가입");
-    expect(desk).toMatch(/<a [^>]*href="\/login"[^>]*>로그인<\/a>/);
-    expect(desk).toMatch(/<a [^>]*href="\/signup"[^>]*>가입<\/a>/);
-    expect(nav.indexOf(`>${CTA.contact}</a>`)).toBeLessThan(nav.indexOf("data-nav-auth"));
-    expect(nav.trimEnd().endsWith("</span></nav>")).toBe(true);
-    // 합친 링크(로그인 / 가입)와 관리자 전용 단추는 두지 않는다(역할 판정은 로그인 서버가 한다)
-    const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
-    expect(text(header)).not.toContain("로그인 / 가입");
-    expect(header).not.toContain('href="/admin');
-    expect(text(header)).not.toContain("관리자");
+    expect(text(menu).trim()).toBe("서비스 작업물 로그인·가입");
+    expect(menu).toMatch(/<li class="navMenuAuth"><a [^>]*href="\/login"[^>]*>로그인·가입<\/a><\/li><\/ul>$/);
+    const desktop = nav.slice(nav.indexOf("</details>") + "</details>".length);
+    expect(text(desktop).trim()).toBe(`${CTA.contact} 로그인·가입`);
+    expect(desktop).toMatch(/<a [^>]*class="[^\"]*navWide[^\"]*"[^>]*href="\/login"[^>]*>로그인·가입<\/a><\/nav>$/);
+    expect(nav).not.toContain('href="/admin');
     expect(count(/href="\/login"/g)).toBe(3);
-    expect(count(/href="\/signup"/g)).toBe(2);
+    expect(count(/href="\/signup"/g)).toBe(0);
   });
 
   it("/ 연결: 새 화면을 그리고, 기존 업무실 소개 파일은 그대로 보존된다", () => {
