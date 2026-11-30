@@ -396,10 +396,13 @@
   transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
-/* 이동 단추를 링크로 그릴 때(UX-SCENARIO-AUDIT-06 A2 비밀번호 변경 뒤) */
+/*
+ * 이동 단추를 링크로 그릴 때(UX-SCENARIO-AUDIT-06 A2 비밀번호 변경 뒤).
+ * 글자색은 .submit(라이트 흰색)·어두운 테마 .submit(짙은 글자)를 그대로 따른다.
+ * 여기서 color 를 주면 a.submit:visited 가 어두운 테마 규칙보다 앞서 흰 바탕에 흰 글자가 된다(UX-FOLLOWUP-INT-01).
+ */
 a.submit,
 a.submit:visited {
-  color: #ffffff;
   text-decoration: none;
 }
 
