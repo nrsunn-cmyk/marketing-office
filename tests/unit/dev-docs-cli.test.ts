@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CLI_COMMANDS, parseArgs, safeRepoPath } from "../../scripts/dev-docs-cli.mjs";
+import * as cliModule from "../../scripts/dev-docs-cli.mjs";
+import { CLI_COMMANDS, parseArgs, planPull, safeRepoPath, sha256Hex } from "../../scripts/dev-docs-cli.mjs";
 
 const src = readFileSync("scripts/dev-docs-cli.mjs", "utf8");
 
 describe("역할 CLI(DEV-DOCS-01)", () => {
-  it("명령은 요청 조회·처리 결과 기록·지침 동기화뿐", () => {
-    expect(CLI_COMMANDS).toEqual(["whoami", "inbox", "decide", "sync"]);
+  it("명령은 요청 조회·처리 결과 기록·지침 동기화·내려받기뿐", () => {
+    expect(CLI_COMMANDS).toEqual(["whoami", "inbox", "decide", "sync", "pull"]);
     expect(src).not.toMatch(/dev_cli_task_event|dev_cli_create_request|admin_dev_/);
   });
 
@@ -48,5 +49,25 @@ describe("역할 CLI(DEV-DOCS-01)", () => {
       expect(["common", "domain", "program", "role"]).toContain(d.layer);
       expect(() => readFileSync(d.path, "utf8")).not.toThrow();
     }
+  });
+
+  it("다른 스크립트가 쓸 수 있게 client·rpc·project 를 이름으로 내보낸다(Master 승인 전용 CLI)", () => {
+    for (const k of ["client", "rpc", "project"]) expect(typeof (cliModule as Record<string, unknown>)[k]).toBe("function");
+  });
+
+
+  it("pull 판정: 로컬이 마지막으로 맞춘 판일 때만 덮어쓰고, 다르거나 없으면 보존(DEV-DOCS-GUIDE-EDIT-02)", () => {
+    const doc = { sha256: sha256Hex("웹 판\n"), fileSha256: sha256Hex("파일 판\n") };
+    expect(planPull(doc, "파일 판\n")).toBe("write");
+    expect(planPull(doc, "웹 판\n")).toBe("already");
+    expect(planPull(doc, "누가 따로 고침\n")).toBe("keep_local");
+    expect(planPull(doc, null)).toBe("missing");
+    expect(planPull({ sha256: doc.sha256, fileSha256: null }, "파일 판\n")).toBe("keep_local");
+    expect(sha256Hex("a")).toBe("ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb");
+  });
+
+  it("pull 은 승인된 색인 경로만 쓰고, 쓴 뒤 sync 로 대기를 푼다", () => {
+    expect(src).toContain('out.push({ path: doc.path, action: "not_in_index" })');
+    expect(src).toMatch(/if \(action === "write"\) writeFileSync\(full, doc\.content, "utf8"\);\s+const r = await rpc\(sb, "dev_cli_sync_doc"/);
   });
 });
