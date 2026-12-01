@@ -3,13 +3,17 @@ import { ActionForm } from "../../../_components/action-form";
 import styles from "../../../ui.module.css";
 import s from "./execution.module.css";
 import type { P4ExternalBoard } from "@/features/execution/channels";
+import type { ChannelSetting } from "@/features/execution/channel-settings";
 import { formatKst, resultHeadline, type ExecutionBoard } from "./execution-model";
+import { ChannelConnectGrid } from "./channel-connect-grid";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 export interface ExternalExecutionActions {
   saveConnection?: Action;
   disconnectConnection?: Action;
+  /** DEC24-CHANNEL-UI-01 허용 범위·외부 계정 ID·자동 수집 저장 */
+  saveChannelOptions?: Action;
   dispatchExternal?: Action;
   syncMetrics?: Action;
   enqueueChannel?: Action;
@@ -21,12 +25,6 @@ export interface ExternalExecutionActions {
   archiveInquiry?: Action;
   archiveFollowup?: Action;
 }
-
-const CHANNEL_ITEMS = [
-  { key: "crm", title: "고객 관리 (CRM)", desc: "상담·리드 마그넷 후속 처리 및 외부 CRM 웹훅 연동" },
-  { key: "search_ad", title: "검색 광고", desc: "검색 광고 캠페인 집행 및 성과 지표 읽기 전용 수집" },
-  { key: "social_api", title: "SNS", desc: "공식 SNS 게시 API 실행 및 노출·전환 지표 수집" },
-] as const;
 
 /** 채널 내부 값 → 화면 이름(AGY DESIGN-QA-P4-INTEGRATE-01 권고 1). 티스토리는 수동 게시 채널 */
 const CHANNEL_NAME: Record<string, string> = { crm: "고객 관리", search_ad: "검색 광고", social_api: "SNS", tistory_manual: "티스토리" };
@@ -146,13 +144,16 @@ export function ExternalChannelsPanel({
   externalBoard,
   actions,
   notConnected,
+  channelSettings,
+  executionHeld = false,
 }: {
   board: ExecutionBoard | null;
   externalBoard: P4ExternalBoard | null;
   actions: ExternalExecutionActions;
   notConnected: Action;
+  channelSettings?: ChannelSetting[] | null;
+  executionHeld?: boolean;
 }) {
-  const connMap = new Map((externalBoard?.connections ?? []).map((c) => [c.channel, c]));
   const connectedChannels = (externalBoard?.connections ?? []).filter((c) => c.status === "connected");
   const externalJobs = (board?.jobs ?? []).filter((j) => j.channel !== "tistory_manual" && !j.archivedAt);
   const jobById = new Map((board?.jobs ?? []).map((j) => [j.id, j]));
@@ -166,113 +167,15 @@ export function ExternalChannelsPanel({
 
   return (
     <>
-      <section className={`${styles.section} ${s.exSection}`} aria-labelledby="external-channels-setup">
-        <h2 id="external-channels-setup" className={styles.subtitle}>
-          외부 채널 연결 설정 (고객 관리 · 검색 광고 · SNS)
-        </h2>
-        <p className={styles.muted}>
-          저장된 API 키와 토큰은 화면에 다시 표시하지 않습니다. 비용 한도(월 예산 · 1회 상한)를 함께 설정할 수 있습니다.
-        </p>
-
-        <ul className={s.exList}>
-          {CHANNEL_ITEMS.map((item) => {
-            const conn = connMap.get(item.key);
-            const isConnected = conn?.status === "connected";
-            return (
-              <li key={item.key} className={s.exCard}>
-                <div className={s.exCardHead}>
-                  <strong>{item.title}</strong>
-                  <span className={styles.badge}>{isConnected ? "연결됨" : "미연결"}</span>
-                </div>
-                <p className={styles.muted}>{item.desc}</p>
-                {isConnected && conn ? (
-                  <p className={styles.muted}>
-                    계정: {conn.accountLabel} · 키 등록됨(화면 비노출) · 월 한도 {conn.monthlyBudgetWon.toLocaleString("ko-KR")}원 · 1회 한도{" "}
-                    {conn.perRunLimitWon.toLocaleString("ko-KR")}원
-                  </p>
-                ) : null}
-                <details className={s.exFold}>
-                  <summary>{isConnected ? "연결 정보 수정 · 키 교체" : "API 키 · 주소 연결하기"}</summary>
-                  <ActionForm action={actions.saveConnection ?? notConnected} submitLabel="연결 저장">
-                    <input type="hidden" name="channel" value={item.key} />
-                    <div className={styles.field}>
-                      <label htmlFor={`label-${item.key}`}>계정 표시 이름</label>
-                      <input id={`label-${item.key}`} name="accountLabel" defaultValue={conn?.accountLabel ?? ""} required maxLength={100} />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`ep-${item.key}`}>실행 연동 주소 (POST Endpoint / Webhook)</label>
-                      <input
-                        id={`ep-${item.key}`}
-                        name="endpointUrl"
-                        type="url"
-                        defaultValue={conn?.endpointUrl ?? ""}
-                        placeholder="https://..."
-                        required
-                        maxLength={500}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`mp-${item.key}`}>성과 수집 주소 (GET Metrics, 선택)</label>
-                      <input
-                        id={`mp-${item.key}`}
-                        name="metricsUrl"
-                        type="url"
-                        defaultValue={conn?.metricsUrl ?? ""}
-                        placeholder="https://..."
-                        maxLength={500}
-                      />
-                    </div>
-                    <div className={styles.row}>
-                      <div className={styles.field}>
-                        <label htmlFor={`mb-${item.key}`}>월 비용 한도 (원)</label>
-                        <input
-                          id={`mb-${item.key}`}
-                          name="monthlyBudgetWon"
-                          type="number"
-                          min={0}
-                          defaultValue={conn?.monthlyBudgetWon ?? 0}
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <label htmlFor={`pr-${item.key}`}>1회 실행 상한 (원)</label>
-                        <input
-                          id={`pr-${item.key}`}
-                          name="perRunLimitWon"
-                          type="number"
-                          min={0}
-                          defaultValue={conn?.perRunLimitWon ?? 0}
-                        />
-                      </div>
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`sk-${item.key}`}>
-                        {isConnected ? "새 API 키 / 토큰 (바꿀 때만 입력, 기존 값 비노출)" : "API 키 / 비밀 토큰 (필수)"}
-                      </label>
-                      <input
-                        id={`sk-${item.key}`}
-                        name="secretKey"
-                        type="password"
-                        autoComplete="off"
-                        required={!isConnected}
-                        maxLength={500}
-                      />
-                    </div>
-                  </ActionForm>
-                </details>
-                {isConnected ? (
-                  <details className={s.exFold}>
-                    <summary>연결 끊기 (키 폐기)</summary>
-                    <ActionForm action={actions.disconnectConnection ?? notConnected} submitLabel="연결 끊기 확인">
-                      <input type="hidden" name="channel" value={item.key} />
-                      <p className={styles.muted}>연결을 끊으면 저장된 API 키가 즉시 삭제됩니다.</p>
-                    </ActionForm>
-                  </details>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {/* DEC24-CHANNEL-UI-01: 채널 연결 설정은 1안 카드 그리드 + 인라인 설정(channel-connect-grid.tsx) */}
+      <ChannelConnectGrid
+        connections={externalBoard?.connections ?? []}
+        saveConnection={actions.saveConnection}
+        disconnectConnection={actions.disconnectConnection}
+        saveOptions={actions.saveChannelOptions}
+        settings={channelSettings ?? []}
+        executionHeld={executionHeld}
+      />
 
       {board && connectedChannels.length > 0 ? (
         <section className={`${styles.section} ${s.exSection}`} aria-labelledby="external-dispatch">
