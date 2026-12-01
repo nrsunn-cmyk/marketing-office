@@ -52,11 +52,11 @@ describe("목록", () => {
   it("거르기 인자와 결과 변환(모르는 단계 키는 버림)", async () => {
     st.result.admin_list_request_projects = { data: { items: [row], counts: { received: 2, in_progress: 1, bogus: 9 }, stale: 1 }, error: null };
     const r = await m.listRequestProjects({ stage: "in_progress", kind: "music", inquiryId: "not-uuid" });
-    expect(st.calls[0]).toEqual({ fn: "admin_list_request_projects", args: { p_stage: "in_progress", p_kind: "music", p_inquiry_id: null, p_limit: 300 } });
+    expect(st.calls[0]).toEqual({ fn: "admin_list_request_projects", args: { p_stage: "in_progress", p_kind: "music", p_inquiry_id: null, p_limit: 300, p_query: null } });
     expect(r).toEqual({
       ok: true,
       data: {
-        items: [{ id: ID, inquiryId: ID2, refCode: "ND-261201-ABCDEF", companyName: "합성 상회", kind: "music", title: "음악 제작", stage: "in_progress", stageChangedAt: "2026-12-01T01:00:00Z", revision: 3, updatedAt: "t", docsTotal: 2, docsReceived: 1, itemsTotal: 4 }],
+        items: [{ id: ID, inquiryId: ID2, refCode: "ND-261201-ABCDEF", companyName: "합성 상회", kind: "music", title: "음악 제작", stage: "in_progress", stageChangedAt: "2026-12-01T01:00:00Z", revision: 3, updatedAt: "t", docsTotal: 2, docsReceived: 1, itemsTotal: 4, stale: false }],
         counts: { received: 2, in_progress: 1 },
         stale: 1,
       },
@@ -84,7 +84,7 @@ describe("상세", () => {
       error: null,
     };
     const r = await m.getRequestProject(ID);
-    expect(r.ok && r.data.stageLog[1]).toEqual({ fromStage: "received", toStage: "in_progress", note: "계약금", changedAt: "b" });
+    expect(r.ok && r.data.stageLog[1]).toEqual({ fromStage: "received", toStage: "in_progress", note: "계약금", changedAt: "b", changedByEmail: null });
     expect(r.ok && r.data.items[0]).toMatchObject({ kind: "required_doc", docStatus: "received", clientVisible: true, hasFile: false });
     expect(r.ok && r.data.updates[0]).toMatchObject({ title: "1차 시안", itemIds: [ID2], clientVisible: false });
   });

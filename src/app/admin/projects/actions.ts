@@ -12,6 +12,7 @@ import {
   saveProjectUpdate,
   saveRequestProject,
   setRequestProjectStage,
+  unhideProjectRecord,
 } from "@/features/admin/request-projects";
 import type { FormState } from "../../_components/form-state";
 
@@ -127,4 +128,11 @@ export async function removeFileAction(_prev: FormState, fd: FormData): Promise<
 export async function adminFileUrlAction(itemId: string): Promise<StepResult<{ url: string }>> {
   const r = await adminItemFileUrl(itemId);
   return r.ok ? { ok: true, data: r.data } : { ok: false, message: r.message };
+}
+
+export async function unhideRecordAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const projectId = s(fd, "projectId");
+  const r = await unhideProjectRecord({ type: s(fd, "type"), id: s(fd, "id"), revision: n(fd, "revision") ?? -1 });
+  if (!r.ok) return { message: r.message };
+  return done(projectId, "숨김을 풀었습니다. 고객에게 보이려면 「고객에게 보이기」를 다시 체크해 주세요.");
 }
