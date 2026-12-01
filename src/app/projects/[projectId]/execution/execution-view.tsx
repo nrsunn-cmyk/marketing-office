@@ -22,6 +22,7 @@ import {
 } from "./execution-model";
 
 import type { P4ExternalBoard } from "@/features/execution/channels";
+import type { ChannelSetting } from "@/features/execution/channel-settings";
 import { ExternalChannelsPanel, SCHEDULE_RUNNER_COPY, dueScheduleCount, type ExternalExecutionActions } from "./execution-channels-panel";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -50,11 +51,17 @@ export function ExecutionView({
   projectTitle,
   actions = {},
   externalBoard,
+  channelSettings,
+  executionHeld = false,
 }: {
   board: ExecutionBoard | null;
   projectTitle: string;
   actions?: ExecutionActions;
   externalBoard?: P4ExternalBoard | null;
+  /** DEC24-CHANNEL-UI-01 채널 설정(허용 범위·외부 계정 ID·자동 수집·키 등록 여부) */
+  channelSettings?: ChannelSetting[] | null;
+  /** 외부 실행 정지(DEC-P4-HOLD-01) */
+  executionHeld?: boolean;
 }) {
   // UX-EXEC-JUMP-FRONT-01(AGY msg_ca29bb39f260): 외부 연동을 불러왔으면 '준비 중인 외부 채널' 구획과 그 링크를 빼고(아래 설정 구획과 중복),
   // 바로가기 막대는 실제로 그려지는 외부 구획과 1:1로 맞춘다(조건은 execution-channels-panel.tsx 와 같다).
@@ -145,7 +152,14 @@ export function ExecutionView({
         </section>
       )}
       {externalBoard !== undefined ? (
-        <ExternalChannelsPanel board={board} externalBoard={externalBoard} actions={actions} notConnected={notConnected} />
+        <ExternalChannelsPanel
+          board={board}
+          externalBoard={externalBoard}
+          actions={actions}
+          notConnected={notConnected}
+          channelSettings={channelSettings}
+          executionHeld={executionHeld}
+        />
       ) : null}
     </>
   );

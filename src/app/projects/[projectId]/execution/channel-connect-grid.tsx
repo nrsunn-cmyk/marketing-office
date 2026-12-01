@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import type { FormState } from "../../../_components/form-state";
 import { ActionForm } from "../../../_components/action-form";
 import type { ChannelConnectionView } from "@/features/execution/channels";
+import type { ChannelSetting } from "@/features/execution/channel-settings";
 import styles from "../../../ui.module.css";
 import s from "./execution.module.css";
 
@@ -11,9 +12,9 @@ type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 /**
  * DEC24-CHANNEL-UI-01 — 외부 채널 연결 설정 1안 「글래스 카드 그리드 + 인라인 설정」(주인님 2026-12-01 선택).
- * 기준: AGY Design/dec24-channel-connect-20261201/DEC24-CONCEPT1-HANDOFF.md, 문구·보안 Design/p4-execution/DEC24-CHANNEL-INPUT-UX-HANDOFF.md.
- * 서버에 아직 없는 값(허용 범위·외부 계정 ID·성과 자동 수집·외부 실행 정지 여부)은 Backend DEC24-DATA-GAP.md 대로 자리만 두고 꺼 둔다.
- * 키·비밀값은 화면에 다시 보이지 않는다(저장 뒤 비노출, 교체할 때만 빈 칸).
+ * 기준: AGY Design/dec24-channel-connect-20261201/DEC24-CONCEPT1-HANDOFF.md(A안: 업무실 토큰), 문구·보안 Design/p4-execution/DEC24-CHANNEL-INPUT-UX-HANDOFF.md.
+ * 데이터: 연결(키·별칭·주소·한도)은 기존 channel_connections, 허용 범위·외부 계정 ID·자동 수집·키 등록 여부는 Backend 2218b7a listChannelSettings.
+ * 키·비밀값은 화면에 다시 보이지 않는다(저장 뒤 비노출, 교체할 때만 빈 칸). 외부 계정 ID 도 가린 값만 보인다.
  */
 export const DEC24_COPY = {
   heading: "외부 채널 연결 설정",
@@ -27,63 +28,85 @@ export const DEC24_COPY = {
     tistory: { name: "티스토리", desc: "블로그 수동 게시 및 성과 기록 채널", paid: false },
   },
   badge: {
-    notConnected: "연결 안 됨",
-    held: "외부 실행 정지됨",
-    readonly: "연결됨 (읽기 전용)",
-    active: "연결됨 (실행 가능)",
+    not_connected: "연결 안 됨",
+    hold_blocked: "외부 실행 정지됨",
+    connected_readonly: "연결됨 (읽기 전용)",
+    connected_active: "연결됨 (실행 가능)",
     keySaved: "키 등록됨 · 화면 비노출",
     error: "연결 확인 필요",
     manual: "수동 게시",
   },
   panelTitle: (name: string) => `${name} 설정`,
   tistoryNote: "티스토리는 API 연결 없이 실행 대기열에서 수동 게시 기록으로 운영합니다. 연결할 키가 없습니다.",
+  connTitle: "계정 · 키 · 예산",
+  optTitle: "허용 범위 · 성과 수집",
   fields: {
     alias: "계정 별칭",
     aliasHint: "사람이 알아볼 이름입니다. 예: 나다움 공식 검색광고 (1~60자)",
-    externalId: "외부 계정 ID",
     endpoint: "실행 연동 주소 (POST Endpoint / Webhook)",
     metrics: "성과 수집 주소 (GET Metrics, 선택)",
     keyNew: "API 키 / 시크릿 (필수)",
     keyReplace: "API 키 / 시크릿 교체 (바꿀 때만 입력)",
     keyHint: "저장한 키는 보안상 화면에 다시 표시하지 않습니다.",
-    scope: "허용 범위",
-    scopeRead: "읽기 전용 (성과 수집만 · 권장 시작)",
-    scopeExec: "실행 허용 (게시·집행 포함, 주인님 승인 필요)",
     monthly: "월 예산 상한 (원)",
     monthlyHint: "이번 달 누적 집행액이 이 금액을 넘으면 자동 차단됩니다.",
     perRun: "1건 최대 집행액 (원)",
     perRunHint: "단일 실행 요청이 이 금액을 넘으면 승인 전 차단됩니다.",
+    externalId: "외부 계정 ID",
+    externalIdHint: (hint: string) => (hint ? `지금 저장된 값: ${hint} (가린 값). 바꿀 때만 입력하세요. 비우면 그대로 둡니다.` : "읽기 확인용입니다. 영문·숫자·- _ . @ 80자까지, 저장하면 앞뒤 일부만 보입니다."),
+    scope: "허용 범위",
+    scopeRead: "읽기 전용 (성과 수집만 · 권장 시작)",
+    scopeExec: "실행 허용 (게시·집행 포함, 주인님 승인 필요)",
     collect: "성과 자동 수집",
     collectDaily: "하루 1회 (권장)",
     collectOff: "끄기 (수동 입력만 사용)",
   },
-  /** 서버에 아직 칸이 없어 꺼 둔 항목 안내(Backend DEC24-DATA-GAP). 사실 그대로: 지금은 연결하면 실행까지 열린다 */
-  pending: {
-    externalId: "준비 중: 외부 계정 ID 칸은 서버 준비 후 사용할 수 있습니다.",
-    scope: "준비 중: 허용 범위 선택은 서버 준비 후 사용할 수 있습니다. 지금은 연결하면 실행까지 가능하니 예산 한도를 꼭 넣어 주세요.",
-    collect: "준비 중: 자동 수집은 서버 준비 후 켤 수 있습니다. 지금은 실행 화면의 「성과 가져오기」나 수동 입력으로 기록합니다.",
+  /** 사실 그대로 알리는 안내(Backend 2218b7a: 실행 경로 잠금은 HOLD 후보와 순서 맞춘 뒤 별도, 매일 수집은 첫 서비스 결정 뒤) */
+  notes: {
+    optLocked: "허용 범위와 자동 수집은 키를 저장해 연결한 뒤 설정할 수 있습니다.",
+    scope: "「읽기 전용」을 골라도 실제 실행을 막는 서버 잠금은 준비 중입니다. 지금은 외부 실행 정지가 실제 실행을 막고 있습니다.",
+    collect: "「하루 1회」를 골라도 실제 자동 수집은 첫 연결 서비스가 정해진 뒤 시작합니다. 그 전에는 「성과 가져오기」나 수동 입력으로 기록합니다.",
   },
   budgetRequired: "유료 채널은 월 예산 상한과 1건 최대 집행액을 1원 이상으로 넣어야 저장할 수 있습니다.",
   budgetOver: "1건 최대 집행액이 월 예산 상한보다 클 수 없습니다.",
+  execNeedsBudget: "유료 채널의 「실행 허용」은 월 예산 상한과 1건 최대 집행액을 먼저 저장해야 고를 수 있습니다.",
   save: "연결 저장",
+  saveOpt: "허용 범위·수집 저장",
   disconnectSummary: "연결 끊기 (키 폐기)",
   disconnectWarn: "연결을 끊으면 저장된 키가 즉시 폐기됩니다.",
   disconnectConfirm: "연결 끊기 확인",
 } as const;
 
 type ChannelKey = keyof typeof DEC24_COPY.channels;
+type ApiKey = Exclude<ChannelKey, "tistory">;
 const CHANNEL_KEYS = Object.keys(DEC24_COPY.channels) as ChannelKey[];
 
-/** 카드 배지: 연결 여부 + 정지 + 키 등록. 서버 값만으로 계산한다(허용 범위 칸이 생기면 읽기 전용 배지를 쓴다) */
-export function channelBadges(key: ChannelKey, conn: ChannelConnectionView | undefined, executionHeld: boolean): { label: string; tone: "ok" | "info" | "warn" | "muted" | "key" }[] {
-  const B = DEC24_COPY.badge;
-  if (key === "tistory") return [{ label: B.manual, tone: "info" }];
-  if (!conn || conn.status === "disconnected") return [{ label: B.notConnected, tone: "muted" }];
-  if (conn.status === "error") return [{ label: B.error, tone: "warn" }, { label: B.keySaved, tone: "key" }];
-  return [executionHeld ? { label: B.held, tone: "warn" } : { label: B.active, tone: "ok" }, { label: B.keySaved, tone: "key" }];
+/**
+ * 화면 상태(Backend channel-settings.ts displayStatus 와 같은 계산 — 그 파일은 서버 전용이라 화면에 같은 규칙을 둔다).
+ * 연결 끊김·키 없음 → 연결 안 됨 / 실행 허용 → 정지면 외부 실행 정지됨, 아니면 실행 가능 / 그 밖 → 읽기 전용
+ */
+export function displayStatusView(st: Pick<ChannelSetting, "status" | "keySaved" | "accessScope">, held: boolean) {
+  if (st.status === "disconnected" || !st.keySaved) return "not_connected" as const;
+  if (st.accessScope === "execute") return held ? ("hold_blocked" as const) : ("connected_active" as const);
+  return "connected_readonly" as const;
 }
 
-/** 유료 채널 예산 검사(화면 편의, 최종 판단은 서버). 비면 0 */
+type Tone = "ok" | "info" | "warn" | "muted" | "key";
+const TONE: Record<ReturnType<typeof displayStatusView>, Tone> = { not_connected: "muted", hold_blocked: "warn", connected_readonly: "info", connected_active: "ok" };
+
+/** 카드 배지: 상태 하나 + 키 등록됨(+ 연결 확인 필요). 티스토리는 수동 게시 */
+export function channelBadges(key: ChannelKey, st: ChannelSetting | undefined, held: boolean): { label: string; tone: Tone }[] {
+  const B = DEC24_COPY.badge;
+  if (key === "tistory") return [{ label: B.manual, tone: "info" }];
+  if (!st) return [{ label: B.not_connected, tone: "muted" }];
+  const d = displayStatusView(st, held);
+  const out: { label: string; tone: Tone }[] = [{ label: B[d], tone: TONE[d] }];
+  if (st.status === "error") out.push({ label: B.error, tone: "warn" });
+  if (st.keySaved && d !== "not_connected") out.push({ label: B.keySaved, tone: "key" });
+  return out;
+}
+
+/** 유료 채널 예산 검사(화면 편의, 최종 판단은 서버·DB) */
 export function budgetProblem(paid: boolean, monthly: number, perRun: number): "required" | "over" | null {
   if (!paid) return null;
   if (!(monthly > 0) || !(perRun > 0)) return "required";
@@ -93,22 +116,30 @@ export function budgetProblem(paid: boolean, monthly: number, perRun: number): "
 
 export function ChannelConnectGrid({
   connections,
+  settings = [],
   saveConnection,
   disconnectConnection,
+  saveOptions,
   notConnected,
   executionHeld = false,
+  initialChannel = "crm",
 }: {
   connections: ChannelConnectionView[];
+  settings?: ChannelSetting[];
   saveConnection?: Action;
   disconnectConnection?: Action;
+  saveOptions?: Action;
   notConnected: Action;
-  /** 외부 실행 정지(DEC-P4-HOLD-01) 여부. 서버가 아직 내려주지 않아 기본 false(Backend 계약 뒤 연결) */
+  /** 외부 실행 정지(DEC-P4-HOLD-01). 페이지가 넘긴다 */
   executionHeld?: boolean;
+  /** 처음 펼칠 채널(기본 고객 관리) */
+  initialChannel?: ChannelKey;
 }) {
   const C = DEC24_COPY;
   const uid = useId();
   const connMap = new Map(connections.map((c) => [c.channel as string, c]));
-  const [selected, setSelected] = useState<ChannelKey>("crm");
+  const setMap = new Map(settings.map((x) => [x.channel as string, x]));
+  const [selected, setSelected] = useState<ChannelKey>(initialChannel);
   const panelId = `${uid}-panel`;
   return (
     <section className={`${styles.section} ${s.exSection} ${s.dc}`} aria-labelledby="external-channels-setup">
@@ -139,7 +170,7 @@ export function ChannelConnectGrid({
               <span className={s.dcCardName}>{meta.name}</span>
               <span className={s.dcCardDesc}>{meta.desc}</span>
               <span className={s.dcBadges}>
-                {channelBadges(key, connMap.get(key), executionHeld).map((b) => (
+                {channelBadges(key, setMap.get(key), executionHeld).map((b) => (
                   <span key={b.label} className={`${s.dcBadge} ${s[`dcBadge_${b.tone}`]}`}>
                     {b.label}
                   </span>
@@ -157,12 +188,14 @@ export function ChannelConnectGrid({
         {selected === "tistory" ? (
           <p className={styles.muted}>{C.tistoryNote}</p>
         ) : (
-          <ChannelForm
+          <ChannelForms
             key={selected}
             channel={selected}
             conn={connMap.get(selected)}
+            setting={setMap.get(selected)}
             saveConnection={saveConnection ?? notConnected}
             disconnectConnection={disconnectConnection ?? notConnected}
+            saveOptions={saveOptions ?? notConnected}
           />
         )}
       </div>
@@ -170,32 +203,42 @@ export function ChannelConnectGrid({
   );
 }
 
-function ChannelForm({
+function ChannelForms({
   channel,
   conn,
+  setting,
   saveConnection,
   disconnectConnection,
+  saveOptions,
 }: {
-  channel: Exclude<ChannelKey, "tistory">;
+  channel: ApiKey;
   conn: ChannelConnectionView | undefined;
+  setting: ChannelSetting | undefined;
   saveConnection: Action;
   disconnectConnection: Action;
+  saveOptions: Action;
 }) {
   const C = DEC24_COPY;
   const F = C.fields;
   const paid = C.channels[channel].paid;
   const connected = conn?.status === "connected" || conn?.status === "error";
+  const keySaved = setting?.keySaved ?? connected;
   const [monthly, setMonthly] = useState<number>(conn?.monthlyBudgetWon ?? 0);
   const [perRun, setPerRun] = useState<number>(conn?.perRunLimitWon ?? 0);
   const problem = budgetProblem(paid, monthly, perRun);
+  const savedBudgetOk = budgetProblem(paid, setting?.monthlyBudgetWon ?? 0, setting?.perRunLimitWon ?? 0) === null;
+  const [scope, setScope] = useState<"read_only" | "execute">(setting?.accessScope ?? "read_only");
+  const execBlocked = scope === "execute" && !savedBudgetOk;
   const id = (n: string) => `dc-${channel}-${n}`;
   const budgetErrId = id("budget-err");
+  const execErrId = id("exec-err");
   const num = (v: string) => {
     const n = Number(v.replace(/[^\d]/g, ""));
     return Number.isFinite(n) ? n : 0;
   };
   return (
     <>
+      <h4 className={s.dcSubTitle}>{C.connTitle}</h4>
       <ActionForm action={saveConnection} submitLabel={C.save} blocked={problem !== null} blockedReasonId={problem ? budgetErrId : undefined}>
         <input type="hidden" name="channel" value={channel} />
         <div className={s.dcForm}>
@@ -207,10 +250,10 @@ function ChannelForm({
             </p>
           </div>
           <div className={styles.field}>
-            <label htmlFor={id("extid")}>{F.externalId}</label>
-            <input id={id("extid")} disabled aria-describedby={id("extid-note")} placeholder="—" />
-            <p id={id("extid-note")} className={styles.muted}>
-              {C.pending.externalId}
+            <label htmlFor={id("key")}>{connected ? F.keyReplace : F.keyNew}</label>
+            <input id={id("key")} name="secretKey" type="password" autoComplete="new-password" required={!connected} maxLength={500} aria-describedby={id("key-hint")} />
+            <p id={id("key-hint")} className={styles.muted}>
+              {F.keyHint}
             </p>
           </div>
           <div className={styles.field}>
@@ -221,33 +264,6 @@ function ChannelForm({
             <label htmlFor={id("mp")}>{F.metrics}</label>
             <input id={id("mp")} name="metricsUrl" type="url" defaultValue={conn?.metricsUrl ?? ""} placeholder="https://..." maxLength={500} />
           </div>
-          <div className={`${styles.field} ${s.dcWide}`}>
-            <label htmlFor={id("key")}>{connected ? F.keyReplace : F.keyNew}</label>
-            <input
-              id={id("key")}
-              name="secretKey"
-              type="password"
-              autoComplete="new-password"
-              required={!connected}
-              maxLength={500}
-              aria-describedby={id("key-hint")}
-            />
-            <p id={id("key-hint")} className={styles.muted}>
-              {F.keyHint}
-            </p>
-          </div>
-          <fieldset className={`${s.dcFieldset} ${s.dcWide}`} disabled aria-describedby={id("scope-note")}>
-            <legend>{F.scope}</legend>
-            <label className={s.dcRadio}>
-              <input type="radio" name="accessScopePreview" value="read_only" defaultChecked /> {F.scopeRead}
-            </label>
-            <label className={s.dcRadio}>
-              <input type="radio" name="accessScopePreview" value="execute" /> {F.scopeExec}
-            </label>
-            <p id={id("scope-note")} className={s.dcPending}>
-              {C.pending.scope}
-            </p>
-          </fieldset>
           <div className={styles.field}>
             <label htmlFor={id("mb")}>{F.monthly}</label>
             <input
@@ -289,20 +305,64 @@ function ChannelForm({
               {problem === "required" ? C.budgetRequired : C.budgetOver}
             </p>
           ) : null}
-          <fieldset className={`${s.dcFieldset} ${s.dcWide}`} disabled aria-describedby={id("collect-note")}>
-            <legend>{F.collect}</legend>
-            <label className={s.dcRadio}>
-              <input type="radio" name="metricsSchedulePreview" value="daily" /> {F.collectDaily}
-            </label>
-            <label className={s.dcRadio}>
-              <input type="radio" name="metricsSchedulePreview" value="off" defaultChecked /> {F.collectOff}
-            </label>
-            <p id={id("collect-note")} className={s.dcPending}>
-              {C.pending.collect}
-            </p>
-          </fieldset>
         </div>
       </ActionForm>
+
+      <h4 className={s.dcSubTitle}>{C.optTitle}</h4>
+      {!keySaved ? (
+        <p className={s.dcPending}>{C.notes.optLocked}</p>
+      ) : (
+        <ActionForm action={saveOptions} submitLabel={C.saveOpt} variant="secondary" blocked={execBlocked} blockedReasonId={execBlocked ? execErrId : undefined}>
+          <input type="hidden" name="channel" value={channel} />
+          <div className={s.dcForm}>
+            <div className={`${styles.field} ${s.dcWide}`}>
+              <label htmlFor={id("extid")}>{F.externalId}</label>
+              <input id={id("extid")} name="externalAccountId" maxLength={80} autoComplete="off" spellCheck={false} placeholder={setting?.externalAccountHint || ""} aria-describedby={id("extid-hint")} />
+              <p id={id("extid-hint")} className={styles.muted}>
+                {F.externalIdHint(setting?.externalAccountHint ?? "")}
+              </p>
+            </div>
+            <fieldset className={`${s.dcFieldset} ${s.dcWide}`} aria-describedby={id("scope-note")}>
+              <legend>{F.scope}</legend>
+              <label className={s.dcRadio}>
+                <input type="radio" name="accessScope" value="read_only" checked={scope === "read_only"} onChange={() => setScope("read_only")} /> {F.scopeRead}
+              </label>
+              <label className={s.dcRadio}>
+                <input
+                  type="radio"
+                  name="accessScope"
+                  value="execute"
+                  checked={scope === "execute"}
+                  onChange={() => setScope("execute")}
+                  aria-describedby={execBlocked ? execErrId : undefined}
+                />{" "}
+                {F.scopeExec}
+              </label>
+              <p id={id("scope-note")} className={s.dcPending}>
+                {C.notes.scope}
+              </p>
+              {execBlocked ? (
+                <p id={execErrId} className={s.dcAlert} role="alert">
+                  {C.execNeedsBudget}
+                </p>
+              ) : null}
+            </fieldset>
+            <fieldset className={`${s.dcFieldset} ${s.dcWide}`} aria-describedby={id("collect-note")}>
+              <legend>{F.collect}</legend>
+              <label className={s.dcRadio}>
+                <input type="radio" name="metricsSchedule" value="daily" defaultChecked={setting?.metricsSchedule === "daily"} /> {F.collectDaily}
+              </label>
+              <label className={s.dcRadio}>
+                <input type="radio" name="metricsSchedule" value="off" defaultChecked={setting?.metricsSchedule !== "daily"} /> {F.collectOff}
+              </label>
+              <p id={id("collect-note")} className={s.dcPending}>
+                {C.notes.collect}
+              </p>
+            </fieldset>
+          </div>
+        </ActionForm>
+      )}
+
       {connected ? (
         <details className={s.exFold}>
           <summary>{C.disconnectSummary}</summary>

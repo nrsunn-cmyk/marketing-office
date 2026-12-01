@@ -364,3 +364,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.dcSubTitle {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9375rem;
+  color: var(--text-main);
+}

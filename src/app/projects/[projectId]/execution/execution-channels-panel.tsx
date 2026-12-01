@@ -3,6 +3,7 @@ import { ActionForm } from "../../../_components/action-form";
 import styles from "../../../ui.module.css";
 import s from "./execution.module.css";
 import type { P4ExternalBoard } from "@/features/execution/channels";
+import type { ChannelSetting } from "@/features/execution/channel-settings";
 import { formatKst, resultHeadline, type ExecutionBoard } from "./execution-model";
 import { ChannelConnectGrid } from "./channel-connect-grid";
 
@@ -11,6 +12,8 @@ type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 export interface ExternalExecutionActions {
   saveConnection?: Action;
   disconnectConnection?: Action;
+  /** DEC24-CHANNEL-UI-01 허용 범위·외부 계정 ID·자동 수집 저장 */
+  saveChannelOptions?: Action;
   dispatchExternal?: Action;
   syncMetrics?: Action;
   enqueueChannel?: Action;
@@ -141,11 +144,15 @@ export function ExternalChannelsPanel({
   externalBoard,
   actions,
   notConnected,
+  channelSettings,
+  executionHeld = false,
 }: {
   board: ExecutionBoard | null;
   externalBoard: P4ExternalBoard | null;
   actions: ExternalExecutionActions;
   notConnected: Action;
+  channelSettings?: ChannelSetting[] | null;
+  executionHeld?: boolean;
 }) {
   const connectedChannels = (externalBoard?.connections ?? []).filter((c) => c.status === "connected");
   const externalJobs = (board?.jobs ?? []).filter((j) => j.channel !== "tistory_manual" && !j.archivedAt);
@@ -165,6 +172,9 @@ export function ExternalChannelsPanel({
         connections={externalBoard?.connections ?? []}
         saveConnection={actions.saveConnection}
         disconnectConnection={actions.disconnectConnection}
+        saveOptions={actions.saveChannelOptions}
+        settings={channelSettings ?? []}
+        executionHeld={executionHeld}
         notConnected={notConnected}
       />
 
