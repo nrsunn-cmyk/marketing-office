@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DOC_STATUS_LABELS, PROJECT_KIND_LABELS } from "@/features/client-progress/contract";
-import type { ProgressLookupResult, ProgressProject } from "@/features/client-progress/server";
+import type { ProgressFileLinkResult, ProgressItem, ProgressLookupResult, ProgressProject } from "@/features/client-progress/server";
 import { PROGRESS } from "./brand-copy";
 import { cleanLookupInput, kstDate, orderProjects, refFromSearch, safeLink, stageSteps } from "./progress-model";
 import s from "./nadaum.module.css";
@@ -10,6 +10,10 @@ import p from "./progress.module.css";
 
 /** 서버 동작(src/app/(brand)/progress/actions.ts → Backend lookupProgressFromRequest) */
 export type ProgressLookup = (refCode: string, last4: string) => Promise<ProgressLookupResult>;
+/** 서버 동작(progressFileAction → Backend progressFileLinkFromRequest). 5분짜리 받기 링크 */
+export type ProgressFileLink = (refCode: string, last4: string, itemId: string) => Promise<ProgressFileLinkResult>;
+/** 결과 화면이 파일 하나를 받을 때 부르는 함수(조회에 쓴 접수번호·뒤 4자리를 안에 담고 있다) */
+export type OpenFile = (itemId: string) => Promise<ProgressFileLinkResult>;
 
 type Status = { kind: "idle" } | { kind: "pending" } | { kind: "failed"; message: string } | { kind: "done"; result: Extract<ProgressLookupResult, { ok: true }> };
 
@@ -19,10 +23,12 @@ type Status = { kind: "idle" } | { kind: "pending" } | { kind: "failed"; message
  * - 실패 이유는 서버 문구를 그대로 보인다(서버가 틀린 이유를 구분하지 않음 → 화면도 구분하지 않음).
  * - 결과에는 고객 공개로 표시한 자료·소식만 온다(서버 계약). 파일 받기 링크는 P5(서명 링크) 뒤에 붙인다.
  */
-export function ProgressView({ lookup }: { lookup?: ProgressLookup }) {
+export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink }) {
   const refInput = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<{ ref?: true; last4?: true }>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  // 결과를 받은 그 조회 값(파일 받기에 다시 쓴다). 입력칸을 고쳐도 지금 보이는 결과의 값은 바뀌지 않는다
+  const [creds, setCreds] = useState<{ refCode: string; last4: string } | null>(null);
   const uid = useId();
 
   // 접수 완료 화면의 링크(/progress?ref=ND-…)로 왔으면 접수번호 칸이 비어 있을 때만 미리 채운다(정적 화면이라 브라우저에서)
@@ -46,6 +52,7 @@ export function ProgressView({ lookup }: { lookup?: ProgressLookup }) {
     try {
       const r = await lookup(v.refCode, v.last4);
       setStatus(r.ok ? { kind: "done", result: r } : { kind: "failed", message: r.message });
+      setCreds(r.ok ? { refCode: v.refCode, last4: v.last4 } : null);
     } catch {
       setStatus({ kind: "failed", message: "진행 상황을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." });
     }
@@ -113,13 +120,13 @@ export function ProgressView({ lookup }: { lookup?: ProgressLookup }) {
         </div>
       </form>
 
-      {status.kind === "done" && <ProgressResult result={status.result} />}
+      {status.kind === "done" && <ProgressResult result={status.result} openFile={fileLink && creds ? (id) => fileLink(creds.refCode, creds.last4, id) : undefined} />}
     </>
   );
 }
 
 /** 조회 결과: 신청 머리말 + 작업(프로젝트)마다 카드 한 장 */
-export function ProgressResult({ result }: { result: Extract<ProgressLookupResult, { ok: true }> }) {
+export function ProgressResult({ result, openFile }: { result: Extract<ProgressLookupResult, { ok: true }>; openFile?: OpenFile }) {
   return (
     <section className={p.result} aria-labelledby="pg-result-title">
       <header className={p.resultHead}>
@@ -141,7 +148,7 @@ export function ProgressResult({ result }: { result: Extract<ProgressLookupResul
       ) : (
         <div className={p.cards}>
           {orderProjects(result.projects).map((pr) => (
-            <ProjectCard key={pr.id} project={pr} />
+            <ProjectCard key={pr.id} project={pr} openFile={openFile} />
           ))}
         </div>
       )}
@@ -149,7 +156,7 @@ export function ProgressResult({ result }: { result: Extract<ProgressLookupResul
   );
 }
 
-function ProjectCard({ project }: { project: ProgressProject }) {
+function ProjectCard({ project, openFile }: { project: ProgressProject; openFile?: OpenFile }) {
   const titleId = `pg-proj-${project.id}`;
   const steps = stageSteps(project.stage, project.stageDates);
   const docs = project.items.filter((i) => i.kind === "required_doc");
@@ -230,11 +237,7 @@ function ProjectCard({ project }: { project: ProgressProject }) {
                   ) : (
                     <span>{it.title}</span>
                   )}
-                  {it.hasFile && (
-                    <span className={p.file}>
-                      {PROGRESS.fileReady}: {it.fileName ?? it.title} {PROGRESS.fileLater}
-                    </span>
-                  )}
+                  {it.hasFile && <FileButton item={it} openFile={openFile} />}
                   {it.description && <p className={p.body}>{it.description}</p>}
                 </li>
               );
@@ -243,5 +246,54 @@ function ProjectCard({ project }: { project: ProgressProject }) {
         </div>
       )}
     </article>
+  );
+}
+
+/**
+ * 자료 파일 받기(P5). 누를 때마다 서버에서 5분짜리 받기 링크를 받아 바로 연다(파일 이름은 서버가 붙인다).
+ * 실패하면 그 자료 아래에 서버 문구를 보인다. 받기 함수가 없으면(미리보기 등) 이름과 준비 중 안내만.
+ */
+function FileButton({ item, openFile }: { item: ProgressItem; openFile?: OpenFile }) {
+  const [state, setState] = useState<{ kind: "idle" } | { kind: "pending" } | { kind: "failed"; message: string }>({ kind: "idle" });
+  const name = item.fileName ?? item.title;
+  if (!openFile) {
+    return (
+      <span className={p.file}>
+        {PROGRESS.fileReady}: {name} {PROGRESS.fileLater}
+      </span>
+    );
+  }
+  async function onClick() {
+    if (!openFile || state.kind === "pending") return;
+    setState({ kind: "pending" });
+    try {
+      const r = await openFile(item.id);
+      if (r.ok) {
+        setState({ kind: "idle" });
+        window.location.assign(r.url);
+      } else setState({ kind: "failed", message: r.message });
+    } catch {
+      setState({ kind: "failed", message: PROGRESS.downloadFailed });
+    }
+  }
+  const errId = `pg-file-err-${item.id}`;
+  return (
+    <span className={p.fileWrap}>
+      <button
+        type="button"
+        className={p.fileBtn}
+        onClick={onClick}
+        aria-disabled={state.kind === "pending" ? true : undefined}
+        aria-describedby={state.kind === "failed" ? errId : undefined}
+        data-file-item={item.id}
+      >
+        {state.kind === "pending" ? PROGRESS.downloading : `${PROGRESS.download}: ${name}`}
+      </button>
+      {state.kind === "failed" && (
+        <span id={errId} role="alert" className={p.fieldError}>
+          {state.message}
+        </span>
+      )}
+    </span>
   );
 }

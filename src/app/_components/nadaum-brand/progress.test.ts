@@ -121,7 +121,23 @@ describe("진행 조회 결과 화면", () => {
     expect(t).toContain("로고 원본 요청함");
     expect(html).toMatch(/<a href="https:\/\/example.com\/draft" target="_blank" rel="noopener noreferrer"/);
     expect(html).not.toContain("javascript:");
+    // 받기 함수가 없으면(미리보기) 이름과 준비 중 안내만
     expect(t).toContain("파일: ref.png (파일 받기는 준비 중입니다)");
+    expect(html).not.toContain("data-file-item");
+  });
+
+  it("파일 받기(P5): 받기 함수가 있으면 파일 있는 자료에만 44px 단추 「내려받기: 파일 이름」", () => {
+    const h = renderToString(createElement(ProgressResult, { result: sample, openFile: async () => ({ ok: true as const, url: "https://x", fileName: "f", expiresIn: 300 }) })).replaceAll("<!-- -->", "");
+    expect(h.match(/data-file-item="/g)).toHaveLength(1);
+    expect(h).toMatch(/<button type="button" class="fileBtn"[^>]*data-file-item="i3"[^>]*>내려받기: ref.png<\/button>/);
+    expect(h).not.toContain("파일 받기는 준비 중입니다");
+  });
+
+  it("페이지는 파일 받기 서버 동작도 넘기고, 서버 동작은 계약 함수만 부른다", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/(brand)/progress/page.tsx"), "utf8");
+    expect(page).toContain("fileLink={progressFileAction}");
+    const action = readFileSync(join(process.cwd(), "src/app/(brand)/progress/actions.ts"), "utf8");
+    expect(action).toContain("progressFileLinkFromRequest(");
   });
 
   it("작업이 아직 없으면 안내 한 줄", () => {
@@ -147,7 +163,7 @@ describe("진행 조회 화면 틀", () => {
   it("페이지: 검색 제외(noindex), 서버 동작은 Backend 계약 함수 하나만 부른다", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(brand)/progress/page.tsx"), "utf8");
     expect(page).toContain("robots: { index: false, follow: false }");
-    expect(page).toContain("<ProgressScreen lookup={lookupProgressAction} />");
+    expect(page).toContain("<ProgressScreen lookup={lookupProgressAction} fileLink={progressFileAction} />");
     const action = readFileSync(join(process.cwd(), "src/app/(brand)/progress/actions.ts"), "utf8");
     expect(action.startsWith('"use server";')).toBe(true);
     expect(action).toContain("lookupProgressFromRequest(");

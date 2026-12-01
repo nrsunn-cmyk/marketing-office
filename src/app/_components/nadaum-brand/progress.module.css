@@ -209,6 +209,42 @@
   font-size: 13px;
   color: var(--nd-text-muted);
 }
+/* 파일 받기 단추(P5). 44px, 테두리 단추 */
+.fileWrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  max-width: 100%;
+}
+.fileBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--nd-touch-min);
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: var(--nd-radius-pill);
+  border: 1px solid var(--nd-border-hover);
+  background: transparent;
+  color: var(--nd-accent-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.fileBtn:hover {
+  border-color: var(--nd-accent-text);
+  color: var(--nd-text-white);
+}
+.fileBtn:focus-visible {
+  outline: 2px solid var(--nd-focus);
+  outline-offset: 2px;
+}
+.fileBtn[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.8;
+}
 .docStatus {
   display: inline-flex;
   align-items: center;

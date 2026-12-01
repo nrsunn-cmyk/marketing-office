@@ -201,6 +201,10 @@ export const PROGRESS = {
   attached: "함께 보는 자료",
   fileReady: "파일",
   fileLater: "(파일 받기는 준비 중입니다)",
+  /** P5 파일 받기 단추(AGY: fileLater 를 받기 링크로 교체). 단추 글자 = download + 파일 이름 */
+  download: "내려받기",
+  downloading: "받기 링크를 만드는 중…",
+  downloadFailed: "파일을 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
   openLink: "열기",
   newWindow: "(새 창)",
   backHome: "나다움 첫 화면",

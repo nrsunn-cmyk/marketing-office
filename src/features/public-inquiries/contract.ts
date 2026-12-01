@@ -17,7 +17,7 @@ export const PUBLIC_INQUIRY_SERVICE_CODES = {
   "로고 제작": "logo",
   "광고·상품 이미지": "ad_image",
   "SNS 콘텐츠": "sns_content",
-  // CLIENT-PROGRESS-01: migration 20261201001000 이 허용 목록에 더한 세 종류(Backend 계약 msg_437b3ff80fa2)
+  // CLIENT-PROGRESS-01: migration 20261201004000 이 허용 목록에 더한 세 종류(Backend 계약 msg_437b3ff80fa2)
   "프로그램 개발": "program",
   "앱 개발": "app",
   "음악 제작": "music",
