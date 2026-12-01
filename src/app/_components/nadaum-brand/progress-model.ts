@@ -63,7 +63,7 @@ export function safeLink(url: string | null | undefined): string | null {
 
 /**
  * 카드 순서(AGY msg_99c9e499fdd0, Design/client-progress-20261201/README.md 4절):
- * 진행 중(①~⑥) → ⑦ 완료 → 진행 종료. 같은 묶음 안에서는 서버가 준 순서(신청 때 고른 순서, sort_order)를 그대로 둔다.
+ * 진행 중(①~⑥) → ⑦ 완료 → 진행 종료. 같은 묶음 안에서는 서버가 준 순서(sort_order: 신청 폼의 서비스 항목 순서, 고객이 누른 순서 아님)를 그대로 둔다.
  */
 export function orderProjects<T extends { stage: Stage }>(projects: readonly T[]): T[] {
   const group = (s: Stage) => (s === "stopped" ? 2 : s === "completed" ? 1 : 0);

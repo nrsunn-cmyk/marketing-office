@@ -42,7 +42,7 @@ describe("진행 조회 계산", () => {
     expect(stageSteps("received", {})[0].state).toBe("current");
   });
 
-  it("카드 순서: 진행 중 → 완료 → 진행 종료, 같은 묶음은 서버 순서(신청 때 고른 순서) 그대로", () => {
+  it("카드 순서: 진행 중 → 완료 → 진행 종료, 같은 묶음은 서버 순서(sort_order, 신청 폼 항목 순서) 그대로", () => {
     const list = [
       { id: "a", stage: "stopped" as const },
       { id: "b", stage: "completed" as const },
