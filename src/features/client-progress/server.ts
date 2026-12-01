@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { clientHashOf, clientIpFrom } from "@/features/public-inquiries/server";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { withDownloadName } from "@/server/storage/download-name";
+import { serviceSignedUrlMaker } from "@/server/supabase/service-storage";
 import {
   isDocStatus,
   isItemKind,
@@ -176,20 +177,22 @@ const FILE_MSG = { ...LOOKUP_MSG, not_found: "파일을 찾지 못했습니다. 
 const fileFailed = (reason: Exclude<ProgressFileLinkResult, { ok: true }>["reason"]): ProgressFileLinkResult => ({ ok: false, reason, message: FILE_MSG[reason] });
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type StorageCaller = RpcCaller & {
-  storage: { from: (b: string) => { createSignedUrl: (path: string, sec: number, opt?: { download?: boolean | string }) => Promise<{ data: { signedUrl: string } | null; error: { message: string } | null }> } };
-};
-
+/**
+ * 7000 보안 수정(Tester msg_daed926bd026): 익명은 저장소를 전혀 못 읽는다. 링크는 서버 전용 연결(service-storage.ts)로만 만들고,
+ * 그 연결은 주인님이 C05 예외를 허용해 CLIENT_PROGRESS_FILE_LINKS=on 일 때만 생긴다. 꺼져 있으면 DB 를 부르지 않고 「사용할 수 없음」.
+ */
 export async function progressFileLink(refCode: unknown, last4: unknown, itemId: unknown, meta: { ip: string; now?: number }): Promise<ProgressFileLinkResult> {
   const key = signingKey();
   if (!key) return fileFailed("unavailable");
+  const sign = await serviceSignedUrlMaker();
+  if (!sign) return fileFailed("unavailable");
   const input = normalizeLookupInput(refCode, last4);
   if (!input || typeof itemId !== "string" || !UUID_RE.test(itemId)) return fileFailed("invalid");
   const id = itemId.toLowerCase();
   const clientHash = clientHashOf(key, meta.ip);
   const signedAt = meta.now ?? Date.now();
   const nonce = randomUUID();
-  const sb = (await createSupabaseServerClient()) as unknown as StorageCaller;
+  const sb = (await createSupabaseServerClient()) as unknown as RpcCaller;
   const { data, error } = await sb.rpc("public_progress_file_grant", {
     p_ref_code: input.refCode,
     p_phone_last4: input.last4,
@@ -211,12 +214,12 @@ export async function progressFileLink(refCode: unknown, last4: unknown, itemId:
     return fileFailed("not_found");
   }
   const fileName = String(d.file_name ?? "file");
-  const s = await sb.storage.from("client-progress").createSignedUrl(String(d.storage_key), PROGRESS_FILE_LINK_SECONDS, { download: true });
-  if (s.error || !s.data) {
+  const signed = await sign("client-progress", String(d.storage_key), PROGRESS_FILE_LINK_SECONDS);
+  if (!signed) {
     console.error("[progressFileLink.sign]", "SIGN_FAILED");
     return fileFailed("error");
   }
-  return { ok: true, url: withDownloadName(s.data.signedUrl, fileName), fileName, expiresIn: PROGRESS_FILE_LINK_SECONDS };
+  return { ok: true, url: withDownloadName(signed, fileName), fileName, expiresIn: PROGRESS_FILE_LINK_SECONDS };
 }
 
 /** 서버 동작용: 요청 머리글에서 IP 를 읽어 progressFileLink 를 부른다 */

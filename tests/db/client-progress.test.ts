@@ -305,7 +305,8 @@ const hasRollback = (() => { try { readFileSync(ROLLBACK); return true; } catch 
 describe.skipIf(!hasRollback)("되돌림", () => {
   it("rollback 파일을 적용하면 새 표·함수·트리거가 사라지고 접수는 그대로 된다", async () => {
     // P5(파일) 표가 자료 표에 걸려 있으므로 P5 되돌림을 먼저(저장소 파일은 서버가 먼저 지운다고 보고 비운다)
-    // 006000(관리자 화면 보강) → 005000(파일) 순으로 먼저 되돌린다
+    // 007000(파일 보안 수정) → 006000(관리자 화면 보강) → 005000(파일) 순으로 먼저 되돌린다
+    await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201004000", "rollback_20261201007000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
     await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201004000", "rollback_20261201006000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
     await db.exec("delete from storage.objects where bucket_id = 'client-progress'");
     await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201004000", "rollback_20261201005000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));

@@ -73,3 +73,29 @@ export const UPLOAD_MAX_BYTES = 52428800;
 export const isUploadMime = (v: unknown): v is (typeof UPLOAD_MIMES)[number] => typeof v === "string" && (UPLOAD_MIMES as readonly string[]).includes(v);
 /** 파일 선택 창 accept 값 */
 export const UPLOAD_ACCEPT = [...UPLOAD_MIMES, ".hwp", ".hwpx"].join(",");
+
+/** 형식 ↔ 확장자 짝(DB app.client_progress_ext_ok 와 같다). 파일 이름 확장자가 이 목록에 있어야 올릴 수 있다 */
+export const UPLOAD_MIME_EXTENSIONS: Record<(typeof UPLOAD_MIMES)[number], readonly string[]> = {
+  "image/png": ["png"],
+  "image/jpeg": ["jpg", "jpeg"],
+  "image/webp": ["webp"],
+  "image/gif": ["gif"],
+  "application/pdf": ["pdf"],
+  "application/zip": ["zip"],
+  "text/plain": ["txt"],
+  "video/mp4": ["mp4"],
+  "audio/mpeg": ["mp3"],
+  "audio/wav": ["wav"],
+  "audio/mp4": ["m4a"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"],
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ["xlsx"],
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": ["pptx"],
+  "application/x-hwp": ["hwp"],
+  "application/haansofthwp": ["hwp"],
+  "application/vnd.hancom.hwpx": ["hwpx"],
+};
+export function uploadExtensionOk(mime: string, fileName: string): boolean {
+  if (!isUploadMime(mime)) return false;
+  const ext = /\.([A-Za-z0-9]{1,8})$/.exec(fileName)?.[1]?.toLowerCase();
+  return !!ext && UPLOAD_MIME_EXTENSIONS[mime].includes(ext);
+}

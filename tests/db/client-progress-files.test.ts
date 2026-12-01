@@ -75,8 +75,8 @@ describe("버킷·권한", () => {
     expect([b.public, Number(b.file_size_limit)]).toEqual([false, 52428800]);
     for (const bad of ["image/svg+xml", "text/html", "application/javascript", "application/x-msdownload"]) expect(b.allowed_mime_types).not.toContain(bad);
   });
-  it("새 표 3개: RLS 켜짐, 익명·로그인 직접 접근 불가", async () => {
-    for (const t of ["request_project_uploads", "request_project_file_trash", "progress_file_grants"]) {
+  it("새 표 2개: RLS 켜짐, 익명·로그인 직접 접근 불가(받기 허가 표는 007000 보안 수정으로 없앰)", async () => {
+    for (const t of ["request_project_uploads", "request_project_file_trash"]) {
       const r = await one<J>(db, `select c.relrowsecurity as rls, has_table_privilege('anon', c.oid, 'SELECT') as a, has_table_privilege('authenticated', c.oid, 'SELECT') as u from pg_class c where c.oid = ('app.' || $1)::regclass`, [t]);
       expect([t, r]).toEqual([t, { rls: true, a: false, u: false }]);
     }
@@ -96,6 +96,11 @@ describe("관리자 올리기", () => {
     await expectDbError(begin(it1.id, "a.svg", "image/svg+xml"), /VALIDATION: mime/);
     await expectDbError(begin(it1.id, "a.png", "image/png", 52428801), /VALIDATION: size/);
     await expectDbError(begin(it1.id, "../a.png", "image/png"), /VALIDATION: file_name/);
+    // 형식 ↔ 확장자 짝(Tester 경미 지적)
+    for (const [name, mime] of [["x.exe", "text/plain"], ["x.html", "text/plain"], ["a.png", "image/jpeg"], ["확장자없음", "image/png"], ["a.svg.png", "application/pdf"]]) {
+      await expectDbError(begin(it1.id, name, mime), /확장자가 형식과 맞지 않습니다/);
+    }
+    expect((await begin(it1.id, "사진.JPEG", "image/jpeg")).storage_key).toMatch(/\.jpeg$/);
     const b = await begin(it1.id, "최종 시안.PNG");
     expect(b.storage_key).toMatch(new RegExp(`^${q.projectId}/${it1.id}/[0-9a-f-]{36}\\.png$`));
   });
@@ -144,38 +149,34 @@ describe("관리자 올리기", () => {
 });
 
 describe("고객 받기", () => {
-  it("맞으면 그 자료에만 받기 허가 → 익명이 그 파일 하나만 볼 수 있다", async () => {
+  it("맞으면 확인 결과(경로·이름)만 서버에 돌려주고, 익명은 그 뒤에도 저장소를 전혀 못 본다(Tester 결함 H5 재발 방지)", async () => {
     const q = await submit();
     const pub = await newItem(q.projectId, true);
     const priv = await newItem(q.projectId, false);
     const kPub = await attach(pub.id);
-    const kPriv = await attach(priv.id);
-    expect(await visibleObjects(null)).not.toContain(kPub);
+    await attach(priv.id);
     expect(await grant(q.ref, q.last4, pub.id)).toEqual({ ok: true, storage_key: kPub, file_name: "시안.png" });
-    const seen = await visibleObjects(null);
-    expect(seen).toContain(kPub);
-    expect(seen).not.toContain(kPriv);
-    // 2분이 지나면 다시 못 본다
-    await db.query("update app.progress_file_grants set expires_at = now() - interval '1 second' where storage_key = $1", [kPub]);
-    expect(await visibleObjects(null)).not.toContain(kPub);
+    // 고객이 받는 순간에 남이 익명으로 목록을 조회해도 0개
+    expect(await visibleObjects(null)).toEqual([]);
+    const pol = await one<{ n: number }>(db, "select count(*)::int as n from pg_policies where tablename = 'objects' and policyname like 'client_progress%' and 'anon' = any (roles)");
+    expect(pol.n).toBe(0);
+    expect(await one<{ t: string | null }>(db, "select to_regclass('app.progress_file_grants')::text as t")).toEqual({ t: null });
   });
-  it("비공개·숨긴 자료, 다른 신청의 자료는 NOT_FOUND 이고 허가가 생기지 않는다", async () => {
+  it("비공개·숨긴 자료, 다른 신청의 자료는 NOT_FOUND", async () => {
     const q = await submit();
     const other = await submit();
     const priv = await newItem(q.projectId, false);
     await attach(priv.id);
     const otherItem = await newItem(other.projectId, true);
-    const kOther = await attach(otherItem.id);
+    await attach(otherItem.id);
     const hidden = await newItem(q.projectId, true);
     await attach(hidden.id);
     const hrev = (await one<{ revision: number }>(db, "select revision from app.request_project_items where id = $1", [hidden.id])).revision;
     await admin("public.admin_hide_request_project_record('item', $1, $2)", [hidden.id, hrev]);
-    const before = Number((await one<{ n: string }>(db, "select count(*) as n from app.progress_file_grants")).n);
     expect(await grant(q.ref, q.last4, priv.id)).toEqual({ ok: false, error: "NOT_FOUND" });
     expect(await grant(q.ref, q.last4, otherItem.id)).toEqual({ ok: false, error: "NOT_FOUND" });
     expect(await grant(q.ref, q.last4, hidden.id)).toEqual({ ok: false, error: "NOT_FOUND" });
-    expect(Number((await one<{ n: string }>(db, "select count(*) as n from app.progress_file_grants")).n)).toBe(before);
-    expect(await visibleObjects(null)).not.toContain(kOther);
+    expect(await visibleObjects(null)).toEqual([]);
   });
   it("전화 뒤 4자리가 틀리면 실패로 세고, 같은 접속자 5번이면 맞아도 잠금(조회와 같은 판정·기록)", async () => {
     const q = await submit();
@@ -223,6 +224,12 @@ const ROLLBACK = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan",
 const hasRollback = (() => { try { readFileSync(ROLLBACK); return true; } catch { return false; } })();
 // 되돌림 SQL 은 이 PC 의 Plan 폴더에만 있다(CI 에는 없어 건너뜀)
 describe.skipIf(!hasRollback)("되돌림", () => {
+  it("007000 되돌림: 형식·확장자 검사 함수가 사라지고 005000 모양(허가 표·익명 정책)으로 돌아온다", async () => {
+    await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201005000", "rollback_20261201007000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
+    const r = await one<J>(db, `select to_regprocedure('app.client_progress_ext_ok(text, text)')::text as e, to_regclass('app.progress_file_grants')::text as g,
+      (select count(*)::int from pg_policies where tablename = 'objects' and policyname = 'client_progress_objects_grant_select') as p`);
+    expect(r).toEqual({ e: null, g: "app.progress_file_grants", p: 1 });
+  });
   it("파일 기능만 사라지고 고객 조회·관리자 자료함(P1)은 그대로", async () => {
     await db.exec("delete from storage.objects where bucket_id = 'client-progress'");
     await db.exec(readFileSync(ROLLBACK, "utf8").replace(/^delete from supabase_migrations.*$/m, ""));

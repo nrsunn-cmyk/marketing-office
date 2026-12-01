@@ -13,6 +13,7 @@ import {
   type Stage,
   isUploadMime,
   UPLOAD_MAX_BYTES,
+  uploadExtensionOk,
 } from "@/features/client-progress/contract";
 import { fail, ok, type Result } from "@/server/result";
 import { withDownloadName } from "@/server/storage/download-name";
@@ -349,6 +350,7 @@ export async function beginItemUpload(input: { itemId: string; fileName: string;
   // 경로 구분자(/ \)와 제어 문자(코드 0~31)는 받지 않는다(DB 도 같은 검사)
   if (!name || [...name].length > 200 || /[/\\\x00-\x1f]/.test(name)) return fail("VALIDATION", "파일 이름을 확인해 주세요(200자 이하).");
   if (!isUploadMime(input.mime)) return fail("VALIDATION", "올릴 수 없는 파일 형식입니다.");
+  if (!uploadExtensionOk(input.mime, name)) return fail("VALIDATION", "파일 이름의 확장자가 형식과 맞지 않습니다.");
   if (!Number.isInteger(input.size) || input.size < 1 || input.size > UPLOAD_MAX_BYTES) return fail("VALIDATION", "파일은 50MB 이하만 올릴 수 있습니다.");
   const sb = await storageClient();
   const { data, error } = await sb.rpc("admin_begin_project_item_upload", { p_item_id: input.itemId, p_file_name: name, p_mime: input.mime, p_size: input.size });

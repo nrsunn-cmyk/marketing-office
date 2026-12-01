@@ -3,7 +3,17 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asUser, createDb, one, seedOwner, type Db } from "./harness";
 
-const st = vi.hoisted(() => ({ db: null as unknown as import("./harness").Db }));
+const st = vi.hoisted(() => ({ db: null as unknown as import("./harness").Db, serviceOn: false, signed: [] as string[] }));
+// 서버 전용 저장소 연결(C05 예외 후보): 켜짐/꺼짐을 시험이 정한다. 켜지면 받은 경로로 링크를 만든다
+vi.mock("@/server/supabase/service-storage", () => ({
+  serviceSignedUrlMaker: async () =>
+    st.serviceOn
+      ? async (bucket: string, path: string) => {
+          st.signed.push(path);
+          return `https://storage.test/sign/${bucket}/${path}?token=t`;
+        }
+      : null,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/server", () => ({ after: () => undefined }));
@@ -133,8 +143,17 @@ describe("고객 파일 받기(실제 DB·저장소 정책)", () => {
     };
     return { ref, pub: await attach(true, "견적서 최종.pdf"), priv: await attach(false, "내부 단가.pdf") };
   }
-  it("고객 공개 파일은 5분 링크(한글 이름 그대로 내려받기)", async () => {
+  it("기본(꺼짐): 고객 파일 받기는 사용할 수 없음, DB 확인도 부르지 않는다", async () => {
     const { ref, pub } = await setup();
+    st.serviceOn = false;
+    const before = (await one<{ n: number }>(db, "select count(*)::int as n from app.progress_lookup_attempts")).n;
+    expect(await lookupProgressLinkSafe(ref, pub.itemId)).toMatchObject({ ok: false, reason: "unavailable" });
+    expect((await one<{ n: number }>(db, "select count(*)::int as n from app.progress_lookup_attempts")).n).toBe(before);
+  });
+  it("켜짐: 고객 공개 파일은 서버 전용 연결로만 5분 링크(한글 이름 그대로 내려받기)", async () => {
+    const { ref, pub } = await setup();
+    st.serviceOn = true;
+    st.signed.length = 0;
     const r = await lookupProgressLinkSafe(ref, pub.itemId);
     expect(r).toMatchObject({ ok: true, fileName: "견적서 최종.pdf", expiresIn: 300 });
     if (r.ok) {
@@ -145,13 +164,16 @@ describe("고객 파일 받기(실제 DB·저장소 정책)", () => {
     const look = await lookupProgress(ref, "7777", { ip: "203.0.113.160" });
     expect(JSON.stringify(look)).not.toContain(pub.key);
   });
-  it("비공개 파일·다른 신청·틀린 번호는 링크가 안 나온다", async () => {
+  it("켜짐이어도 비공개 파일·다른 신청·틀린 번호는 링크가 안 나오고, 서버 전용 연결로 서명하지 않는다", async () => {
     const { ref, priv } = await setup();
+    st.serviceOn = true;
+    st.signed.length = 0;
     const other = await setup();
     expect(await lookupProgressLinkSafe(ref, priv.itemId)).toMatchObject({ ok: false, reason: "not_found" });
     expect(await lookupProgressLinkSafe(ref, other.pub.itemId)).toMatchObject({ ok: false, reason: "not_found" });
     expect(await progressFileLink(ref, "0000", other.pub.itemId, { ip: "203.0.113.170" })).toMatchObject({ ok: false, reason: "not_found" });
     expect(await progressFileLink(ref, "7777", "not-a-uuid", { ip: "203.0.113.170" })).toMatchObject({ ok: false, reason: "invalid" });
+    expect(st.signed).toEqual([]);
   });
 });
 
