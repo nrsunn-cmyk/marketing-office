@@ -86,7 +86,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/projects
             <button type="submit" className={pr.btnPrimary}>
               찾기
             </button>
-            <Link href={projectsHref({ ...base, stage: stage === "stopped" ? null : "stopped", stale: false })} className={stage === "stopped" ? pr.chipActive : pr.chip} aria-pressed={stage === "stopped"}>
+            <Link href={projectsHref({ ...base, stage: stage === "stopped" ? null : "stopped", stale: false })} className={stage === "stopped" ? pr.chipActive : pr.chip} aria-current={stage === "stopped" ? "page" : undefined}>
               진행 종료만
             </Link>
           </form>
