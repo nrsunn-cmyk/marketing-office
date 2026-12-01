@@ -409,3 +409,22 @@
 .surface.surface a.ref:visited {
   color: var(--cp-accent); /* #E879F9/#120E1E 6.9:1 */
 }
+
+/* Front 점검 ADMIN-PROJECTS-UI-CHECK-01 + AGY 처방(msg_d182636bb3e4) V1~V4 */
+.nowrap {
+  white-space: nowrap;
+}
+.btnCell {
+  white-space: nowrap;
+  min-width: 64px;
+}
+.touchLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.divider {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}

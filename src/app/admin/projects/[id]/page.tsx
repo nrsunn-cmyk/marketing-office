@@ -103,7 +103,7 @@ async function Body({ params, searchParams }: { params: PageProps<"/admin/projec
   const p = r.data;
   return (
     <div className={pr.surface}>
-      <AdminHeader current="/admin/projects" title={p.title} lead={`${p.refCode} · ${p.companyName} · ${PROJECT_KIND_LABELS[p.kind]}`} notice={NOTICE} />
+      <AdminHeader current="/admin/projects" title="신청 프로젝트 상세" lead={`${p.refCode} · ${p.companyName} · ${PROJECT_KIND_LABELS[p.kind]}`} notice={NOTICE} />
       <HeroCard p={p} />
       <div className={pr.split}>
         <div>
@@ -150,7 +150,7 @@ function HeroCard({ p }: { p: RequestProjectDetail }) {
         {p.title}
       </h2>
       <p className={pr.meta}>
-        {p.companyName} · <Link href={`/admin/inquiries?id=${p.inquiryId}`}>신청서(공개 상담) 보기</Link>
+        {p.companyName} · <Link className={pr.touchLink} href={`/admin/inquiries?id=${p.inquiryId}`}>신청서(공개 상담) 보기</Link>
       </p>
       <div className={pr.actions}>
         {next ? <StageForm p={p} to={next} label={`다음 단계로 → ${STAGE_LABELS[next]}`} /> : null}
@@ -370,7 +370,7 @@ function ItemsCard({ p, view }: { p: RequestProjectDetail; view: View }) {
           </summary>
           {it.linkUrl ? (
             <p>
-              <a href={it.linkUrl} target="_blank" rel="noopener noreferrer nofollow">
+              <a className={pr.touchLink} href={it.linkUrl} target="_blank" rel="noopener noreferrer nofollow">
                 링크 열기 ↗
               </a>
             </p>
@@ -443,7 +443,7 @@ function StageCard({ p }: { p: RequestProjectDetail }) {
           <textarea id="pj-stage-note" name="note" rows={2} maxLength={LIMITS.stageNote} />
         </div>
       </ActionForm>
-      <h3>단계 변경 이력 {p.stageLog.length}건</h3>
+      <h3 className={pr.divider}>단계 변경 이력 {p.stageLog.length}건</h3>
       <ol className={pr.timeline}>
         {[...p.stageLog].reverse().map((l, i) => (
           <li key={i}>
@@ -488,7 +488,7 @@ function ProjectCard({ p }: { p: RequestProjectDetail }) {
           <input id="pj-title" name="title" required maxLength={LIMITS.projectTitle} defaultValue={p.title} />
         </div>
       </ActionForm>
-      <h3>이 신청에 프로젝트 더하기</h3>
+      <h3 className={pr.divider}>이 신청에 프로젝트 더하기</h3>
       <ActionForm action={saveProjectAction} submitLabel="프로젝트 더하기" variant="secondary">
         <input type="hidden" name="inquiryId" value={p.inquiryId} />
         {kindSelect("pj-new-kind", "website")}

@@ -135,7 +135,7 @@ function ProjectRows({ items }: { items: RequestProject[] }) {
               <th scope="col">종류</th>
               <th scope="col">프로젝트</th>
               <th scope="col">현재 단계</th>
-              <th scope="col">자료 · 필요 문서</th>
+              <th scope="col" className={pr.nowrap}>자료·문서</th>
               <th scope="col">단계 바뀐 때</th>
               <th scope="col">관리</th>
             </tr>
@@ -161,7 +161,7 @@ function ProjectRows({ items }: { items: RequestProject[] }) {
                 </td>
                 <td className={pr.meta}>{kstDateTime(p.stageChangedAt)}</td>
                 <td>
-                  <Link href={`/admin/projects/${p.id}`} className={pr.btn} aria-label={`${p.title} 관리`}>
+                  <Link href={`/admin/projects/${p.id}`} className={`${pr.btn} ${pr.btnCell}`} aria-label={`${p.title} 관리`}>
                     관리
                   </Link>
                 </td>
