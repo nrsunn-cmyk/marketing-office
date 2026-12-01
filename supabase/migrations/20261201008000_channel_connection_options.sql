@@ -5,7 +5,8 @@
 --   1) channel_connections 에 세 칸: access_scope(read_only 기본 | execute), external_account_hint(외부 계정 ID 일부, 40자),
 --      metrics_schedule(off 기본 | daily). 기존 행은 기본값이라 바뀌는 것 없음.
 --   2) 표 검사: 유료 채널(search_ad·social_api)이 execute 면 월 예산·1건 상한 모두 0 초과, 1건 ≤ 월. 어느 경로로 저장해도 지켜진다.
---   3) 연결이 끊기면(status disconnected) 허용 범위는 read_only 로 돌아간다(트리거).
+--   3) 연결이 끊기면(status disconnected) 허용 범위 read_only, 성과 자동 수집 off, 외부 계정 ID 비움으로 돌아간다(트리거).
+--      다시 연결할 때 예전 실행 허용·자동 수집이 켜진 채 돌아오지 않게(Tester QA-DEC24-CHANNEL-UI-01 관찰).
 --   4) set_channel_connection_options: 업무실 주인이 세 칸을 저장(연결 행이 있어야 함, 감사 기록).
 --   5) list_channel_connection_settings: 화면용 묶음(채널별 상태·키 등록 여부·세 칸·한도). 키 값은 절대 내지 않는다.
 --   실행 경로 잠금(execute 일 때만 실행 통과)은 p4_server_channel_call 을 고치는 HOLD 후보(bca3591)와 순서를 맞춘 뒤 따로 붙인다.
@@ -24,6 +25,8 @@ language plpgsql set search_path = '' as $$
 begin
   if new.status = 'disconnected' then
     new.access_scope := 'read_only';
+    new.metrics_schedule := 'off';
+    new.external_account_hint := '';
   end if;
   return new;
 end $$;

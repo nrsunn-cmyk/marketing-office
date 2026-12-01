@@ -91,6 +91,12 @@ describe("옵션 저장", () => {
     await setOpt(owner, "crm", "execute");
     await as(owner, "public.disconnect_channel_connection('crm')");
     expect((await settings(owner))[0]).toMatchObject({ status: "disconnected", key_saved: false, access_scope: "read_only" });
+    // 다시 연결해도 예전 자동 수집·가린 ID 가 살아나지 않는다(Tester 관찰)
+    await setOpt(owner, "search_ad", "execute", "998877665544", "daily");
+    await as(owner, "public.disconnect_channel_connection('search_ad')");
+    expect((await settings(owner))[1]).toMatchObject({ status: "disconnected", access_scope: "read_only", metrics_schedule: "off", external_account_hint: "" });
+    await connect(owner, "search_ad", 500000, 50000);
+    expect((await settings(owner))[1]).toMatchObject({ access_scope: "read_only", metrics_schedule: "off", external_account_hint: "" });
     await expectDbError(setOpt(owner, "crm", "execute"), /연결이 끊긴 채널/);
   });
 });
