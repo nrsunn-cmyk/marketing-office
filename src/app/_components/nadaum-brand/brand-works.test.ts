@@ -50,15 +50,12 @@ describe("사례 데이터(v3 1안 카드 레일 7종, MAIN-CINEMA-V3-FRONT-01)"
     expect(hasVerifiedWorks(PORTFOLIO_ITEMS)).toBe(false);
   });
 
-  it("상담 미리 선택은 DB 계약 7종 안에서만: AI 음악은 '기타' + 한 줄 'AI 음악', 나머지 6종은 같은 이름 하나", () => {
-    const music = PORTFOLIO_ITEMS.find((w) => w.category === "music")!;
-    expect(music.presetServices).toEqual(["기타"]);
-    expect(music.presetOther).toBe("AI 음악");
-    const rest = PORTFOLIO_ITEMS.filter((w) => w.category !== "music");
-    expect(rest.map((w) => w.presetServices)).toEqual([["홈페이지 제작"], ["쇼츠·릴스 영상"], ["로고 제작"], ["광고·상품 이미지"], ["상세페이지 제작"], ["SNS 콘텐츠"]]);
-    for (const w of rest) expect(w.presetOther).toBeUndefined();
-    // 폼 7종 중 '기타'를 뺀 6종이 모두 카드로 하나씩
-    expect(new Set(rest.flatMap((w) => w.presetServices))).toEqual(new Set(SERVICE_OPTIONS.filter((o) => o !== "기타")));
+  it("상담 미리 선택은 DB 계약 서비스 안에서만: 카드 7장이 서로 다른 서비스 하나씩(AI 음악은 '음악 제작'), 기타 한 줄 미리 채움 없음", () => {
+    expect(PORTFOLIO_ITEMS.map((w) => w.presetServices)).toEqual([["홈페이지 제작"], ["쇼츠·릴스 영상"], ["로고 제작"], ["광고·상품 이미지"], ["상세페이지 제작"], ["SNS 콘텐츠"], ["음악 제작"]]);
+    for (const w of PORTFOLIO_ITEMS) expect(w.presetOther).toBeUndefined();
+    // 카드가 없는 서비스는 '프로그램 개발'·'앱 개발'·'기타'뿐(CLIENT-PROGRESS-01 에서 폼에만 더함)
+    const used = new Set(PORTFOLIO_ITEMS.flatMap((w) => w.presetServices));
+    expect(SERVICE_OPTIONS.filter((o) => !used.has(o))).toEqual(["프로그램 개발", "앱 개발", "기타"]);
   });
 
   it("첫 화면: 카드 7장(분류 필 8개, '전체'만 눌림), 닫힌 dialog, 배지는 모두 '콘셉트 시안'", () => {

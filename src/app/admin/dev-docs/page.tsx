@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { listRequestProjects } from "@/features/admin/request-projects";
+import { STAGE_LABELS, STAGES } from "@/features/client-progress/contract";
 import { TASK_STATUS_LABELS, TASK_STATUSES } from "@/features/dev-docs/contract";
 import styles from "../../ui.module.css";
 import { adminMetadata, kstDateTime } from "../admin-parts";
@@ -57,6 +59,8 @@ async function Overview() {
           </ul>
         )}
       </section>
+
+      <ClientProjects />
 
       <section className={styles.section} aria-labelledby="dd-roles">
         <h2 id="dd-roles" className={styles.subtitle}>
@@ -127,5 +131,45 @@ async function Overview() {
         </p>
       </section>
     </>
+  );
+}
+
+/**
+ * CLIENT-PROGRESS-01: 고객 신청 프로젝트 7단계별 수(개발 작업과 섞지 않고 따로). 건수를 누르면 신청 프로젝트 목록으로.
+ * 못 읽으면 이 칸만 안내하고 나머지 화면은 그대로 보인다.
+ */
+async function ClientProjects() {
+  const r = await listRequestProjects({ limit: 1 });
+  const total = r.ok ? Object.values(r.data.counts).reduce((a, b) => a + (b ?? 0), 0) : 0;
+  return (
+    <section className={styles.section} aria-labelledby="dd-client-projects">
+      <h2 id="dd-client-projects" className={styles.subtitle}>
+        고객 프로젝트 현황 <span className={styles.muted}>(전체 {total}개)</span>
+      </h2>
+      {!r.ok ? (
+        <p className={styles.error} role="alert">
+          {r.message}
+        </p>
+      ) : total === 0 ? (
+        <p className={styles.muted}>아직 고객 신청 프로젝트가 없습니다. 홈페이지 상담 신청이 들어오면 고른 서비스마다 자동으로 생깁니다.</p>
+      ) : (
+        <>
+          <ul className={ad.totals} aria-label="단계별 고객 프로젝트 수">
+            {[...STAGES, "stopped" as const].map((s) => (
+              <li key={s}>
+                <Link href={`/admin/projects?stage=${s}`}>
+                  {STAGE_LABELS[s]} <strong className={ad.totalValue}>{r.data.counts[s] ?? 0}</strong>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {r.data.stale > 0 ? (
+            <p className={styles.warnNotice} role="note">
+              3일 넘게 단계가 그대로인 진행 중 프로젝트 {r.data.stale}개 — <Link href="/admin/projects">신청 프로젝트에서 보기</Link>
+            </p>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }

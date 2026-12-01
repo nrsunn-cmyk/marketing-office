@@ -30,7 +30,7 @@ export type PortfolioItem = {
   deliverables?: string[];
   /** https:// 만 허용(그 밖이면 링크를 그리지 않는다) */
   liveUrl?: string;
-  /** '이 서비스로 상담하기' 때 #contact 폼에서 미리 고를 서비스(폼 항목 이름 그대로, PUBLIC_INQUIRY_SERVICES 7종) */
+  /** '이 서비스로 상담하기' 때 #contact 폼에서 미리 고를 서비스(폼 항목 이름 그대로, PUBLIC_INQUIRY_SERVICES 10종) */
   presetServices: ServiceOption[];
   /** 폼에 같은 항목이 없는 서비스(AI 음악)는 '기타'를 고르고 그 한 줄 칸에 미리 적을 글자 */
   presetOther?: string;
@@ -132,9 +132,8 @@ export const PORTFOLIO_ITEMS: readonly PortfolioItem[] = [
     summary: "브랜드 필름과 매장을 위한 맞춤형 AI 오리지널 BGM 및 시그니처 사운드 디자인 시안입니다.",
     thumbnailSrc: `${IMG}/card-music.jpg`,
     thumbnailAlt: "검은 사운드 콘솔 위에 뜬 홀로그램 음파(AI 음악 콘셉트 시안)",
-    // 상담 폼에는 AI 음악 항목이 없다(DB 계약 7종 그대로) → '기타' + 한 줄 칸에 'AI 음악'
-    presetServices: ["기타"],
-    presetOther: "AI 음악",
+    // CLIENT-PROGRESS-01: 상담 폼에 '음악 제작'이 생겨 그 항목을 고른다(전에는 '기타' + 'AI 음악')
+    presetServices: ["음악 제작"],
   },
 ];
 

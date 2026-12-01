@@ -7,7 +7,7 @@
  */
 
 /** 제작 희망 서비스 표시값(화면 순서). DB 에는 코드로 저장한다. */
-export const PUBLIC_INQUIRY_SERVICES = ["홈페이지 제작", "상세페이지 제작", "쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지", "SNS 콘텐츠", "기타"] as const;
+export const PUBLIC_INQUIRY_SERVICES = ["홈페이지 제작", "상세페이지 제작", "쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지", "SNS 콘텐츠", "프로그램 개발", "앱 개발", "음악 제작", "기타"] as const;
 export type PublicInquiryService = (typeof PUBLIC_INQUIRY_SERVICES)[number];
 
 export const PUBLIC_INQUIRY_SERVICE_CODES = {
@@ -17,6 +17,10 @@ export const PUBLIC_INQUIRY_SERVICE_CODES = {
   "로고 제작": "logo",
   "광고·상품 이미지": "ad_image",
   "SNS 콘텐츠": "sns_content",
+  // CLIENT-PROGRESS-01: migration 20261201004000 이 허용 목록에 더한 세 종류(Backend 계약 msg_437b3ff80fa2)
+  "프로그램 개발": "program",
+  "앱 개발": "app",
+  "음악 제작": "music",
   기타: "other",
 } as const satisfies Record<PublicInquiryService, string>;
 export type PublicInquiryServiceCode = (typeof PUBLIC_INQUIRY_SERVICE_CODES)[PublicInquiryService];

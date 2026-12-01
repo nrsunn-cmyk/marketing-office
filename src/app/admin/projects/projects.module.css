@@ -1,0 +1,83 @@
+/* CLIENT-PROGRESS-01 P2 신청 프로젝트 화면(임시 배치 — AGY 1·2·3안 확정 뒤 바꾼다). 색·간격은 토큰만 */
+
+/* 7단계 진행 막대: 지난 단계·지금 단계·남은 단계. 좁은 화면에서는 줄을 바꾼다 */
+.stageBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stage;
+}
+
+.stageBar li {
+  flex: 1 1 7rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  counter-increment: stage;
+}
+
+.stageBar li::before {
+  content: counter(stage) ". ";
+}
+
+.stageDone {
+  border-color: var(--success-border) !important;
+  color: var(--success-text) !important;
+  background: var(--success-bg);
+}
+
+.stageNow {
+  border-color: var(--primary-500) !important;
+  color: var(--text-main) !important;
+  background: var(--primary-50);
+  font-weight: 700;
+}
+
+.stageStopped {
+  color: var(--warning-text);
+}
+
+.block {
+  margin: var(--space-6) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.block h2 {
+  margin-top: 0;
+  font-size: var(--font-size-lg);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.record {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.record > summary {
+  cursor: pointer;
+}
+
+.checkList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

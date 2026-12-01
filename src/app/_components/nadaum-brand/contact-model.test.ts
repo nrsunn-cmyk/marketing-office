@@ -57,7 +57,7 @@ describe("상담 폼 입력 검사", () => {
   it("카드 미리 선택은 기존 선택을 지우지 않고 더한다(화면 순서 유지)", () => {
     expect(mergePreset(["로고 제작"], ["쇼츠·릴스 영상", "광고·상품 이미지"])).toEqual(["쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지"]);
     expect(mergePreset(["홈페이지 제작"], ["홈페이지 제작"])).toEqual(["홈페이지 제작"]);
-    expect(SERVICE_OPTIONS).toHaveLength(7);
+    expect(SERVICE_OPTIONS).toHaveLength(10);
   });
 });
 

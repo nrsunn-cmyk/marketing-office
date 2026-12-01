@@ -175,7 +175,7 @@ describe("나다움브랜드 공개 화면", () => {
     expect(AUTH_NAV).toEqual({ href: "/login", label: "로그인·가입" });
     const nav = html.match(/<nav [^>]*aria-label="주 메뉴"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const menu = nav.match(/<ul [\s\S]*?<\/ul>/)?.[0] ?? "";
-    expect(text(menu).trim()).toBe("작업물 컬렉션 자주 묻는 질문 로그인·가입");
+    expect(text(menu).trim()).toBe("작업물 컬렉션 자주 묻는 질문 진행 조회 로그인·가입");
     expect(menu).toMatch(/<li class="navMenuAuth"><a [^>]*href="\/login"[^>]*>로그인·가입<\/a><\/li><\/ul>$/);
     const desktop = nav.slice(nav.indexOf("</details>") + "</details>".length);
     expect(text(desktop).trim()).toBe(`${CTA.contact} 로그인·가입`);

@@ -149,4 +149,13 @@ describe("Proxy 로그인 돌아갈 주소(next)", () => {
     }
     expect(S.rpcCalls).toEqual([]);
   });
+
+  it("고객 진행 조회 /progress 는 로그인 없이 연다(CLIENT-PROGRESS-FRONT-01). 비슷한 다른 주소는 그대로 /login", async () => {
+    expect((await proxy(req("/progress"))).status).toBe(200);
+    expect((await proxy(req("/progress?ref=ND-261201-ABCDEF"))).status).toBe(200);
+    for (const p of ["/progress/x", "/progresses", "/admin/progress"]) {
+      const r = await proxy(req(p));
+      expect(r.status, p).toBe(307);
+    }
+  });
 });
