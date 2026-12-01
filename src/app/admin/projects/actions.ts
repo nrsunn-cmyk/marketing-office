@@ -1,7 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { hideProjectRecord, saveProjectItem, saveProjectUpdate, saveRequestProject, setRequestProjectStage } from "@/features/admin/request-projects";
+import {
+  adminItemFileUrl,
+  beginItemUpload,
+  finishItemUpload,
+  hideProjectRecord,
+  PROGRESS_BUCKET,
+  removeItemFile,
+  saveProjectItem,
+  saveProjectUpdate,
+  saveRequestProject,
+  setRequestProjectStage,
+} from "@/features/admin/request-projects";
 import type { FormState } from "../../_components/form-state";
 
 /** CLIENT-PROGRESS-01 P2 「신청 프로젝트」 관리자 동작. 계약 함수(request-projects.ts)만 부른다 */
@@ -75,4 +86,45 @@ export async function hideRecordAction(_prev: FormState, fd: FormData): Promise<
   const r = await hideProjectRecord({ type: s(fd, "type"), id: s(fd, "id"), revision: n(fd, "revision") ?? -1 });
   if (!r.ok) return { message: r.message };
   return done(projectId, "숨겼습니다. 고객 화면에서도 보이지 않습니다.");
+}
+
+// ─────────────────────────────────────────────
+// P5 자료함 파일(관리자). 브라우저: beginUploadAction → uploadUrl 로 PUT(실제 바이트 진행) → finishUploadAction
+// ─────────────────────────────────────────────
+export type StepResult<T> = { ok: true; data: T } | { ok: false; message: string };
+
+/** 저장소 서명 올리기 주소(supabase-js uploadToSignedUrl 과 같은 경로, 공개 주소만) */
+function signedUploadUrl(path: string, token: string): string | null {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
+  if (!base) return null;
+  const u = new URL(`${base}/storage/v1/object/upload/sign/${PROGRESS_BUCKET}/${path.split("/").map(encodeURIComponent).join("/")}`);
+  u.searchParams.set("token", token);
+  return u.toString();
+}
+
+export async function beginUploadAction(input: { itemId: string; fileName: string; mime: string; size: number }): Promise<StepResult<{ uploadId: string; uploadUrl: string; expiresAt: string }>> {
+  const r = await beginItemUpload(input);
+  if (!r.ok) return { ok: false, message: r.message };
+  const uploadUrl = signedUploadUrl(r.data.path, r.data.token);
+  if (!uploadUrl) return { ok: false, message: "올리기를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  return { ok: true, data: { uploadId: r.data.uploadId, uploadUrl, expiresAt: r.data.expiresAt } };
+}
+
+export async function finishUploadAction(input: { projectId: string; uploadId: string; sha256: string | null; revision: number }): Promise<StepResult<null>> {
+  const r = await finishItemUpload({ uploadId: input.uploadId, sha256: input.sha256, revision: input.revision });
+  if (!r.ok) return { ok: false, message: r.message };
+  done(input.projectId, "파일을 붙였습니다.");
+  return { ok: true, data: null };
+}
+
+export async function removeFileAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const projectId = s(fd, "projectId");
+  const r = await removeItemFile({ itemId: s(fd, "itemId"), revision: n(fd, "revision") ?? -1 });
+  if (!r.ok) return { message: r.message };
+  return done(projectId, "파일을 뗐습니다. 고객 화면에서도 사라집니다.");
+}
+
+export async function adminFileUrlAction(itemId: string): Promise<StepResult<{ url: string }>> {
+  const r = await adminItemFileUrl(itemId);
+  return r.ok ? { ok: true, data: r.data } : { ok: false, message: r.message };
 }

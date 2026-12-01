@@ -18,7 +18,8 @@ import { ActionForm } from "../../../_components/action-form";
 import { AppNav } from "../../../_components/app-nav";
 import styles from "../../../ui.module.css";
 import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../../admin-parts";
-import { hideRecordAction, saveItemAction, saveProjectAction, saveUpdateAction, setStageAction } from "../actions";
+import { adminFileUrlAction, beginUploadAction, finishUploadAction, hideRecordAction, removeFileAction, saveItemAction, saveProjectAction, saveUpdateAction, setStageAction } from "../actions";
+import { ItemFileControls } from "../item-file";
 import { StageBar } from "../project-parts";
 import pr from "../projects.module.css";
 
@@ -160,7 +161,7 @@ function ItemFields({ it, prefix }: { it?: ProjectItem; prefix: string }) {
         </div>
       </div>
       <div className={styles.field}>
-        <label htmlFor={`${prefix}-link`}>링크(https://…, 파일 올리기는 다음 단계에서 추가)</label>
+        <label htmlFor={`${prefix}-link`}>링크(https://…, 파일 대신 쓸 때)</label>
         <input id={`${prefix}-link`} name="linkUrl" type="url" maxLength={LIMITS.linkUrl} defaultValue={it?.linkUrl ?? ""} />
       </div>
       <div className={styles.field}>
@@ -192,7 +193,8 @@ function ItemsPanel({ p }: { p: RequestProjectDetail }) {
                 <summary>
                   {it.title}
                   {it.docStatus ? ` · ${DOC_STATUS_LABELS[it.docStatus]}` : ""}
-                  {it.stage ? ` · ${STAGE_LABELS[it.stage]}` : ""} · {it.clientVisible ? "고객에게 보임" : "내부용"}
+                  {it.stage ? ` · ${STAGE_LABELS[it.stage]}` : ""}
+                  {it.hasFile ? " · 파일 있음" : it.linkUrl ? " · 링크" : ""} · {it.clientVisible ? "고객에게 보임" : "내부용"}
                 </summary>
                 {it.linkUrl ? (
                   <p>
@@ -202,6 +204,23 @@ function ItemsPanel({ p }: { p: RequestProjectDetail }) {
                   </p>
                 ) : null}
                 {it.description ? <p className={styles.pre}>{it.description}</p> : null}
+                <ItemFileControls
+                  projectId={p.id}
+                  itemId={it.id}
+                  revision={it.revision}
+                  fileName={it.fileName}
+                  fileBytes={it.fileBytes}
+                  begin={beginUploadAction}
+                  finish={finishUploadAction}
+                  fileUrl={adminFileUrlAction}
+                />
+                {it.hasFile ? (
+                  <ActionForm action={removeFileAction} submitLabel="파일 떼기" variant="secondary">
+                    <input type="hidden" name="projectId" value={p.id} />
+                    <input type="hidden" name="itemId" value={it.id} />
+                    <input type="hidden" name="revision" value={it.revision} />
+                  </ActionForm>
+                ) : null}
                 <ActionForm action={saveItemAction} submitLabel="자료 고치기" variant="secondary">
                   <input type="hidden" name="projectId" value={p.id} />
                   <input type="hidden" name="itemId" value={it.id} />

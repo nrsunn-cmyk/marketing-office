@@ -1,4 +1,4 @@
--- CLIENT-PROGRESS-01 P1: 고객 신청 프로젝트 진행 관리(주인님 지시 2026-12-01)
+-- CLIENT-PROGRESS-01 P1 (배포 번호: 처음 20261201001000 → 운영에 먼저 들어간 20261201003000 뒤로 번호만 바꿈, 내용 같음): 고객 신청 프로젝트 진행 관리(주인님 지시 2026-12-01)
 -- 플랜: C:/nadaum/Plan/Claude-Backend-20261201/CLIENT-PROGRESS-PLAN-01.md
 --
 -- 원칙
@@ -7,7 +7,8 @@
 --   2) 프로젝트마다 7단계(접수→상담 중→견적 안내→계약→작업 중→검수·수정→완료) + 진행 종료(stopped).
 --      관리자는 앞뒤 어느 단계로든 바꿀 수 있고, 바꿀 때마다 이력이 남는다.
 --   3) 프로젝트별 자료함(필요 문서·이미지·작업 결과물·기타)과 중간 결과 기록. 각각 「고객 공개」 여부를 따로 둔다.
---   4) 고객은 접수번호 + 전화 뒤 4자리로 조회한다(가입 없음). 서버 서명이 있어야 받고(익명·로그인 모두, 상담 접수와 같다), 틀리면 잠근다.
+--   4) 고객은 접수번호 + 전화 뒤 4자리로 조회한다(가입 없음). 서버 서명이 있어야 받고(익명·로그인 모두, 상담 접수와 같다), 틀리면 잠근다
+--      (접수번호+접속자 단위, 접수번호 전체 잠금은 성공한 적 있는 접속자 제외 — app.progress_lookup_gate).
 --      고객 공개로 표시한 자료·기록만 돌려주고, 전화번호·요청 내용·내부 메모는 내지 않는다.
 --   5) 새 표는 모두 RLS 켜고 권한 0. 읽기·쓰기는 아래 정의자 RPC 로만.
 --   6) 상담을 지우면(개인정보 파기) 프로젝트·이력·자료·기록도 함께 지워진다(on delete cascade).
@@ -182,16 +183,50 @@ begin
   end loop;
 end $$;
 
--- 실패 잠금 숫자(한 곳)
+-- 실패 잠금 숫자(한 곳). Tester QA-CLIENT-PROGRESS-P4-01 ②: 접수번호만 아는 남이 일부러 틀려 고객 조회를 막지 못하게 접수번호+접속자 단위로 잠근다
 create or replace function app.progress_lookup_limit(p_name text) returns int
 language sql immutable set search_path = '' as $$
   select case p_name
-    when 'per_ref_10min' then 5       -- 같은 접수번호로 10분에 5번 틀리면 잠금
-    when 'per_client_10min' then 10   -- 같은 접속자가 10분에 10번 틀리면 잠금
-    when 'global_hour' then 300       -- 전체 실패가 시간당 300번이면 잠금
+    when 'per_ref_client_10min' then 5  -- 같은 접수번호·같은 접속자가 10분에 5번 틀리면 그 접속자만 잠금
+    when 'per_client_10min' then 10     -- 같은 접속자가(접수번호 상관없이) 10분에 10번 틀리면 잠금
+    when 'per_ref_hour' then 20         -- 한 접수번호에 1시간 20번 틀리면 잠금(이 번호로 조회에 성공한 적 있는 접속자는 제외)
+    when 'global_hour' then 300         -- 전체 실패가 시간당 300번이면 잠금
   end
 $$;
 revoke execute on function app.progress_lookup_limit(text) from public, anon, authenticated;
+
+-- 잠금 판정(고객 조회·파일 받기 공용). 'OK' 또는 'RATE_LIMITED'.
+-- 같은 접속자·같은 접수번호는 한 줄로 세운다(동시 요청으로 넘지 못하게, 순서: 접속자 → 접수번호).
+-- 실패 기록은 하루, 성공 기록은 30일 둔다(성공한 접속자를 접수번호 잠금에서 빼려고).
+create or replace function app.progress_lookup_gate(p_ref text, p_client text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  n int;
+begin
+  perform pg_advisory_xact_lock(hashtext('progress_lookup_client:' || p_client));
+  perform pg_advisory_xact_lock(hashtext('progress_lookup_ref:' || p_ref));
+  delete from app.progress_lookup_attempts a where (not a.ok and a.at < now() - interval '1 day') or a.at < now() - interval '30 days';
+  select count(*) into n from app.progress_lookup_attempts a
+   where a.ref_code = p_ref and a.client_hash = p_client and not a.ok and a.at > now() - interval '10 minutes';
+  if n >= app.progress_lookup_limit('per_ref_client_10min') then
+    return 'RATE_LIMITED';
+  end if;
+  select count(*) into n from app.progress_lookup_attempts a where a.client_hash = p_client and not a.ok and a.at > now() - interval '10 minutes';
+  if n >= app.progress_lookup_limit('per_client_10min') then
+    return 'RATE_LIMITED';
+  end if;
+  select count(*) into n from app.progress_lookup_attempts a where a.ref_code = p_ref and not a.ok and a.at > now() - interval '1 hour';
+  if n >= app.progress_lookup_limit('per_ref_hour')
+     and not exists (select 1 from app.progress_lookup_attempts a where a.ref_code = p_ref and a.client_hash = p_client and a.ok) then
+    return 'RATE_LIMITED';
+  end if;
+  select count(*) into n from app.progress_lookup_attempts a where not a.ok and a.at > now() - interval '1 hour';
+  if n >= app.progress_lookup_limit('global_hour') then
+    return 'RATE_LIMITED';
+  end if;
+  return 'OK';
+end $$;
+revoke execute on function app.progress_lookup_gate(text, text) from public, anon, authenticated;
 
 -- ─────────────────────────────────────────────
 -- 2) 상담 상태 ↔ 프로젝트 단계 맞춤
@@ -678,19 +713,7 @@ begin
   end if;
 
   -- 같은 접수번호·접속자는 한 줄로 세운다(동시 요청으로 잠금을 넘지 못하게). 순서: 접속자 → 접수번호
-  perform pg_advisory_xact_lock(hashtext('progress_lookup_client:' || p_client_hash));
-  perform pg_advisory_xact_lock(hashtext('progress_lookup_ref:' || rc));
-  delete from app.progress_lookup_attempts a where a.at < now() - interval '1 day';
-  select count(*) into n from app.progress_lookup_attempts a where a.ref_code = rc and not a.ok and a.at > now() - interval '10 minutes';
-  if n >= app.progress_lookup_limit('per_ref_10min') then
-    return jsonb_build_object('ok', false, 'error', 'RATE_LIMITED');
-  end if;
-  select count(*) into n from app.progress_lookup_attempts a where a.client_hash = p_client_hash and not a.ok and a.at > now() - interval '10 minutes';
-  if n >= app.progress_lookup_limit('per_client_10min') then
-    return jsonb_build_object('ok', false, 'error', 'RATE_LIMITED');
-  end if;
-  select count(*) into n from app.progress_lookup_attempts a where not a.ok and a.at > now() - interval '1 hour';
-  if n >= app.progress_lookup_limit('global_hour') then
+  if app.progress_lookup_gate(rc, p_client_hash) <> 'OK' then
     return jsonb_build_object('ok', false, 'error', 'RATE_LIMITED');
   end if;
 

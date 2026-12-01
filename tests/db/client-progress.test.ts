@@ -1,4 +1,4 @@
-// CLIENT-PROGRESS-01 P1 (20261201001000): 고객 신청 프로젝트 진행 관리(합성 데이터)
+// CLIENT-PROGRESS-01 P1 (20261201004000): 고객 신청 프로젝트 진행 관리(합성 데이터)
 import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -239,14 +239,26 @@ describe("고객 조회", () => {
     // 로그인한 상태(관리자 등)에서 불러도 같다
     expect(((await lookup(q.ref, q.last4, "203.0.113.9", { role: adminId })) as { ok: boolean }).ok).toBe(true);
   });
-  it("틀리면 이유 구분 없이 NOT_FOUND, 같은 접수번호 5번 틀리면 맞아도 잠금", async () => {
+  it("틀리면 이유 구분 없이 NOT_FOUND, 같은 접속자가 같은 번호로 5번 틀리면 그 접속자만 잠금(다른 접속자는 조회됨)", async () => {
     const q = await submit(["로고 제작"]);
     expect(await lookup("ND-000000-ABCDEF", q.last4, "203.0.113.20")).toEqual({ ok: false, error: "NOT_FOUND" });
-    for (let i = 0; i < 5; i++) expect(await lookup(q.ref, "0000", `203.0.113.${30 + i}`)).toEqual({ ok: false, error: "NOT_FOUND" });
-    expect(await lookup(q.ref, q.last4, "203.0.113.99")).toEqual({ ok: false, error: "RATE_LIMITED" });
+    for (let i = 0; i < 5; i++) expect(await lookup(q.ref, "0000", "203.0.113.30")).toEqual({ ok: false, error: "NOT_FOUND" });
+    expect(await lookup(q.ref, q.last4, "203.0.113.30")).toEqual({ ok: false, error: "RATE_LIMITED" });
+    // 남이 잠금을 걸어도 진짜 고객(다른 접속자)은 조회된다(Tester QA-CLIENT-PROGRESS-P4-01 ②)
+    expect(((await lookup(q.ref, q.last4, "203.0.113.31")) as { ok: boolean }).ok).toBe(true);
     // 10분이 지나면 풀린다
     await db.query("update app.progress_lookup_attempts set at = at - interval '11 minutes' where ref_code = $1", [q.ref]);
-    expect(((await lookup(q.ref, q.last4, "203.0.113.99")) as { ok: boolean }).ok).toBe(true);
+    expect(((await lookup(q.ref, q.last4, "203.0.113.30")) as { ok: boolean }).ok).toBe(true);
+  });
+  it("여러 접속자가 한 번호로 1시간 20번 틀리면 번호 잠금, 그 번호로 조회에 성공한 적 있는 접속자는 계속 조회됨", async () => {
+    const q = await submit(["로고 제작"]);
+    expect(((await lookup(q.ref, q.last4, "203.0.113.60")) as { ok: boolean }).ok).toBe(true); // 진짜 고객이 전에 본 적 있음
+    for (let i = 0; i < 20; i++) expect(await lookup(q.ref, "0000", `198.51.100.${i + 1}`)).toEqual({ ok: false, error: "NOT_FOUND" });
+    expect(await lookup(q.ref, q.last4, "203.0.113.61")).toEqual({ ok: false, error: "RATE_LIMITED" }); // 처음 보는 접속자는 막힘
+    expect(((await lookup(q.ref, q.last4, "203.0.113.60")) as { ok: boolean }).ok).toBe(true); // 본 적 있는 고객은 그대로
+    // 1시간이 지나면 풀린다
+    await db.query("update app.progress_lookup_attempts set at = at - interval '61 minutes' where ref_code = $1 and not ok", [q.ref]);
+    expect(((await lookup(q.ref, q.last4, "203.0.113.61")) as { ok: boolean }).ok).toBe(true);
   });
   it("같은 접속자가 여러 접수번호로 10번 틀리면 잠금", async () => {
     const q = await submit(["로고 제작"]);
@@ -287,11 +299,14 @@ describe("파기·목록", () => {
   });
 });
 
-const ROLLBACK = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan", "Claude-Backend-20261201", "CLIENT-PROGRESS", "rollback_20261201001000.sql");
+const ROLLBACK = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan", "Claude-Backend-20261201", "CLIENT-PROGRESS", "rollback_20261201004000.sql");
 const hasRollback = (() => { try { readFileSync(ROLLBACK); return true; } catch { return false; } })();
 // 되돌림 SQL 은 이 PC 의 Plan 폴더에만 있다(CI 에는 없어 건너뜀)
 describe.skipIf(!hasRollback)("되돌림", () => {
   it("rollback 파일을 적용하면 새 표·함수·트리거가 사라지고 접수는 그대로 된다", async () => {
+    // P5(파일) 표가 자료 표에 걸려 있으므로 P5 되돌림을 먼저(저장소 파일은 서버가 먼저 지운다고 보고 비운다)
+    await db.exec("delete from storage.objects where bucket_id = 'client-progress'");
+    await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201004000", "rollback_20261201005000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
     const sql = readFileSync(ROLLBACK, "utf8").replace(/^delete from supabase_migrations.*$/m, "");
     await db.exec(sql);
     const r = await one<{ t: string | null; f: string | null }>(db, "select to_regclass('app.request_projects')::text as t, to_regprocedure('public.public_lookup_progress(text, text, text, bigint, uuid, text)')::text as f");

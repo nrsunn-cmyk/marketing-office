@@ -1,6 +1,6 @@
 /**
  * CLIENT-PROGRESS-01 고객 신청 프로젝트 계약(관리자 화면·고객 화면·서버 공용, 서버 전용 코드 없음).
- * 원본: migration 20261201001000_client_progress.sql. 플랜: Plan/Claude-Backend-20261201/CLIENT-PROGRESS-PLAN-01.md
+ * 원본: migration 20261201004000_client_progress.sql. 플랜: Plan/Claude-Backend-20261201/CLIENT-PROGRESS-PLAN-01.md
  */
 
 /** 7단계 + 진행 종료. 순서가 화면 진행 막대 순서다 */
@@ -59,3 +59,17 @@ export const LIMITS = { projectTitle: 80, itemTitle: 120, itemDescription: 2000,
 /** 고객 조회 입력 형식 */
 export const REF_CODE_RE = /^ND-[0-9]{6}-[0-9A-F]{6}$/;
 export const PHONE_LAST4_RE = /^[0-9]{4}$/;
+
+/** P5 자료함 파일: 버킷 client-progress 와 같은 형식·크기(DB app.client_progress_mime_ok). SVG·HTML 등 실행 가능 형식은 없다 */
+export const UPLOAD_MIMES = [
+  "image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "application/zip", "text/plain",
+  "video/mp4", "audio/mpeg", "audio/wav", "audio/mp4",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwpx",
+] as const;
+export const UPLOAD_MAX_BYTES = 52428800;
+export const isUploadMime = (v: unknown): v is (typeof UPLOAD_MIMES)[number] => typeof v === "string" && (UPLOAD_MIMES as readonly string[]).includes(v);
+/** 파일 선택 창 accept 값 */
+export const UPLOAD_ACCEPT = [...UPLOAD_MIMES, ".hwp", ".hwpx"].join(",");

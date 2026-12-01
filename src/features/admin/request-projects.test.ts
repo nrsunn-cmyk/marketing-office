@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const st = vi.hoisted(() => ({
   calls: [] as Array<{ fn: string; args?: Record<string, unknown> }>,
   result: {} as Record<string, { data: unknown; error: unknown }>,
+  storage: [] as Array<{ op: string; args: unknown[] }>,
+  signFail: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -12,6 +14,22 @@ vi.mock("@/server/supabase/server", () => ({
     rpc: async (fn: string, args?: Record<string, unknown>) => {
       st.calls.push({ fn, args });
       return st.result[fn] ?? { data: null, error: null };
+    },
+    storage: {
+      from: (bucket: string) => ({
+        createSignedUploadUrl: async (path: string) => {
+          st.storage.push({ op: "createSignedUploadUrl", args: [bucket, path] });
+          return st.signFail ? { data: null, error: { message: "denied" } } : { data: { token: "tok", path }, error: null };
+        },
+        createSignedUrl: async (path: string, sec: number, opt: unknown) => {
+          st.storage.push({ op: "createSignedUrl", args: [bucket, path, sec, opt] });
+          return { data: { signedUrl: `https://s.test/${path}?token=t&download=` }, error: null };
+        },
+        remove: async (paths: string[]) => {
+          st.storage.push({ op: "remove", args: [bucket, paths] });
+          return { data: null, error: null };
+        },
+      }),
     },
   }),
 }));
@@ -23,6 +41,8 @@ const row = { id: ID, inquiry_id: ID2, ref_code: "ND-261201-ABCDEF", company_nam
 let errSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   st.calls.length = 0;
+  st.storage.length = 0;
+  st.signFail = false;
   st.result = {};
   errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -114,5 +134,50 @@ describe("쓰기", () => {
     expect(await m.hideProjectRecord({ type: "project", id: ID, revision: 1 })).toMatchObject({ ok: false, code: "NOT_FOUND" });
     await m.hideProjectRecord({ type: "item", id: ID, revision: 1 });
     expect(st.calls[0]).toEqual({ fn: "admin_hide_request_project_record", args: { p_type: "item", p_id: ID, p_expected_revision: 1 } });
+  });
+});
+
+describe("자료함 파일(P5)", () => {
+  it("올리기 예약: 이름·형식·크기 검사(DB 부르기 전), 통과하면 예약 뒤 서명 올리기 토큰", async () => {
+    for (const bad of [
+      { fileName: "a/b.png", mime: "image/png", size: 10 },
+      { fileName: "a\\b.png", mime: "image/png", size: 10 }, // 역슬래시
+      { fileName: "a\u0001.png", mime: "image/png", size: 10 }, // 제어 문자
+      { fileName: "a.svg", mime: "image/svg+xml", size: 10 },
+      { fileName: "a.png", mime: "image/png", size: 52428801 },
+      { fileName: " ", mime: "image/png", size: 10 },
+    ]) expect(await m.beginItemUpload({ itemId: ID, ...bad })).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(st.calls).toEqual([]);
+    st.result.admin_begin_project_item_upload = { data: { upload_id: ID2, storage_key: `p/${ID}/${ID2}.png` }, error: null };
+    const r = await m.beginItemUpload({ itemId: ID, fileName: " 최종 시안.png ", mime: "image/png", size: 10 });
+    expect(st.calls[0]!.args).toEqual({ p_item_id: ID, p_file_name: "최종 시안.png", p_mime: "image/png", p_size: 10 });
+    expect(st.storage).toEqual([{ op: "createSignedUploadUrl", args: ["client-progress", `p/${ID}/${ID2}.png`] }]);
+    expect(r).toEqual({ ok: true, data: { uploadId: ID2, path: `p/${ID}/${ID2}.png`, token: "tok", expiresAt: "" } });
+  });
+  it("서명 올리기 주소를 못 만들면 일반 오류(저장소 메시지는 화면·기록에 없음)", async () => {
+    st.result.admin_begin_project_item_upload = { data: { upload_id: ID2, storage_key: "k" }, error: null };
+    st.signFail = true;
+    expect(await m.beginItemUpload({ itemId: ID, fileName: "a.png", mime: "image/png", size: 10 })).toMatchObject({ ok: false, code: "ERROR" });
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain("denied");
+  });
+  it("확정 뒤 지울 파일을 저장소에서 지우고 DB 에 확인한다", async () => {
+    st.result.admin_finish_project_item_upload = { data: { id: ID, revision: 4 }, error: null };
+    st.result.admin_list_progress_file_trash = { data: ["old/key.png"], error: null };
+    st.result.admin_confirm_progress_file_trash = { data: 1, error: null };
+    expect(await m.finishItemUpload({ uploadId: ID2, sha256: "A".repeat(64), revision: 3 })).toEqual({ ok: true, data: { id: ID, revision: 4 } });
+    expect(st.calls[0]!.args).toEqual({ p_upload_id: ID2, p_sha256: "a".repeat(64), p_expected_revision: 3 });
+    expect(st.storage).toEqual([{ op: "remove", args: ["client-progress", ["old/key.png"]] }]);
+    expect(st.calls.map((c) => c.fn)).toEqual(["admin_finish_project_item_upload", "admin_list_progress_file_trash", "admin_confirm_progress_file_trash"]);
+  });
+  it("관리자 받기 링크는 60초·내려받기·한글 이름 한 번만 인코딩", async () => {
+    st.result.admin_project_item_file = { data: { storage_key: "p/i/u.pdf", file_name: "견적서.pdf" }, error: null };
+    const r = await m.adminItemFileUrl(ID);
+    expect(st.storage[0]).toEqual({ op: "createSignedUrl", args: ["client-progress", "p/i/u.pdf", 60, { download: true }] });
+    expect(r.ok && new URL(r.data.url).searchParams.get("download")).toBe("견적서.pdf");
+  });
+  it("지울 파일이 없으면 저장소를 부르지 않는다", async () => {
+    st.result.admin_list_progress_file_trash = { data: [], error: null };
+    expect(await m.purgeProgressFileTrash()).toEqual({ ok: true, data: 0 });
+    expect(st.storage).toEqual([]);
   });
 });
