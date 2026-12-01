@@ -241,6 +241,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_public_inquiry_new_count",
       "admin_remove_project_item_file",
       "admin_remove_signup_allowlist",
+      "admin_request_project_open_count",
       "admin_resume_account",
       "admin_retry_notify",
       "admin_save_request_project",
@@ -253,6 +254,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_set_public_inquiry_status",
       "admin_set_request_project_stage",
       "admin_suspend_account",
+      "admin_unhide_request_project_record",
       "admin_usage_summary",
       "admin_whoami",
     ]);

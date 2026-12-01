@@ -62,6 +62,19 @@ export async function InquiryBadge({ active }: { active: boolean }) {
   return <span className={active ? `${ad.tabBadge} ${ad.tabBadgeActive}` : ad.tabBadge}>{text}</span>;
 }
 
+/** CLIENT-PROGRESS-01 「신청 프로젝트」 탭 배지: 진행 중(완료·진행 종료 제외) 수. 열람 기록 없음, 못 읽거나 0이면 숨김 */
+// 필요할 때만 불러온다(이 파일을 쓰는 시험들의 모의 구성에 서버 전용 모듈을 끌어들이지 않게)
+export const adminProjectOpenCount = cache(async () => (await import("@/features/admin/request-projects")).requestProjectOpenCount());
+export function projectBadgeText(n: number | null): string | null {
+  if (n === null || !Number.isFinite(n) || n <= 0) return null;
+  return `진행 ${n > 99 ? "99+" : n}`;
+}
+export async function ProjectBadge({ active }: { active: boolean }) {
+  const text = projectBadgeText(await adminProjectOpenCount());
+  if (!text) return null;
+  return <span className={active ? `${ad.tabBadge} ${ad.tabBadgeActive}` : ad.tabBadge}>{text}</span>;
+}
+
 /** 기존 관리자 화면 공통 안내(읽기 전용). 공개 상담 화면은 자기 안내를 넘긴다(AGY 확정 msg_ed6cda9e89ef) */
 const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
 
@@ -82,6 +95,14 @@ export function AdminHeader({ current, title, lead, notice = READONLY_NOTICE }: 
                 <Link href={t.href} className={`${ad.tab} ${t.href === current ? ad.tabActive : ""}`} aria-current={t.href === current ? "page" : undefined}>
                   {t.label}
                   {/* 띄어쓰기는 화면 읽기 이름(「공개 상담 신규 3」)용. 눈에 보이는 간격은 배지 여백 6px */}
+                  {t.href === "/admin/projects" && (
+                    <>
+                      {" "}
+                      <Suspense fallback={null}>
+                        <ProjectBadge active={t.href === current} />
+                      </Suspense>
+                    </>
+                  )}
                   {t.href === "/admin/inquiries" && (
                     <>
                       {" "}

@@ -164,6 +164,7 @@ describe("CSV 내보내기용 조회(주인님 결정 2026-11-30)", () => {
     await expectDbError(exp("2026-11-30", "2026-11-01"), /시작일이 끝일보다/);
     await expectDbError(exp("2025-01-01", "2026-01-02"), /최대 366일/);
   });
+  // 5천 건 넣기: CLIENT-PROGRESS-01 접수 트리거가 건마다 신청 프로젝트도 만들어 여러 시험을 함께 돌릴 때 5초를 넘길 수 있다 → 20초
   it("5000건이 넘으면 거절하고 기록하지 않는다", async () => {
     const before = (await one<{ n: number }>(db, "select count(*)::int as n from public.admin_access_log where rpc = 'admin_export_public_inquiries'")).n;
     await db.query(
@@ -175,5 +176,5 @@ describe("CSV 내보내기용 조회(주인님 결정 2026-11-30)", () => {
     await expectDbError(exp("2025-10-01", "2025-10-01"), /5000건까지.*5001건/);
     expect((await one<{ n: number }>(db, "select count(*)::int as n from public.admin_access_log where rpc = 'admin_export_public_inquiries'")).n).toBe(before);
     await db.query("delete from public.public_inquiries where company_name = '대량'");
-  });
+  }, 20_000);
 });

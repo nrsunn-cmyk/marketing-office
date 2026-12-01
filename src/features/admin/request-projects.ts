@@ -13,6 +13,7 @@ import {
   type Stage,
   isUploadMime,
   UPLOAD_MAX_BYTES,
+  uploadExtensionOk,
 } from "@/features/client-progress/contract";
 import { fail, ok, type Result } from "@/server/result";
 import { withDownloadName } from "@/server/storage/download-name";
@@ -58,6 +59,8 @@ export interface RequestProject {
   docsTotal: number;
   docsReceived: number;
   itemsTotal: number;
+  /** 진행 중인데 3일 넘게 단계가 그대로(목록에서만 채움) */
+  stale: boolean;
 }
 
 function toProject(r: Record<string, unknown>): RequestProject {
@@ -75,6 +78,7 @@ function toProject(r: Record<string, unknown>): RequestProject {
     docsTotal: num(r.docs_total),
     docsReceived: num(r.docs_received),
     itemsTotal: num(r.items_total),
+    stale: r.stale === true,
   };
 }
 
@@ -85,7 +89,7 @@ export interface RequestProjectList {
 }
 
 export async function listRequestProjects(
-  filter: { stage?: Stage | null; kind?: ProjectKind | null; inquiryId?: string | null; limit?: number } = {},
+  filter: { stage?: Stage | null; kind?: ProjectKind | null; inquiryId?: string | null; limit?: number; query?: string | null } = {},
 ): Promise<Result<RequestProjectList>> {
   const sb = await rpcClient();
   const { data, error } = await sb.rpc("admin_list_request_projects", {
@@ -93,6 +97,7 @@ export async function listRequestProjects(
     p_kind: filter.kind ?? null,
     p_inquiry_id: isUuid(filter.inquiryId) ? filter.inquiryId : null,
     p_limit: filter.limit ?? 300,
+    p_query: (filter.query ?? "").trim().slice(0, 80) || null,
   });
   if (error) return dbFail("listRequestProjects", error);
   const d = (data ?? {}) as Record<string, unknown>;
@@ -106,6 +111,8 @@ export interface StageLogEntry {
   toStage: Stage;
   note: string | null;
   changedAt: string;
+  /** 바꾼 관리자(접수 자동 기록은 null) */
+  changedByEmail: string | null;
 }
 export interface ProjectItem {
   id: string;
@@ -119,6 +126,7 @@ export interface ProjectItem {
   fileBytes: number | null;
   docStatus: DocStatus | null;
   clientVisible: boolean;
+  hidden: boolean;
   revision: number;
   updatedAt: string;
 }
@@ -129,6 +137,7 @@ export interface ProjectUpdate {
   body: string | null;
   itemIds: string[];
   clientVisible: boolean;
+  hidden: boolean;
   revision: number;
   createdAt: string;
 }
@@ -136,12 +145,14 @@ export interface RequestProjectDetail extends RequestProject {
   stageLog: StageLogEntry[];
   items: ProjectItem[];
   updates: ProjectUpdate[];
+  hiddenItems: number;
+  hiddenUpdates: number;
 }
 
-export async function getRequestProject(id: string): Promise<Result<RequestProjectDetail>> {
+export async function getRequestProject(id: string, opts: { includeHidden?: boolean } = {}): Promise<Result<RequestProjectDetail>> {
   if (!isUuid(id)) return fail("NOT_FOUND", "찾을 수 없습니다.");
   const sb = await rpcClient();
-  const { data, error } = await sb.rpc("admin_get_request_project", { p_id: id });
+  const { data, error } = await sb.rpc("admin_get_request_project", { p_id: id, p_include_hidden: opts.includeHidden === true });
   if (error) return dbFail("getRequestProject", error);
   const d = (data ?? {}) as Record<string, unknown>;
   const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
@@ -152,6 +163,7 @@ export async function getRequestProject(id: string): Promise<Result<RequestProje
       toStage: isStage(l.to_stage) ? l.to_stage : "received",
       note: str(l.note),
       changedAt: String(l.changed_at ?? ""),
+      changedByEmail: str(l.changed_by_email),
     })),
     items: arr(d.items).map((i) => ({
       id: String(i.id),
@@ -165,6 +177,7 @@ export async function getRequestProject(id: string): Promise<Result<RequestProje
       fileBytes: i.file_bytes == null ? null : num(i.file_bytes),
       docStatus: isDocStatus(i.doc_status) ? i.doc_status : null,
       clientVisible: i.client_visible === true,
+      hidden: i.hidden === true,
       revision: num(i.revision),
       updatedAt: String(i.updated_at ?? ""),
     })),
@@ -175,9 +188,12 @@ export async function getRequestProject(id: string): Promise<Result<RequestProje
       body: str(u.body),
       itemIds: (Array.isArray(u.item_ids) ? u.item_ids : []).map(String),
       clientVisible: u.client_visible === true,
+      hidden: u.hidden === true,
       revision: num(u.revision),
       createdAt: String(u.created_at ?? ""),
     })),
+    hiddenItems: num(d.hidden_items),
+    hiddenUpdates: num(d.hidden_updates),
   });
 }
 
@@ -285,6 +301,23 @@ export async function saveProjectUpdate(input: {
   return ok({ id: String((data as Record<string, unknown> | null)?.id ?? "") });
 }
 
+/** 숨김 해제(고객 공개는 꺼진 채로 돌아온다) */
+export async function unhideProjectRecord(input: { type: string; id: string; revision: number }): Promise<Result<null>> {
+  if ((input.type !== "item" && input.type !== "update") || !isUuid(input.id)) return fail("NOT_FOUND", "찾을 수 없습니다.");
+  const sb = await rpcClient();
+  const { error } = await sb.rpc("admin_unhide_request_project_record", { p_type: input.type, p_id: input.id, p_expected_revision: input.revision });
+  if (error) return dbFail("unhideProjectRecord", error);
+  return ok(null);
+}
+
+/** 탭 배지: 진행 중 프로젝트 수(열람 기록 없음). 못 읽으면 null(배지만 숨김) */
+export async function requestProjectOpenCount(): Promise<number | null> {
+  const sb = await rpcClient();
+  const { data, error } = await sb.rpc("admin_request_project_open_count");
+  if (error) return null;
+  return typeof data === "number" ? data : Number(data ?? 0) || 0;
+}
+
 /** 자료·기록 숨기기(고객에게도 안 보인다) */
 export async function hideProjectRecord(input: { type: string; id: string; revision: number }): Promise<Result<null>> {
   if ((input.type !== "item" && input.type !== "update") || !isUuid(input.id)) return fail("NOT_FOUND", "찾을 수 없습니다.");
@@ -317,6 +350,7 @@ export async function beginItemUpload(input: { itemId: string; fileName: string;
   // 경로 구분자(/ \)와 제어 문자(코드 0~31)는 받지 않는다(DB 도 같은 검사)
   if (!name || [...name].length > 200 || /[/\\\x00-\x1f]/.test(name)) return fail("VALIDATION", "파일 이름을 확인해 주세요(200자 이하).");
   if (!isUploadMime(input.mime)) return fail("VALIDATION", "올릴 수 없는 파일 형식입니다.");
+  if (!uploadExtensionOk(input.mime, name)) return fail("VALIDATION", "파일 이름의 확장자가 형식과 맞지 않습니다.");
   if (!Number.isInteger(input.size) || input.size < 1 || input.size > UPLOAD_MAX_BYTES) return fail("VALIDATION", "파일은 50MB 이하만 올릴 수 있습니다.");
   const sb = await storageClient();
   const { data, error } = await sb.rpc("admin_begin_project_item_upload", { p_item_id: input.itemId, p_file_name: name, p_mime: input.mime, p_size: input.size });
