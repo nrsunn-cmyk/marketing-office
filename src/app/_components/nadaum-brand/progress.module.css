@@ -23,6 +23,8 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 16px;
+  /* 도움말이 있는 칸과 없는 칸의 높이가 달라도 입력칸이 같은 줄에 서게(늘이지 않음) */
+  align-items: start;
 }
 .hint {
   margin: 0;
