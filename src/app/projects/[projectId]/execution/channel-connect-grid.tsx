@@ -11,6 +11,12 @@ import s from "./execution.module.css";
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 /**
+ * 서버 동작을 넘겨받지 못했을 때(시험·미리보기)의 대체 동작. 이 파일(클라이언트) 안에 둔다:
+ * 서버 컴포넌트의 일반 함수를 클라이언트 부품 prop 으로 넘기면 Next 가 화면을 그리지 못한다(Tester QA-DEC24-CHANNEL-UI-01 D1).
+ */
+const NOT_CONNECTED: Action = async () => ({ message: "아직 서버와 연결되지 않아 저장할 수 없습니다." });
+
+/**
  * DEC24-CHANNEL-UI-01 — 외부 채널 연결 설정 1안 「글래스 카드 그리드 + 인라인 설정」(주인님 2026-12-01 선택).
  * 기준: AGY Design/dec24-channel-connect-20261201/DEC24-CONCEPT1-HANDOFF.md(A안: 업무실 토큰), 문구·보안 Design/p4-execution/DEC24-CHANNEL-INPUT-UX-HANDOFF.md.
  * 데이터: 연결(키·별칭·주소·한도)은 기존 channel_connections, 허용 범위·외부 계정 ID·자동 수집·키 등록 여부는 Backend 2218b7a listChannelSettings.
@@ -110,7 +116,6 @@ export function ChannelConnectGrid({
   saveConnection,
   disconnectConnection,
   saveOptions,
-  notConnected,
   executionHeld = false,
   initialChannel = "crm",
 }: {
@@ -119,7 +124,6 @@ export function ChannelConnectGrid({
   saveConnection?: Action;
   disconnectConnection?: Action;
   saveOptions?: Action;
-  notConnected: Action;
   /** 외부 실행 정지(DEC-P4-HOLD-01). 페이지가 넘긴다 */
   executionHeld?: boolean;
   /** 처음 펼칠 채널(기본 고객 관리) */
@@ -183,9 +187,9 @@ export function ChannelConnectGrid({
             channel={selected}
             conn={connMap.get(selected)}
             setting={setMap.get(selected)}
-            saveConnection={saveConnection ?? notConnected}
-            disconnectConnection={disconnectConnection ?? notConnected}
-            saveOptions={saveOptions ?? notConnected}
+            saveConnection={saveConnection ?? NOT_CONNECTED}
+            disconnectConnection={disconnectConnection ?? NOT_CONNECTED}
+            saveOptions={saveOptions ?? NOT_CONNECTED}
           />
         )}
       </div>

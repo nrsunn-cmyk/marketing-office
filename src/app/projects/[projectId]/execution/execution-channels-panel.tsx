@@ -175,7 +175,6 @@ export function ExternalChannelsPanel({
         saveOptions={actions.saveChannelOptions}
         settings={channelSettings ?? []}
         executionHeld={executionHeld}
-        notConnected={notConnected}
       />
 
       {board && connectedChannels.length > 0 ? (

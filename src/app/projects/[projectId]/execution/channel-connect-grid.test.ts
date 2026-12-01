@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -39,7 +41,6 @@ const setting = (over: Partial<ChannelSetting> = {}): ChannelSetting => ({
   updatedAt: null,
   ...over,
 });
-const noop = async () => ({ ok: true, message: "" });
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
 describe("상태·배지(Backend 계약 displayStatus 사용)", () => {
@@ -72,7 +73,7 @@ describe("유료 채널 예산 검사", () => {
 
 describe("화면", () => {
   const html = renderToString(
-    createElement(ChannelConnectGrid, { connections: [conn()], settings: [setting()], notConnected: noop, executionHeld: true }),
+    createElement(ChannelConnectGrid, { connections: [conn()], settings: [setting()], executionHeld: true }),
   ).replaceAll("<!-- -->", "");
   const t = text(html);
 
@@ -93,7 +94,7 @@ describe("화면", () => {
 
   it("정지 배너는 정지일 때만(role=status)", () => {
     expect(html).toMatch(/role="status"[^>]*>현재 외부 채널 실제 실행이 정지되어/);
-    const h = renderToString(createElement(ChannelConnectGrid, { connections: [], notConnected: noop }));
+    const h = renderToString(createElement(ChannelConnectGrid, { connections: [] }));
     expect(h).not.toContain(DEC24_COPY.hold);
   });
 
@@ -108,7 +109,7 @@ describe("화면", () => {
 
 describe("연결된 유료 채널 설정 칸(검색 광고)", () => {
   const render = (st: ChannelSetting, c = conn()) =>
-    renderToString(createElement(ChannelConnectGrid, { connections: [c], settings: [st], notConnected: noop, executionHeld: true, initialChannel: "search_ad" })).replaceAll("<!-- -->", "");
+    renderToString(createElement(ChannelConnectGrid, { connections: [c], settings: [st], executionHeld: true, initialChannel: "search_ad" })).replaceAll("<!-- -->", "");
 
   it("허용 범위 라디오(읽기 전용 선택), 외부 계정 ID 는 가린 값만 안내, 자동 수집 라디오, 사실대로 안내 2줄, 연결 끊기 있음", () => {
     const h = render(setting());
@@ -128,6 +129,22 @@ describe("연결된 유료 채널 설정 칸(검색 광고)", () => {
     const h = render(setting({ accessScope: "execute", monthlyBudgetWon: 0, perRunLimitWon: 0 }), conn({ monthlyBudgetWon: 0, perRunLimitWon: 0 }));
     expect(h).toMatch(/role="alert"[^>]*>유료 채널의 「실행 허용」은 월 예산 상한과/);
     expect(h).toMatch(/role="alert"[^>]*>유료 채널은 월 예산 상한과 1건 최대 집행액을 1원 이상/);
+  });
+});
+
+describe("서버·클라이언트 경계(Tester QA-DEC24-CHANNEL-UI-01 D1 재발 방지)", () => {
+  it("서버 쪽 패널은 클라이언트 부품 ChannelConnectGrid 에 서버 동작(actions.*)과 값만 넘기고 일반 함수(notConnected 등)는 넘기지 않는다", () => {
+    const src = readFileSync(join(process.cwd(), "src/app/projects/[projectId]/execution/execution-channels-panel.tsx"), "utf8");
+    const start = src.indexOf("<ChannelConnectGrid");
+    const block = src.slice(start, src.indexOf("/>", start));
+    const props = [...block.matchAll(/\b(\w+)=\{([^}]*)\}/g)].map((m) => [m[1], m[2]!.trim()] as const);
+    expect(props.length).toBeGreaterThan(0);
+    for (const [name, value] of props) {
+      const isAction = /^actions\.\w+$/.test(value);
+      const isValue = /externalBoard|channelSettings|executionHeld/.test(value);
+      expect(isAction || isValue, `${name}=${value}`).toBe(true);
+    }
+    expect(block).not.toMatch(/notConnected/);
   });
 });
 
