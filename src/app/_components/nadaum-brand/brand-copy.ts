@@ -23,6 +23,9 @@ export const NAV = [
   { href: "#faq", label: "자주 묻는 질문" },
 ] as const;
 
+/** 고객 진행 조회(/progress). 주 메뉴에서 작업물 묶음과 로그인·가입 사이, 모바일 메뉴 포함(AGY msg_99c9e499fdd0 확정) */
+export const PROGRESS_NAV = { href: "/progress", label: "진행 조회" } as const;
+
 /** 로그인 화면에서 로그인과 회원가입을 선택한다. */
 export const AUTH_NAV = { href: "/login", label: "로그인·가입" } as const;
 

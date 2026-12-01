@@ -9,10 +9,11 @@ import type { ProgressLookupResult } from "@/features/client-progress/server";
 vi.mock("./nadaum.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 vi.mock("./progress.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 
-const { cleanLookupInput, kstDate, refFromSearch, safeLink, stageSteps } = await import("./progress-model");
+const { cleanLookupInput, kstDate, orderProjects, refFromSearch, safeLink, stageSteps } = await import("./progress-model");
 const { ProgressResult } = await import("./progress-view");
 const { ProgressScreen } = await import("./progress-screen");
-const { CONTACT, FOOTER, PROGRESS } = await import("./brand-copy");
+const { CONTACT, FOOTER, PROGRESS, PROGRESS_NAV } = await import("./brand-copy");
+const { NadaumHome } = await import("./nadaum-home");
 
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
@@ -39,6 +40,19 @@ describe("진행 조회 계산", () => {
     expect(stageSteps("completed", {}).map((x) => x.state).at(-1)).toBe("current");
     expect(stageSteps("stopped", {}).every((x) => x.state === "todo")).toBe(true);
     expect(stageSteps("received", {})[0].state).toBe("current");
+  });
+
+  it("카드 순서: 진행 중 → 완료 → 진행 종료, 같은 묶음은 서버 순서(신청 때 고른 순서) 그대로", () => {
+    const list = [
+      { id: "a", stage: "stopped" as const },
+      { id: "b", stage: "completed" as const },
+      { id: "c", stage: "received" as const },
+      { id: "d", stage: "review" as const },
+      { id: "e", stage: "completed" as const },
+      { id: "f", stage: "in_progress" as const },
+    ];
+    expect(orderProjects(list).map((x) => x.id)).toEqual(["c", "d", "f", "b", "e", "a"]);
+    expect(list.map((x) => x.id).join("")).toBe("abcdef"); // 원본은 바꾸지 않는다
   });
 
   it("날짜·링크: 잘못된 값은 null, 링크는 http·https 만", () => {
@@ -102,6 +116,8 @@ describe("진행 조회 결과 화면", () => {
     expect(html).toContain("확인 부탁드립니다.\n수정할 곳을 알려 주세요.");
     expect(t).toContain("함께 보는 자료: 시안 1차");
     expect(t).not.toContain("없는-id");
+    // 진행 중 → 진행 종료 순서(sample 은 진행 중 1건, 진행 종료 1건)
+    expect(html.indexOf("pg-proj-p1")).toBeLessThan(html.indexOf("pg-proj-p2"));
     expect(t).toContain("로고 원본 요청함");
     expect(html).toMatch(/<a href="https:\/\/example.com\/draft" target="_blank" rel="noopener noreferrer"/);
     expect(html).not.toContain("javascript:");
@@ -139,6 +155,17 @@ describe("진행 조회 화면 틀", () => {
 });
 
 describe("진행 조회로 들어오는 길", () => {
+  it("공개 홈 주 메뉴: 작업물 묶음 뒤·로그인·가입 앞에 「진행 조회」, 모바일 메뉴에도(AGY 확정)", () => {
+    expect(PROGRESS_NAV).toEqual({ href: "/progress", label: "진행 조회" });
+    const home = renderToString(createElement(NadaumHome)).replaceAll("<!-- -->", "");
+    const nav = home.slice(home.indexOf('aria-label="주 메뉴"'), home.indexOf("</nav>"));
+    expect(nav.match(/href="\/progress"[^>]*>진행 조회</g)).toHaveLength(2);
+    const t2 = text(nav);
+    expect(t2.indexOf("자주 묻는 질문")).toBeLessThan(t2.indexOf("진행 조회"));
+    const menu = nav.slice(nav.indexOf("<details"), nav.indexOf("</details>"));
+    expect(text(menu).indexOf("진행 조회")).toBeLessThan(text(menu).indexOf("로그인·가입"));
+  });
+
   it("접수 완료 안내에 접수번호를 채운 링크, 홈 푸터에 진행 조회 링크", () => {
     const contact = readFileSync(join(process.cwd(), "src/app/_components/nadaum-brand/brand-contact.tsx"), "utf8");
     expect(contact).toContain("href={`/progress?ref=${encodeURIComponent(status.refCode)}`}");

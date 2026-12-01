@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AUTH_NAV, COLLECTION, CTA, EDITORIAL, FAQ, FOOTER, HERO, NAV, SHOW_FOOTER_WORKSPACE_LOGIN, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
+import { AUTH_NAV, COLLECTION, CTA, EDITORIAL, FAQ, FOOTER, HERO, NAV, PROGRESS_NAV, SHOW_FOOTER_WORKSPACE_LOGIN, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
 import { ContactForm } from "./brand-contact";
 import { FaqAccordion } from "./brand-faq";
 import { PortfolioWorks } from "./brand-works";
@@ -34,6 +34,9 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
                 {n.label}
               </a>
             ))}
+            <Link href={PROGRESS_NAV.href} prefetch={false} className={`${s.navLink} ${s.navWide}`}>
+              {PROGRESS_NAV.label}
+            </Link>
             {/* 모바일: 로고와 '상담하기'를 먼저, 나머지 이동(로그인·가입 포함)은 간결한 메뉴로 */}
             <details className={s.navMenu}>
               <summary className={s.navMenuBtn}>메뉴</summary>
@@ -45,6 +48,11 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
                     </a>
                   </li>
                 ))}
+                <li>
+                  <Link href={PROGRESS_NAV.href} prefetch={false} className={s.navLink}>
+                    {PROGRESS_NAV.label}
+                  </Link>
+                </li>
                 <li className={s.navMenuAuth}>
                   <Link href={AUTH_NAV.href} prefetch={false} className={s.navLink}>
                     {AUTH_NAV.label}

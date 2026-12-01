@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DOC_STATUS_LABELS, PROJECT_KIND_LABELS } from "@/features/client-progress/contract";
 import type { ProgressLookupResult, ProgressProject } from "@/features/client-progress/server";
 import { PROGRESS } from "./brand-copy";
-import { cleanLookupInput, kstDate, refFromSearch, safeLink, stageSteps } from "./progress-model";
+import { cleanLookupInput, kstDate, orderProjects, refFromSearch, safeLink, stageSteps } from "./progress-model";
 import s from "./nadaum.module.css";
 import p from "./progress.module.css";
 
@@ -140,7 +140,7 @@ export function ProgressResult({ result }: { result: Extract<ProgressLookupResul
         <p className={s.statusPreview}>{PROGRESS.empty}</p>
       ) : (
         <div className={p.cards}>
-          {result.projects.map((pr) => (
+          {orderProjects(result.projects).map((pr) => (
             <ProjectCard key={pr.id} project={pr} />
           ))}
         </div>
