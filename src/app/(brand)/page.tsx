@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { BRAND_INDEXABLE, BRAND_META } from "../_components/nadaum-brand/brand-copy";
 import { brandRobots } from "../_components/nadaum-brand/brand-seo";
 import { ContactForm, ContactPending } from "../_components/nadaum-brand/brand-contact";
-import { NadaumHome } from "../_components/nadaum-brand/nadaum-home";
+import { FooterPhone, FooterPhonePending, NadaumHome } from "../_components/nadaum-brand/nadaum-home";
 import { getPublicInquiryIntake } from "@/features/public-inquiries/server";
 import { submitNadaumInquiry } from "./actions";
 
@@ -34,12 +34,26 @@ export default function HomePage() {
           <IntakeAwareContact />
         </Suspense>
       }
+      phoneSlot={
+        <Suspense fallback={<FooterPhonePending />}>
+          <IntakePhone />
+        </Suspense>
+      }
     />
   );
 }
 
+/** 한 요청 안에서 접수 상태를 한 번만 읽는다(상담 폼·푸터 전화가 함께 쓴다) */
+const readIntake = cache(getPublicInquiryIntake);
+
 /** 접수 상태를 읽어 상담 폼에 넘긴다(읽기 실패는 켜짐으로 본다) */
 async function IntakeAwareContact() {
-  const intake = await getPublicInquiryIntake();
+  const intake = await readIntake();
   return <ContactForm submit={submitNadaumInquiry} intake={intake} />;
+}
+
+/** 푸터 대표 전화: 관리자 설정 「대표 전화번호」, 비었거나 읽기 실패면 기본값(BRAND-PHONE-01) */
+async function IntakePhone() {
+  const intake = await readIntake();
+  return <FooterPhone phone={intake.fallbackPhone} />;
 }

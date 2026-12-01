@@ -113,6 +113,22 @@ export interface PausedContact {
   value: string;
   href: string;
 }
+/** 전화번호 글자 → tel: 링크(숫자와 + 만 남김). 숫자가 없으면 null */
+export function telHref(phone: string): string | null {
+  const digits = phone.replace(/[^\d+]/g, "");
+  return /\d/.test(digits) ? `tel:${digits}` : null;
+}
+
+/**
+ * 공개 홈 푸터에 보일 대표 전화(BRAND-PHONE-01). 관리자 설정값이 있고 전화 모양(숫자·+·괄호·공백·하이픈, 30자 이하,
+ * DB 검사와 같은 규칙)이면 그 값, 아니면 기본값. 링크도 함께 돌려준다.
+ */
+export function footerPhone(saved: string | null | undefined, fallback: string): { value: string; href: string } {
+  const v = saved?.trim() ?? "";
+  const value = v.length <= 30 && /^[0-9+() -]+$/.test(v) && telHref(v) ? v : fallback;
+  return { value, href: telHref(value) ?? "tel:" };
+}
+
 /**
  * 접수가 꺼졌을 때 보일 안내와 대체 연락처. 켜져 있으면 null(폼을 그린다).
  * 안내: 관리자 문구 → 연락처가 있으면 기본 문구, 없으면 '다시 찾아 주세요' 문구
@@ -124,10 +140,8 @@ export function pausedView(
   if (!intake || intake.enabled) return null;
   const contacts: PausedContact[] = [];
   const phone = intake.fallbackPhone?.trim();
-  if (phone) {
-    const digits = phone.replace(/[^\d+]/g, "");
-    if (digits) contacts.push({ kind: "phone", value: phone, href: `tel:${digits}` });
-  }
+  const phoneHref = phone ? telHref(phone) : null;
+  if (phone && phoneHref) contacts.push({ kind: "phone", value: phone, href: phoneHref });
   const email = intake.fallbackEmail?.trim();
   if (email && /^[^\s@]+@[^\s@]+$/.test(email)) contacts.push({ kind: "email", value: email, href: `mailto:${email}` });
   const message = intake.pausedMessage?.trim() || (contacts.length > 0 ? copy.pausedDefault : copy.pausedNoContact);

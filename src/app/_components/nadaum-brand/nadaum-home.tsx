@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AUTH_NAV, COLLECTION, CTA, EDITORIAL, FAQ, FOOTER, HERO, NAV, SHOW_FOOTER_WORKSPACE_LOGIN, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
+import { AUTH_NAV, BRAND_PHONE, COLLECTION, CTA, EDITORIAL, FAQ, FOOTER, HERO, NAV, SHOW_FOOTER_WORKSPACE_LOGIN, WORKS, WORK_STATUS_LABEL } from "./brand-copy";
 import { ContactForm } from "./brand-contact";
 import { FaqAccordion } from "./brand-faq";
 import { PortfolioWorks } from "./brand-works";
 import { PORTFOLIO_ITEMS } from "./portfolio-data";
-import type { ContactIntake, ContactSubmit } from "./contact-model";
+import { footerPhone, type ContactIntake, type ContactSubmit } from "./contact-model";
 import s from "./nadaum.module.css";
 
 /**
@@ -16,8 +16,24 @@ import s from "./nadaum.module.css";
  * 색·간격은 이 화면 안(.root)에만 둔다(업무실·관리자 화면에 번지지 않음).
  * 지키는 계약: 상담 7종·개인정보 고지·로그인·가입 단일 메뉴(/login)·noindex·콘셉트 시안 배지(실제 사례 0건).
  */
-/** contact: 상담 구역을 통째로 바꿔 끼울 때(공개 / 는 접수 상태를 Suspense 안에서 읽는다, ADMIN-BATCH1 ⑤) */
-export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit; intake?: ContactIntake; contact?: ReactNode }) {
+/**
+ * contact: 상담 구역을 통째로 바꿔 끼울 때(공개 / 는 접수 상태를 Suspense 안에서 읽는다, ADMIN-BATCH1 ⑤)
+ * phone: 관리자 설정 「대표 전화번호」(BRAND-PHONE-01). 없거나 전화 모양이 아니면 BRAND_PHONE 기본값
+ * phoneSlot: 푸터 전화 자리를 통째로 바꿔 끼울 때(공개 / 는 관리자 값을 Suspense 안에서 읽는다)
+ */
+export function NadaumHome({
+  submit,
+  intake,
+  contact,
+  phone,
+  phoneSlot,
+}: {
+  submit?: ContactSubmit;
+  intake?: ContactIntake;
+  contact?: ReactNode;
+  phone?: string | null;
+  phoneSlot?: ReactNode;
+}) {
   return (
     <div className={s.root}>
       <a href="#main" className={s.skip}>
@@ -191,13 +207,13 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
         </section>
       </main>
 
-      {/* 07 FOOTER — 주소·임의 이메일 없음, 전화번호는 확정 전까지 자리 표시 */}
+      {/* 07 FOOTER — 주소·임의 이메일 없음, 대표 전화는 전화 걸기 링크(BRAND-PHONE-01) */}
       <footer className={s.footer}>
         <div className={`${s.container} ${s.footerInner}`}>
           <div className={s.footerBrand}>
             <Image src="/brand/nadaum/nadaum-logo.svg" alt="" width={106} height={20} unoptimized className={s.footerLogo} />
             <span>{FOOTER.name}</span>
-            <span>{FOOTER.phone}</span>
+            {phoneSlot ?? <FooterPhone phone={phone} />}
           </div>
           <div className={s.footerEnd}>
             <span>{FOOTER.copyright}</span>
@@ -211,5 +227,34 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
         </div>
       </footer>
     </div>
+  );
+}
+
+/**
+ * 푸터 대표 전화(BRAND-PHONE-01). 관리자 설정 「대표 전화번호」(public_inquiry_settings.fallback_phone)가 전화 모양이면 그 값,
+ * 없으면 BRAND_PHONE(010-8927-7081). 접수를 껐을 때 안내하는 번호와 같은 값이다.
+ */
+export function FooterPhone({ phone }: { phone?: string | null }) {
+  const tel = footerPhone(phone, BRAND_PHONE);
+  return (
+    <span>
+      {FOOTER.phoneLabel}:{" "}
+      <a href={tel.href} className={s.footerPhone} data-footer-phone="">
+        {tel.value}
+      </a>
+    </span>
+  );
+}
+
+/**
+ * 관리자 값을 읽는 동안의 푸터 전화 자리(Tester QA-SEO-10-PREP-01 6절 관찰). 번호를 미리 싣지 않는다:
+ * 관리자 번호가 기본값과 다를 때 잠깐 다른 번호가 보이거나, 스크립트를 돌리지 않는 로봇이 기본 번호를 읽지 않게.
+ * 자리 폭은 번호와 비슷하게 잡아 화면이 흔들리지 않게 한다.
+ */
+export function FooterPhonePending() {
+  return (
+    <span aria-busy="true">
+      {FOOTER.phoneLabel}: <span className={s.footerPhonePending} aria-hidden="true" />
+    </span>
   );
 }

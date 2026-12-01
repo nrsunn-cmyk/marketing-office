@@ -75,7 +75,7 @@ export const INQ_COPY = {
   searchHint: "전화번호는 숫자 4개 이상이면 하이픈 없이도 찾습니다. 기간은 최대 366일, 끝일을 포함합니다.",
   searchEmpty: "조건에 맞는 공개 상담이 없습니다.",
   searchOn: "찾기 결과입니다. 상태 탭 건수는 전체 기준입니다.",
-  // ADM-A2 업무실로 옮기기(주인님 결정 2026-11-30 업무실 하나, AGY 문구 확인 전 초안)
+  // ADM-A2 업무실로 옮기기(주인님 결정 2026-11-30 업무실 하나, AGY 원안 확정 COPY-CONFIRM-BATCH-06)
   convertHeading: "업무실로 옮기기",
   convertHint: "계약이 되면 이 상담으로 내 업무실에 고객과 고객 프로젝트를 만듭니다. 담당자·연락처·요청 내용은 고객 설명에 복사됩니다. 상담을 나중에 지워도 고객·프로젝트는 남습니다.",
   convertClientName: "고객 이름",
@@ -88,7 +88,7 @@ export const INQ_COPY = {
   convertClientLink: "고객 보기",
   convertProjectLink: "프로젝트 보기",
   convertLoadError: "옮긴 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  // CSV 내보내기(주인님 결정 2026-11-30, AGY 문구 확인 전 초안)
+  // CSV 내보내기(주인님 결정 2026-11-30, AGY 원안 확정 COPY-CONFIRM-BATCH-06)
   exportHeading: "CSV 내려받기",
   exportWarn: "이름·연락처·요청 내용이 담긴 개인정보 파일입니다. 업무에만 쓰고 다른 사람에게 보내지 말며, 다 쓰면 지워 주세요. 내려받은 사실(누가·언제·몇 건)은 감사 기록에 남습니다.",
   exportNeedPeriod: "접수일 시작·끝을 골라 찾으면 그 결과를 CSV로 내려받을 수 있습니다(최대 366일, 5000건).",

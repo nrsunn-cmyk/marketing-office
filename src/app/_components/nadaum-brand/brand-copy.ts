@@ -169,11 +169,17 @@ export const SHOW_FOOTER_WORKSPACE_LOGIN = true;
 export const BRAND_INDEXABLE = false;
 /** 대표 전화번호 자리 표시(이 글자가 남아 있으면 아직 번호를 정하지 않은 것) */
 export const PHONE_PLACEHOLDER = "[전화번호 직접 입력 예정]";
+/**
+ * 대표 전화 기본값(BRAND-PHONE-01, 주인님 2026-12-01 「010-8927-7081로 등록」).
+ * 관리자 설정에 대표 전화가 저장되면 공개 홈은 그 값을 쓰고, 없거나 비어 있으면 이 값을 쓴다.
+ */
+export const BRAND_PHONE = "010-8927-7081";
 
 export const FOOTER = {
   name: "NADAUM BRAND",
-  /** 8절 미확정: 실제 번호가 확정될 때까지 자리 표시 그대로(번호를 지어내지 않음) */
-  phone: `전화: ${PHONE_PLACEHOLDER}`,
+  /** 대표 전화(BRAND-PHONE-01). 화면은 phoneLabel + 전화 걸기 링크로 그린다. phone 은 기본값 전체 글자(시험·검색 노출 조건 확인용) */
+  phoneLabel: "전화",
+  phone: `전화: ${BRAND_PHONE}`,
   copyright: "© NADAUM BRAND",
   login: "업무실 로그인",
   loginHref: "/login",

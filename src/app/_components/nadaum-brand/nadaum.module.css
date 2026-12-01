@@ -1088,6 +1088,27 @@
   color: #ffffff;
   text-decoration: underline;
 }
+/* 대표 전화 링크(BRAND-PHONE-01). 손가락 크기 44px, 글자는 푸터 본문과 같은 색 */
+.footerPhone {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--nd-touch-min);
+}
+:root .root.root a.footerPhone {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root .root.root a.footerPhone:hover {
+  color: #ffffff;
+}
+/* 관리자 값을 읽는 동안 번호 자리(번호 없이 폭만, BRAND-PHONE-01) */
+.footerPhonePending {
+  display: inline-block;
+  width: 7.5em;
+  min-height: var(--nd-touch-min);
+  vertical-align: middle;
+}
 .footerLogo {
   height: 20px;
   width: auto;

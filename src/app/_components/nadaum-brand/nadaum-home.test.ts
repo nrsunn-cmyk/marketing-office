@@ -73,7 +73,33 @@ describe("나다움브랜드 공개 화면", () => {
     expect(count(/콘셉트 시안<\/span>/g)).toBe(PORTFOLIO_ITEMS.length);
     expect(t).not.toContain("실제 사례");
     for (const bad of [/만족도/, /전환율/, /\d+\s*%/, /\d+\s*건 이상/, /가격표|₩|원\s*부터/, /@[a-z0-9.-]+\.[a-z]{2,}/i, /서울|경기|주소:/]) expect(t).not.toMatch(bad);
-    expect(t).toContain("전화: [전화번호 직접 입력 예정]");
+    expect(t).toContain("전화: 010-8927-7081");
+    expect(t).not.toContain(PHONE_PLACEHOLDER);
+  });
+
+  it("대표 전화(BRAND-PHONE-01): 기본값 010-8927-7081 을 전화 걸기 링크로, 관리자 값이 있으면 그 값, 전화 모양이 아니면 기본값", () => {
+    expect(html).toMatch(/<a href="tel:01089277081"[^>]*data-footer-phone=""[^>]*>010-8927-7081<\/a>/);
+    const saved = renderToString(createElement(NadaumHome, { phone: " 02-123-4567 " }));
+    expect(saved).toMatch(/<a href="tel:021234567"[^>]*>02-123-4567<\/a>/);
+    expect(saved).not.toContain("010-8927-7081");
+    for (const bad of ["", "   ", "전화 없음", "<script>", "1".repeat(31), null]) {
+      const h = renderToString(createElement(NadaumHome, { phone: bad }));
+      expect(h, String(bad)).toMatch(/<a href="tel:01089277081"[^>]*>010-8927-7081<\/a>/);
+    }
+  });
+
+  it("대표 전화 자리 바꿔 끼우기(phoneSlot): 공개 / 는 관리자 「대표 전화번호」를 Suspense 안에서 읽어 넣는다", () => {
+    const h = renderToString(createElement(NadaumHome, { phoneSlot: createElement("span", { "data-slot": "" }, "자리") }));
+    expect(h).toContain('<span data-slot="">자리</span>');
+    expect(h).not.toContain("data-footer-phone");
+  });
+
+  it("관리자 값을 읽는 동안 자리에는 번호를 싣지 않는다(잠깐 다른 번호가 보이지 않게)", async () => {
+    const { FooterPhonePending } = await import("./nadaum-home");
+    const h = renderToString(createElement(FooterPhonePending));
+    expect(h).not.toMatch(/\d{3,}/);
+    expect(h).not.toContain("tel:");
+    expect(h).toContain('aria-busy="true"');
   });
 
   it("FAQ 5문 5답, 처음에는 모두 닫힘(aria-expanded=false·패널 hidden), 단추가 패널을 가리킨다", () => {
@@ -165,8 +191,12 @@ describe("나다움브랜드 공개 화면", () => {
     // ADMIN-BATCH1 ⑤: 관리자 접수 켜기·끄기도 함께 넘긴다
     expect(page).toContain("submit={submitNadaumInquiry}");
     expect(page).toContain("<ContactForm submit={submitNadaumInquiry} intake={intake} />");
-    expect(page).toContain("await getPublicInquiryIntake()");
+    // 한 요청에 접수 상태를 한 번만 읽어 상담 폼과 푸터 대표 전화가 같은 값을 쓴다(BRAND-PHONE-01)
+    expect(page).toContain("const readIntake = cache(getPublicInquiryIntake);");
+    expect(page.match(/await readIntake\(\)/g)).toHaveLength(2);
     expect(page).toContain("<Suspense fallback={<ContactPending />}>");
+    expect(page).toContain("<Suspense fallback={<FooterPhonePending />}>");
+    expect(page).toContain("<FooterPhone phone={intake.fallbackPhone} />");
     expect(readFileSync(join(process.cwd(), "src/app/_components/landing-page.tsx"), "utf8")).toContain("export function LandingPage");
     // 나다움 파비콘은 / 묶음 폴더에만(루트 icon.svg 는 업무실·관리자용 그대로)
     expect(existsSync(join(process.cwd(), "src/app/page.tsx"))).toBe(false);
@@ -194,7 +224,7 @@ describe("검색 노출 A안 2단계(NADAUM-BRAND-INDEX-FLAG-01)", () => {
     // 실제 사례(공개 허락)가 1건 이상(NADAUM-PORTFOLIO-WORKS-FRONT-01, AGY PORTFOLIO-WORKS-SPEC-01 1절)
     const worksReady = hasVerifiedWorks(PORTFOLIO_ITEMS);
     if (BRAND_INDEXABLE) expect({ phoneReady, worksReady }).toEqual({ phoneReady: true, worksReady: true });
-    else expect(FOOTER.phone).toBe(`전화: ${PHONE_PLACEHOLDER}`); // 지금 화면 글자는 그대로
+    else expect(phoneReady).toBe(true); // 대표 전화는 채움(BRAND-PHONE-01). 실제 사례가 남아 노출은 꺼 둔다
   });
 });
 

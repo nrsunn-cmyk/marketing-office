@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTACT, SERVICE_OPTIONS } from "./brand-copy";
-import { firstErrorField, mergePreset, pausedView, readContactForm, validateContact, type ContactInput } from "./contact-model";
+import { firstErrorField, footerPhone, mergePreset, pausedView, telHref, readContactForm, validateContact, type ContactInput } from "./contact-model";
 
 /** NADAUM-BRAND-FRONT-01 상담 폼 화면 쪽 입력 검사(서버 검증은 Backend 3B) */
 const ok: ContactInput = {
@@ -83,5 +83,20 @@ describe("접수 꺼짐 안내 (ADMIN-BATCH1 ⑤)", () => {
   });
   it("기본 문구는 서버 거절 문구와 같다", () => {
     expect(CONTACT.pausedDefault).toBe("지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 안내된 연락처로 문의해 주세요.");
+  });
+});
+
+describe("대표 전화 링크(BRAND-PHONE-01)", () => {
+  it("telHref: 숫자와 + 만 남기고, 숫자가 없으면 null", () => {
+    expect(telHref("010-8927-7081")).toBe("tel:01089277081");
+    expect(telHref("+82 10-8927-7081")).toBe("tel:+821089277081");
+    expect(telHref("(02) 123 4567")).toBe("tel:021234567");
+    expect(telHref("+")).toBeNull();
+    expect(telHref("없음")).toBeNull();
+  });
+  it("footerPhone: 관리자 값이 전화 모양이면 그 값, 아니면 기본값", () => {
+    expect(footerPhone(undefined, "010-8927-7081")).toEqual({ value: "010-8927-7081", href: "tel:01089277081" });
+    expect(footerPhone(" 02-123-4567 ", "010-8927-7081")).toEqual({ value: "02-123-4567", href: "tel:021234567" });
+    for (const bad of ["", "  ", "전화", "02-123-4567#", "1".repeat(31), "() -"]) expect(footerPhone(bad, "010-8927-7081").value, bad).toBe("010-8927-7081");
   });
 });

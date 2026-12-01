@@ -136,4 +136,17 @@ describe("Proxy 로그인 돌아갈 주소(next)", () => {
       expect(r.status, p).toBe(307);
     }
   });
+
+  it("SEO-10-FOUNDATION-01: /robots.txt·/sitemap.xml 은 비로그인 GET 으로 통과(RPC 없음). 비슷한 다른 주소는 그대로 /login", async () => {
+    for (const p of ["/robots.txt", "/sitemap.xml"]) {
+      const r = await proxy(req(p));
+      expect(r.status, p).toBe(200);
+      expect(r.headers.get("x-middleware-next"), p).toBe("1");
+    }
+    for (const p of ["/robots.txt/x", "/sitemap.xml/x", "/sitemap-0.xml", "/robots"]) {
+      const r = await proxy(req(p));
+      expect(r.status, p).toBe(307);
+    }
+    expect(S.rpcCalls).toEqual([]);
+  });
 });
