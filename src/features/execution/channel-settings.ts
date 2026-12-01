@@ -1,7 +1,6 @@
 import "server-only";
 import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import type { ExternalChannelKey } from "./channels";
 
 /**
  * DEC24-CHANNEL-OPTIONS-01 광고·SNS 연동 설정 화면 1안용 서버 함수(migration 20261201008000).
@@ -13,32 +12,15 @@ import type { ExternalChannelKey } from "./channels";
 type DbError = { code?: string; message: string };
 type Rpc = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: DbError | null }> };
 
-export type AccessScope = "read_only" | "execute";
-export type MetricsSchedule = "off" | "daily";
-export const PAID_CHANNELS: ExternalChannelKey[] = ["search_ad", "social_api"];
-
-export interface ChannelSetting {
-  channel: ExternalChannelKey;
-  status: "disconnected" | "connected" | "error";
-  keySaved: boolean;
-  accountLabel: string;
-  externalAccountHint: string;
-  accessScope: AccessScope;
-  metricsSchedule: MetricsSchedule;
-  monthlyBudgetWon: number;
-  perRunLimitWon: number;
-  lastCheckedAt: string | null;
-  lastErrorCode: string | null;
-  updatedAt: string | null;
-}
-
-/** 인계서 상태 배지 5종 중 하나(키 등록됨은 keySaved 로 따로 붙인다) */
-export type DisplayStatus = "not_connected" | "hold_blocked" | "connected_readonly" | "connected_active";
-export function displayStatus(s: Pick<ChannelSetting, "status" | "keySaved" | "accessScope">, held: boolean): DisplayStatus {
-  if (s.status === "disconnected" || !s.keySaved) return "not_connected";
-  if (s.accessScope === "execute") return held ? "hold_blocked" : "connected_active";
-  return "connected_readonly";
-}
+export {
+  displayStatus,
+  PAID_CHANNELS,
+  type AccessScope,
+  type ChannelSetting,
+  type DisplayStatus,
+  type MetricsSchedule,
+} from "./channel-settings-contract";
+import type { ChannelSetting, ExternalChannelKey } from "./channel-settings-contract";
 
 function dbFail<T>(where: string, error: DbError): Result<T> {
   const m = error.message ?? "";
