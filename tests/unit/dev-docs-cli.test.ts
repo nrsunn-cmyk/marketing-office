@@ -7,7 +7,7 @@ const src = readFileSync("scripts/dev-docs-cli.mjs", "utf8");
 
 describe("역할 CLI(DEV-DOCS-01)", () => {
   it("명령은 요청 조회·처리 결과 기록·지침 동기화·내려받기뿐", () => {
-    expect(CLI_COMMANDS).toEqual(["whoami", "inbox", "decide", "sync", "pull"]);
+    expect(CLI_COMMANDS).toEqual(["whoami", "inbox", "decide", "sync", "pull", "sync-tasks"]);
     expect(src).not.toMatch(/dev_cli_task_event|dev_cli_create_request|admin_dev_/);
   });
 

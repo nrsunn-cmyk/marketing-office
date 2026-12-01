@@ -17,6 +17,10 @@
 //   node scripts/dev-docs-cli.mjs decide REQ-000003 --action conflict --note "2줄 겹침 — 재개: 최신 원문으로 다시 작성" --ranges '[{"start":2,"end":2}]'
 //   node scripts/dev-docs-cli.mjs sync [--index docs/dev-management/index.json]
 //   node scripts/dev-docs-cli.mjs pull [--dry] [--index docs/dev-management/index.json]
+//   node scripts/dev-docs-cli.mjs sync-tasks [--dry] [--workboard <점유판 경로, 없으면 위쪽 폴더에서 찾음>] [--done-limit 300]
+// sync-tasks(DEV-TASKS-SYNC-01, master·backend): 점유판 「진행 중」 줄 → 진행 중, 「완료」 줄(위에서부터 --done-limit 줄) → 완료로 작업 표에 맞춘다.
+//   작업 번호는 작업 내용(없으면 대상 경로)의 첫 「영문 대문자-숫자」 번호(예 CLIENT-PROGRESS-01). 번호가 없는 줄은 건너뛴다.
+//   관리자 화면에서 만든 작업(출처 manual)은 같은 번호라도 바꾸지 않는다(DB 가 판정). --dry 는 로그인 없이 읽은 결과만 보여 준다.
 // sync 규칙(DB 가 판정): 파일이 마지막으로 맞춘 판 그대로면 웹 수정을 덮어쓰지 않는다(state web_ahead), 웹과 같으면 대기 해소(in_sync),
 //   양쪽이 바뀌면 덮어쓰지 않고 conflict 로 알린다.
 // pull: 웹 수정이 파일에 아직 안 간 문서만 받는다. 로컬 파일이 마지막으로 맞춘 판(fileSha256)과 같을 때만 덮어쓰고 바로 sync 로 대기를 푼다.
@@ -25,12 +29,12 @@
 // 같은 --idem 으로 다시 보낼 때는 처음과 같은 --version·값을 줘야 처음 결과가 돌아온다(다르면 거절 — 키가 호출자·값에 묶임).
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const CLI_COMMANDS = ["whoami", "inbox", "decide", "sync", "pull"];
+export const CLI_COMMANDS = ["whoami", "inbox", "decide", "sync", "pull", "sync-tasks"];
 export const sha256Hex = (s) => createHash("sha256").update(s, "utf8").digest("hex");
 
 export function parseArgs(argv) {
@@ -168,11 +172,107 @@ async function pull(sb, opt) {
   return out;
 }
 
+// ─────────────────────────────────────────────
+// DEV-TASKS-SYNC-01 점유판 → 작업 표
+// ─────────────────────────────────────────────
+/** 세션 이름 같은 번호는 작업 번호가 아니다 */
+const NOT_TASK_KEYS = new Set(["CC-BACK-01", "CC-ENG-01", "CC-TEST-01", "CX-MASTER-01", "AG-UI-01", "UTF-8"]);
+const KEY_RE = /(?<![A-Za-z0-9-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?![A-Za-z0-9-])/g;
+
+/** 글에서 첫 작업 번호(없으면 null). 숫자가 하나는 있어야 하고 64자까지 */
+export function taskKeyOf(text) {
+  for (const m of String(text ?? "").matchAll(KEY_RE)) {
+    const k = m[0];
+    if (!NOT_TASK_KEYS.has(k) && k.length <= 64 && /[0-9]/.test(k)) return k;
+  }
+  return null;
+}
+
+/** 점유판 CLI 칸 → 역할 코드 */
+export function roleOf(cli) {
+  const c = String(cli ?? "");
+  if (/Backend/i.test(c)) return "backend";
+  if (/Front/i.test(c)) return "front";
+  if (/Tester/i.test(c)) return "tester";
+  if (/AGY|Design|Antigravity/i.test(c)) return "design";
+  if (/Master|Codex/i.test(c)) return "master";
+  return null;
+}
+
+/** 표 한 줄 → 칸 배열(앞뒤 | 제거) */
+function cells(line) {
+  return line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
+}
+
+/**
+ * 점유판 글 → 작업 목록. 「진행 중」(CLI|대상 경로|작업 내용|시작) 은 in_progress, 「완료」(CLI|대상 경로|결과) 는 done.
+ * 같은 번호가 여러 줄이면: 진행 중이 완료보다 앞서고, 같은 구역에서는 위(새) 줄이 앞선다. 완료는 위에서부터 doneLimit 줄만 본다.
+ */
+export function parseWorkboard(text, { doneLimit = 300 } = {}) {
+  const lines = String(text).split(/\r?\n/);
+  const out = new Map();
+  let sec = null;
+  let doneSeen = 0;
+  const skipped = { noKey: 0 };
+  for (const line of lines) {
+    if (line.startsWith("## ")) {
+      sec = line.startsWith("## 진행 중") ? "in_progress" : line.startsWith("## 완료") ? "done" : null;
+      continue;
+    }
+    if (!sec || !line.trimStart().startsWith("|") || /^\s*\|\s*-/.test(line)) continue;
+    const c = cells(line);
+    if (c[0] === "CLI") continue;
+    if (sec === "done" && ++doneSeen > doneLimit) continue;
+    const [cli, target = "", body = ""] = c;
+    const key = taskKeyOf(body) ?? taskKeyOf(target);
+    if (!key) {
+      skipped.noKey++;
+      continue;
+    }
+    if (out.has(key)) continue; // 진행 중 구역이 먼저 나오고, 위 줄이 새 줄
+    const title = (body || target).replace(/`/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
+    out.set(key, { key, title, role: roleOf(cli), session: String(cli ?? "").replace(/\s+/g, " ").trim().slice(0, 60), status: sec });
+  }
+  return { tasks: [...out.values()], skipped };
+}
+
+/** 저장소 위쪽 폴더를 올라가며 .agents/WORKBOARD.md 를 찾는다(본 저장소·worktree 어디서 돌려도 같은 점유판) */
+function findWorkboard() {
+  let dir = ROOT;
+  for (let i = 0; i < 5; i++) {
+    const p = join(dir, ".agents", "WORKBOARD.md");
+    if (existsSync(p)) return p;
+    dir = dirname(dir);
+  }
+  throw new Error("점유판(.agents/WORKBOARD.md)을 찾지 못했습니다. --workboard 로 경로를 주세요.");
+}
+
+async function syncTasks(sb, opt) {
+  const path = opt.workboard ? resolve(ROOT, opt.workboard) : findWorkboard();
+  const parsed = parseWorkboard(readFileSync(path, "utf8"), { doneLimit: opt["done-limit"] ? Number(opt["done-limit"]) : 300 });
+  const byStatus = (s) => parsed.tasks.filter((t) => t.status === s).length;
+  const summary = { file: path, inProgress: byStatus("in_progress"), done: byStatus("done"), skippedNoKey: parsed.skipped.noKey };
+  if (opt.dry || !sb) return { ...summary, dry: true, sample: parsed.tasks.slice(0, 5) };
+  const total = { created: 0, updated: 0, unchanged: 0, invalid: 0, skippedManual: [], rejected: [] };
+  for (let i = 0; i < parsed.tasks.length; i += 200) {
+    const r = await rpc(sb, "dev_cli_sync_tasks", { p_tasks: parsed.tasks.slice(i, i + 200) });
+    for (const k of ["created", "updated", "unchanged", "invalid"]) total[k] += r[k] ?? 0;
+    total.skippedManual.push(...(r.skippedManual ?? []));
+    total.rejected.push(...(r.rejected ?? []));
+  }
+  return { ...summary, ...total };
+}
+
 async function main() {
   const { cmd, pos, opt } = parseArgs(process.argv.slice(2));
   if (!CLI_COMMANDS.includes(cmd)) {
     console.log(`명령: ${CLI_COMMANDS.join(" | ")} (자세한 예는 파일 머리 주석)`);
     process.exitCode = cmd ? 2 : 0;
+    return;
+  }
+  // sync-tasks --dry 는 로그인 없이 읽은 결과만
+  if (cmd === "sync-tasks" && opt.dry) {
+    console.log(JSON.stringify(await syncTasks(null, opt), null, 2));
     return;
   }
   const sb = await client();
@@ -181,6 +281,7 @@ async function main() {
   else if (cmd === "inbox") r = await rpc(sb, "dev_cli_inbox", {});
   else if (cmd === "sync") r = await sync(sb, opt);
   else if (cmd === "pull") r = await pull(sb, opt);
+  else if (cmd === "sync-tasks") r = await syncTasks(sb, opt);
   else {
     const key = pos[0];
     // 같은 --idem 으로 다시 보낼 때 지금 판을 다시 읽으면 값이 달라져 거절된다(Tester QA-DEV-DOCS-02 O2). 그래서 --idem 에는 --version 이 꼭 있어야 한다
