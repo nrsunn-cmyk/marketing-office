@@ -9,6 +9,16 @@ import { loginWithWorkspace, ownerSupabase, unique } from "./helpers";
  */
 test.describe.configure({ mode: "serial" });
 
+/** 시험 앱 허용 주소(JSON)에 고객 관리 실행 주소가 정확히 들어 있는지 */
+function allowedCrmEndpoint(url: string): boolean {
+  try {
+    const raw = JSON.parse(process.env.P4_CHANNEL_ALLOWED_ENDPOINTS ?? "{}") as { crm?: { dispatch?: string } };
+    return raw.crm?.dispatch === url;
+  } catch {
+    return false;
+  }
+}
+
 test("실행 화면이 열리고 채널 카드·정지 안내·설정 칸이 동작한다(서버·클라이언트 경계 오류 없음)", async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
@@ -43,17 +53,18 @@ test("실행 화면이 열리고 채널 카드·정지 안내·설정 칸이 동
   await expect(page.getByText("티스토리는 API 연결 없이", { exact: false })).toBeVisible();
 
   // 고객 관리(무료 채널)를 합성 키로 연결 → 키 등록됨 배지, 허용 범위 폼이 열린다
-  // 연결 주소는 앱 설정 P4_CHANNEL_ALLOWED_ENDPOINTS 의 허용 주소만 저장된다(의도된 안전 장치). 시험 앱에 example.com 이 없으면 저장 단계는 건너뛴다
-  if (!/(^|,)\s*example\.com\s*(,|$)/.test(process.env.P4_CHANNEL_ALLOWED_ENDPOINTS ?? "")) {
+  // 연결 주소는 앱 설정 P4_CHANNEL_ALLOWED_ENDPOINTS(JSON {"crm":{"dispatch":주소}})와 정확히 같아야 저장된다(의도된 안전 장치). 없으면 저장 단계는 건너뛴다
+  const CRM_EP = "https://example.com/synthetic-crm";
+  if (!allowedCrmEndpoint(CRM_EP)) {
     expect(errors.filter((e) => /Functions cannot be passed|Server Components render/.test(e))).toEqual([]);
-    test.info().annotations.push({ type: "건너뜀", description: "P4_CHANNEL_ALLOWED_ENDPOINTS 에 example.com 이 없어 연결 저장 단계는 돌리지 않음" });
-    console.log("[저장 단계 건너뜀] P4_CHANNEL_ALLOWED_ENDPOINTS 에 example.com 없음");
+    test.info().annotations.push({ type: "건너뜀", description: "P4_CHANNEL_ALLOWED_ENDPOINTS 에 crm.dispatch 합성 주소가 없어 연결 저장 단계는 돌리지 않음" });
+    console.log("[저장 단계 건너뜀] P4_CHANNEL_ALLOWED_ENDPOINTS 에 crm.dispatch 합성 주소 없음");
     return;
   }
   await page.locator('button[data-channel="crm"]').click();
   await page.locator("#dc-crm-alias").fill(`${label} 합성 고객관리`);
   await page.locator("#dc-crm-key").fill(`synthetic-${label}`);
-  await page.locator("#dc-crm-ep").fill("https://example.com/synthetic-crm");
+  await page.locator("#dc-crm-ep").fill(CRM_EP);
   await page.getByRole("button", { name: "연결 저장", exact: true }).click();
   await expect(page.locator('button[data-channel="crm"]')).toContainText("키 등록됨", { timeout: 30_000 });
   await expect(page.locator('input[name="accessScope"][value="read_only"]')).toBeChecked({ timeout: 30_000 });
