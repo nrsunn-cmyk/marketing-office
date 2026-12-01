@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { DOC_STATUS_LABELS, PROJECT_KIND_LABELS } from "@/features/client-progress/contract";
+import { DOC_STATUS_LABELS, PROJECT_KIND_LABELS, STAGE_LABELS } from "@/features/client-progress/contract";
 import type { ProgressFileLinkResult, ProgressItem, ProgressLookupResult, ProgressProject } from "@/features/client-progress/server";
 import { PROGRESS } from "./brand-copy";
-import { cleanLookupInput, kstDate, orderProjects, refFromSearch, safeLink, stageSteps } from "./progress-model";
-import s from "./nadaum.module.css";
+import { cleanLookupInput, countProjects, kstDate, orderProjects, refFromSearch, safeLink, stageChip, stageSteps, stoppedTrail } from "./progress-model";
 import p from "./progress.module.css";
 
 /** 서버 동작(src/app/(brand)/progress/actions.ts → Backend lookupProgressFromRequest) */
@@ -15,13 +14,20 @@ export type ProgressFileLink = (refCode: string, last4: string, itemId: string) 
 /** 결과 화면이 파일 하나를 받을 때 부르는 함수(조회에 쓴 접수번호·뒤 4자리를 안에 담고 있다) */
 export type OpenFile = (itemId: string) => Promise<ProgressFileLinkResult>;
 
-type Status = { kind: "idle" } | { kind: "pending" } | { kind: "failed"; message: string } | { kind: "done"; result: Extract<ProgressLookupResult, { ok: true }> };
+type FailReason = Extract<ProgressLookupResult, { ok: false }>["reason"];
+type Status =
+  | { kind: "idle" }
+  | { kind: "pending" }
+  | { kind: "failed"; reason: FailReason; message: string }
+  | { kind: "done"; result: Extract<ProgressLookupResult, { ok: true }> };
 
 /**
- * 고객 진행 조회 폼과 결과(CLIENT-PROGRESS-FRONT-01).
- * - 접수번호·연락처 뒤 4자리를 화면에서 먼저 확인하고, 모양이 맞을 때만 서버에 묻는다.
- * - 실패 이유는 서버 문구를 그대로 보인다(서버가 틀린 이유를 구분하지 않음 → 화면도 구분하지 않음).
- * - 결과에는 고객 공개로 표시한 자료·소식만 온다(서버 계약). 파일 받기 링크는 P5(서명 링크) 뒤에 붙인다.
+ * 고객 진행 조회(CLIENT-PROGRESS-FRONT-01) — 1안 글래스 타임라인 카드(주인님 2026-12-01 13:10 확정,
+ * AGY Design/client-progress-20261201/CLIENT-PROGRESS-P3-HANDOFF.md 2절).
+ * - 글래스 조회 카드: 제목·설명 + 접수번호·연락처 뒤 4자리·조회 단추 한 줄(휴대폰 한 칸씩) + 안내 두 줄
+ * - 접수번호·뒤 4자리는 화면에서 먼저 모양만 보고, 맞을 때만 서버에 묻는다. 실패 문구는 서버 것 그대로(이유 구분 없음),
+ *   잠금(rate_limited)만 노란 경고 상자로 구분한다.
+ * - 결과: 신청 요약 바 + 결과물별 와이드 카드(진행 중 → 완료 → 진행 종료). 고객 공개로 표시한 자료·소식만 온다(서버 계약).
  */
 export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink }) {
   const refInput = useRef<HTMLInputElement>(null);
@@ -51,10 +57,10 @@ export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fi
     setStatus({ kind: "pending" });
     try {
       const r = await lookup(v.refCode, v.last4);
-      setStatus(r.ok ? { kind: "done", result: r } : { kind: "failed", message: r.message });
+      setStatus(r.ok ? { kind: "done", result: r } : { kind: "failed", reason: r.reason, message: r.message });
       setCreds(r.ok ? { refCode: v.refCode, last4: v.last4 } : null);
     } catch {
-      setStatus({ kind: "failed", message: "진행 상황을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." });
+      setStatus({ kind: "failed", reason: "error", message: "진행 상황을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." });
     }
   }
 
@@ -62,18 +68,26 @@ export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fi
     const ids = [hint, errors[field] ? `pg-${field}-err` : undefined].filter(Boolean).join(" ");
     return { "aria-invalid": errors[field] ? true : undefined, "aria-describedby": ids || undefined };
   };
+  const locked = status.kind === "failed" && status.reason === "rate_limited";
 
   return (
     <>
-      <form className={`${s.contactBox} ${p.lookupBox}`} onSubmit={onSubmit} noValidate aria-label={PROGRESS.title}>
-        <div className={p.lookupGrid}>
-          <div className={s.field}>
+      <section className={p.lookupCard} aria-labelledby="pg-title">
+        <div className={p.lookupHead}>
+          <span className={p.kicker}>{PROGRESS.eyebrow}</span>
+          <h1 id="pg-title" className={p.title}>
+            {PROGRESS.title}
+          </h1>
+          <p className={p.desc}>{PROGRESS.desc}</p>
+        </div>
+        <form className={p.lookupForm} onSubmit={onSubmit} noValidate aria-label={PROGRESS.title}>
+          <div className={p.field}>
             <label htmlFor="pg-ref">{PROGRESS.labels.ref}</label>
             <input
               id="pg-ref"
               name="ref"
               ref={refInput}
-              className={s.input}
+              className={p.input}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
@@ -81,21 +95,18 @@ export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fi
               placeholder={PROGRESS.placeholders.ref}
               {...describe("ref", `${uid}-ref-hint`)}
             />
-            <p id={`${uid}-ref-hint`} className={p.hint}>
-              {PROGRESS.hints.ref}
-            </p>
             {errors.ref && (
               <p id="pg-ref-err" className={p.fieldError}>
                 {PROGRESS.errors.ref}
               </p>
             )}
           </div>
-          <div className={s.field}>
+          <div className={p.field}>
             <label htmlFor="pg-last4">{PROGRESS.labels.last4}</label>
             <input
               id="pg-last4"
               name="last4"
-              className={s.input}
+              className={p.input}
               inputMode="numeric"
               autoComplete="off"
               maxLength={8}
@@ -108,43 +119,77 @@ export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fi
               </p>
             )}
           </div>
-        </div>
-        <div>
-          <button type="submit" className={`${s.btn} ${s.btnPrimary}`} aria-disabled={status.kind === "pending" ? true : undefined}>
-            {status.kind === "pending" ? PROGRESS.pending : PROGRESS.submit}
-          </button>
-        </div>
-        {/* 안내 영역은 늘 두고 글만 바꾼다 */}
-        <div role="status" aria-live="polite" aria-atomic="true">
-          {status.kind === "failed" && <p className={s.statusError}>{status.message}</p>}
-        </div>
-      </form>
+          <div className={p.actionCell}>
+            <button type="submit" className={p.submit} aria-disabled={status.kind === "pending" ? true : undefined}>
+              {status.kind === "pending" ? PROGRESS.pending : PROGRESS.submit}
+            </button>
+          </div>
+        </form>
+        <ul className={p.hints}>
+          <li id={`${uid}-ref-hint`}>{PROGRESS.hints.ref}</li>
+          <li>{PROGRESS.lockHint}</li>
+        </ul>
+      </section>
+
+      {/* 안내 영역은 늘 두고 글만 바꾼다(실패: 오류 상자, 잠금: 경고 상자) */}
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {status.kind === "failed" && (
+          <div className={`${p.alert} ${locked ? p.alertLocked : p.alertError}`} data-reason={status.reason}>
+            <span className={p.alertIco} aria-hidden="true">
+              !
+            </span>
+            <p>{status.message}</p>
+          </div>
+        )}
+      </div>
 
       {status.kind === "done" && <ProgressResult result={status.result} openFile={fileLink && creds ? (id) => fileLink(creds.refCode, creds.last4, id) : undefined} />}
     </>
   );
 }
 
-/** 조회 결과: 신청 머리말 + 작업(프로젝트)마다 카드 한 장 */
+/** 조회 결과: 신청 요약 바 + 결과물별 와이드 카드(진행 중 → 완료 → 진행 종료) */
 export function ProgressResult({ result, openFile }: { result: Extract<ProgressLookupResult, { ok: true }>; openFile?: OpenFile }) {
+  const c = countProjects(result.projects);
+  const received = kstDate(result.receivedAt);
+  const C = PROGRESS.counts;
   return (
     <section className={p.result} aria-labelledby="pg-result-title">
-      <header className={p.resultHead}>
-        <h2 id="pg-result-title" className={p.resultTitle}>
-          {PROGRESS.resultTitle(result.companyName)}
-        </h2>
-        <p className={p.meta}>
-          {PROGRESS.labels.ref} <strong>{result.refCode}</strong>
-          {kstDate(result.receivedAt) && (
-            <>
-              {" · "}
-              {PROGRESS.receivedAt} {kstDate(result.receivedAt)}
-            </>
+      <div className={p.summary}>
+        <div className={p.summaryLeft}>
+          <h2 id="pg-result-title" className={p.resultTitle}>
+            {PROGRESS.resultTitle(result.companyName)}
+          </h2>
+          <span className={p.ref}>
+            <span className={p.sr}>{PROGRESS.labels.ref} </span>
+            {result.refCode}
+          </span>
+          {received && (
+            <span className={p.meta}>
+              {PROGRESS.receivedAt} {received}
+            </span>
           )}
+        </div>
+        <p className={p.counts}>
+          <span>
+            {C.total} <b>{`${c.total}${C.unit}`}</b>
+          </span>
+          <span aria-hidden="true"> · </span>
+          <span>
+            {C.active} <b className={p.countActive}>{c.active}</b>
+          </span>
+          <span aria-hidden="true"> · </span>
+          <span>
+            {C.completed} <b className={p.countDone}>{c.completed}</b>
+          </span>
+          <span aria-hidden="true"> · </span>
+          <span>
+            {C.stopped} <b className={p.countStopped}>{c.stopped}</b>
+          </span>
         </p>
-      </header>
+      </div>
       {result.projects.length === 0 ? (
-        <p className={s.statusPreview}>{PROGRESS.empty}</p>
+        <p className={p.empty}>{PROGRESS.empty}</p>
       ) : (
         <div className={p.cards}>
           {orderProjects(result.projects).map((pr) => (
@@ -158,94 +203,152 @@ export function ProgressResult({ result, openFile }: { result: Extract<ProgressL
 
 function ProjectCard({ project, openFile }: { project: ProgressProject; openFile?: OpenFile }) {
   const titleId = `pg-proj-${project.id}`;
-  const steps = stageSteps(project.stage, project.stageDates);
-  const docs = project.items.filter((i) => i.kind === "required_doc");
-  const others = project.items.filter((i) => i.kind !== "required_doc");
-  const itemTitle = new Map(project.items.map((i) => [i.id, i.title]));
+  const stopped = project.stage === "stopped";
+  const chip = stageChip(project.stage);
+  const updated = kstDate(project.stageChangedAt);
   return (
-    <article className={p.card} aria-labelledby={titleId}>
+    <article className={`${p.card} ${stopped ? p.cardStopped : ""}`} aria-labelledby={titleId} data-stage={project.stage}>
       <div className={p.cardHead}>
-        <span className={p.kind}>{PROJECT_KIND_LABELS[project.kind] ?? project.kind}</span>
-        <h3 id={titleId} className={p.cardTitle}>
-          {project.title}
-        </h3>
-        {project.stage === "stopped" && <span className={p.stopped}>{PROGRESS.stopped}</span>}
+        <div className={p.cardTitleWrap}>
+          <div className={p.badges}>
+            <span className={`${p.chip} ${p.chipKind}`}>{PROJECT_KIND_LABELS[project.kind] ?? project.kind}</span>
+            <span className={`${p.chip} ${p[`chip_${chip.tone}`]}`}>{chip.label}</span>
+          </div>
+          <h3 id={titleId} className={p.cardTitle}>
+            {project.title}
+          </h3>
+        </div>
+        {updated && (
+          <span className={p.meta}>
+            {PROGRESS.lastUpdated} {updated}
+          </span>
+        )}
       </div>
 
-      <ol className={p.steps} aria-label={PROGRESS.stepsLabel}>
-        {steps.map((st) => (
-          <li key={st.stage} className={`${p.step} ${p[st.state]}`} aria-current={st.state === "current" ? "step" : undefined} data-state={st.state}>
-            <span className={p.stepLabel}>{st.label}</span>
-            {st.date && <span className={p.stepDate}>{st.date}</span>}
-          </li>
-        ))}
-      </ol>
-
-      {project.updates.length > 0 && (
-        <div className={p.block}>
-          <h4 className={p.blockTitle}>{PROGRESS.updatesTitle}</h4>
-          <ul className={p.list}>
-            {project.updates.map((u) => (
-              <li key={u.id} className={p.update}>
-                <p className={p.updateHead}>
-                  <strong>{u.title}</strong>
-                  {kstDate(u.createdAt) && <span className={p.date}>{kstDate(u.createdAt)}</span>}
-                </p>
-                {u.body && <p className={p.body}>{u.body}</p>}
-                {u.itemIds.some((id) => itemTitle.has(id)) && (
-                  <p className={p.attached}>
-                    {PROGRESS.attached}: {u.itemIds.flatMap((id) => (itemTitle.has(id) ? [itemTitle.get(id)] : [])).join(", ")}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {docs.length > 0 && (
-        <div className={p.block}>
-          <h4 className={p.blockTitle}>{PROGRESS.docsTitle}</h4>
-          <ul className={p.list}>
-            {docs.map((d) => (
-              <li key={d.id} className={p.item}>
-                <span>{d.title}</span>
-                {d.docStatus && (
-                  <span className={p.docStatus} data-doc-status={d.docStatus}>
-                    {DOC_STATUS_LABELS[d.docStatus]}
+      {stopped ? (
+        <p className={p.stoppedTrail}>{stoppedTrail(project.stageDates)}</p>
+      ) : (
+        <>
+          <ol className={p.stepper} aria-label={PROGRESS.stepsLabel}>
+            {stageSteps(project.stage, project.stageDates).map((st, i) => (
+              <li key={st.stage} className={`${p.step} ${p[st.state]}`} aria-current={st.state === "current" ? "step" : undefined} data-state={st.state}>
+                <span className={p.stepTop}>
+                  <span className={p.stepNum} aria-hidden="true">
+                    {st.state === "done" ? "✓" : i + 1}
                   </span>
-                )}
-                {d.description && <p className={p.body}>{d.description}</p>}
+                  <span className={p.stepName}>{st.label}</span>
+                </span>
+                <span className={p.stepDate}>{st.date ?? PROGRESS.stepsEmptyDate}</span>
               </li>
             ))}
-          </ul>
-        </div>
+          </ol>
+          <DetailGrid project={project} openFile={openFile} />
+        </>
       )}
+    </article>
+  );
+}
 
-      {others.length > 0 && (
-        <div className={p.block}>
-          <h4 className={p.blockTitle}>{PROGRESS.itemsTitle}</h4>
+/** 카드 아래 두 칸: 왼쪽 작업 소식(공개 중간 결과·붙인 자료), 오른쪽 보내 주실 자료(필요 문서 상태)·자료 */
+function DetailGrid({ project, openFile }: { project: ProgressProject; openFile?: OpenFile }) {
+  const byId = new Map(project.items.map((i) => [i.id, i]));
+  const docs = project.items.filter((i) => i.kind === "required_doc");
+  const others = project.items.filter((i) => i.kind !== "required_doc");
+  return (
+    <div className={p.detailGrid}>
+      <div className={p.panel}>
+        <h4 className={p.panelTitle}>
+          <span>{PROGRESS.updatesTitle}</span>
+          <span className={p.panelCount}>{`${project.updates.length}${PROGRESS.counts.unit}`}</span>
+        </h4>
+        {project.updates.length === 0 ? (
+          <p className={p.panelEmpty}>{PROGRESS.updatesEmpty}</p>
+        ) : (
           <ul className={p.list}>
-            {others.map((it) => {
-              const href = safeLink(it.linkUrl);
+            {project.updates.map((u) => {
+              const attached = u.itemIds.flatMap((id) => {
+                const it = byId.get(id);
+                return it ? [it] : [];
+              });
               return (
-                <li key={it.id} className={p.item}>
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className={p.link}>
-                      {it.title} <span className={p.sr}>{PROGRESS.newWindow}</span>
-                    </a>
-                  ) : (
-                    <span>{it.title}</span>
+                <li key={u.id} className={p.update}>
+                  <div className={p.updateTop}>
+                    <span className={`${p.chip} ${p.chipKind}`}>{STAGE_LABELS[u.stage]}</span>
+                    {kstDate(u.createdAt) && <span className={p.date}>{kstDate(u.createdAt)}</span>}
+                  </div>
+                  <p className={p.updateTitle}>{u.title}</p>
+                  {u.body && <p className={p.body}>{u.body}</p>}
+                  {attached.length > 0 && (
+                    <div className={p.attachRow} aria-label={PROGRESS.attached}>
+                      {attached.map((it) => (
+                        <ItemLink key={it.id} item={it} openFile={openFile} />
+                      ))}
+                    </div>
                   )}
-                  {it.hasFile && <FileButton item={it} openFile={openFile} />}
-                  {it.description && <p className={p.body}>{it.description}</p>}
                 </li>
               );
             })}
           </ul>
-        </div>
-      )}
-    </article>
+        )}
+      </div>
+
+      <div className={p.panel}>
+        <h4 className={p.panelTitle}>
+          <span>{PROGRESS.docsTitle}</span>
+          <span className={p.panelCount}>{`${docs.length}${PROGRESS.counts.unit}`}</span>
+        </h4>
+        {docs.length === 0 ? (
+          <p className={p.panelEmpty}>{PROGRESS.docsEmpty}</p>
+        ) : (
+          <ul className={p.list}>
+            {docs.map((d) => (
+              <li key={d.id} className={p.docRow}>
+                <span className={p.docInfo}>
+                  <strong>{d.title}</strong>
+                  {d.description && <small>{d.description}</small>}
+                </span>
+                {d.docStatus && (
+                  <span className={`${p.chip} ${p[`doc_${d.docStatus}`]}`} data-doc-status={d.docStatus}>
+                    {DOC_STATUS_LABELS[d.docStatus]}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {others.length > 0 && (
+          <>
+            <h4 className={`${p.panelTitle} ${p.panelTitleSub}`}>
+              <span>{PROGRESS.itemsTitle}</span>
+              <span className={p.panelCount}>{`${others.length}${PROGRESS.counts.unit}`}</span>
+            </h4>
+            <ul className={p.list}>
+              {others.map((it) => (
+                <li key={it.id} className={p.docRow}>
+                  <span className={p.docInfo}>
+                    <ItemLink item={it} openFile={openFile} />
+                    {it.description && <small>{it.description}</small>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 자료 하나: 링크면 새 창 「↗ 제목」, 파일이면 받기 단추, 둘 다 없으면 제목만 */
+function ItemLink({ item, openFile }: { item: ProgressItem; openFile?: OpenFile }) {
+  if (item.hasFile) return <FileButton item={item} openFile={openFile} />;
+  const href = safeLink(item.linkUrl);
+  if (!href) return <span className={p.itemText}>{item.title}</span>;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={p.attach}>
+      <span aria-hidden="true">↗ </span>
+      {item.title} <span className={p.sr}>{PROGRESS.newWindow}</span>
+    </a>
   );
 }
 
@@ -258,7 +361,7 @@ function FileButton({ item, openFile }: { item: ProgressItem; openFile?: OpenFil
   const name = item.fileName ?? item.title;
   if (!openFile) {
     return (
-      <span className={p.file}>
+      <span className={p.itemText}>
         {PROGRESS.fileReady}: {name} {PROGRESS.fileLater}
       </span>
     );
@@ -281,7 +384,7 @@ function FileButton({ item, openFile }: { item: ProgressItem; openFile?: OpenFil
     <span className={p.fileWrap}>
       <button
         type="button"
-        className={p.fileBtn}
+        className={p.attach}
         onClick={onClick}
         aria-disabled={state.kind === "pending" ? true : undefined}
         aria-describedby={state.kind === "failed" ? errId : undefined}

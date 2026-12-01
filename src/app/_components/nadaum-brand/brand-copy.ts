@@ -213,6 +213,13 @@ export const PROGRESS = {
   openLink: "열기",
   newWindow: "(새 창)",
   backHome: "나다움 첫 화면",
+  /** 1안(글래스 타임라인 카드, 주인님 12-01 13:10 확정) 추가 문구 — AGY 확인 대상 */
+  lockHint: "보안을 위해 10분 안에 5번 틀리면 잠시 조회가 막힙니다.",
+  counts: { total: "전체", active: "진행 중", completed: "완료", stopped: "진행 종료", unit: "건" },
+  lastUpdated: "마지막 갱신",
+  updatesEmpty: "아직 공개된 작업 소식이 없습니다.",
+  docsEmpty: "요청드린 자료가 없습니다.",
+  stepsEmptyDate: "—",
 } as const;
 
 export const FOOTER = {

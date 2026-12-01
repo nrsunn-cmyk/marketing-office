@@ -9,7 +9,7 @@ import type { ProgressLookupResult } from "@/features/client-progress/server";
 vi.mock("./nadaum.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 vi.mock("./progress.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 
-const { cleanLookupInput, kstDate, orderProjects, refFromSearch, safeLink, stageSteps } = await import("./progress-model");
+const { cleanLookupInput, countProjects, kstDate, orderProjects, refFromSearch, safeLink, stageChip, stageSteps, stoppedTrail } = await import("./progress-model");
 const { ProgressResult } = await import("./progress-view");
 const { ProgressScreen } = await import("./progress-screen");
 const { CONTACT, FOOTER, PROGRESS, PROGRESS_NAV } = await import("./brand-copy");
@@ -30,16 +30,27 @@ describe("진행 조회 계산", () => {
     expect(refFromSearch("")).toBe("");
   });
 
-  it("7단계 막대: 앞은 done, 지금은 current, 뒤는 todo. 완료는 마지막 칸이 current, 진행 종료는 모두 todo", () => {
+  it("7단계 스텝퍼: 앞은 done, 지금은 current, 뒤는 todo. 완료는 일곱 칸 모두 done(1안), 진행 종료는 모두 todo", () => {
     const st = stageSteps("in_progress", { received: "2026-11-30T15:30:00Z", in_progress: "2026-12-01T01:00:00Z" });
     expect(st.map((x) => x.state)).toEqual(["done", "done", "done", "done", "current", "todo", "todo"]);
     expect(st.map((x) => x.label)).toEqual(["신청 접수", "상담 중", "견적 안내", "계약", "작업 중", "검수·수정", "완료"]);
     // 한국 시간 날짜(11-30 15:30Z = 12-01 00:30 KST)
     expect(st[0].date).toBe("2026-12-01");
     expect(st[1].date).toBeNull();
-    expect(stageSteps("completed", {}).map((x) => x.state).at(-1)).toBe("current");
+    expect(stageSteps("completed", {}).every((x) => x.state === "done")).toBe(true);
     expect(stageSteps("stopped", {}).every((x) => x.state === "todo")).toBe(true);
     expect(stageSteps("received", {})[0].state).toBe("current");
+  });
+
+  it("1안 단계 칩·요약 건수·진행 종료 이력 한 줄", () => {
+    expect(stageChip("in_progress")).toEqual({ tone: "active", label: "⑤ 작업 중 (5/7)" });
+    expect(stageChip("received")).toEqual({ tone: "active", label: "① 신청 접수 (1/7)" });
+    expect(stageChip("completed")).toEqual({ tone: "done", label: "⑦ 완료" });
+    expect(stageChip("stopped")).toEqual({ tone: "stopped", label: "진행 종료" });
+    expect(countProjects([{ stage: "received" }, { stage: "review" }, { stage: "completed" }, { stage: "stopped" }])).toEqual({ total: 4, active: 2, completed: 1, stopped: 1 });
+    expect(countProjects([])).toEqual({ total: 0, active: 0, completed: 0, stopped: 0 });
+    expect(stoppedTrail({ received: "2026-11-24T01:00:00Z", consulting: "2026-11-25T01:00:00Z", stopped: "2026-11-26T01:00:00Z" })).toBe("① 신청 접수 11.24 → ② 상담 중 11.25 → 진행 종료 11.26");
+    expect(stoppedTrail({})).toBe("진행 종료");
   });
 
   it("카드 순서: 진행 중 → 완료 → 진행 종료, 같은 묶음은 서버 순서(sort_order, 신청 폼 항목 순서) 그대로", () => {
@@ -85,7 +96,7 @@ const sample: Extract<ProgressLookupResult, { ok: true }> = {
       ],
       updates: [{ id: "u1", stage: "in_progress", title: "첫 시안을 올렸습니다", body: "확인 부탁드립니다.\n수정할 곳을 알려 주세요.", createdAt: "2026-12-01T03:00:00Z", itemIds: ["i2", "없는-id"] }],
     },
-    { id: "p2", kind: "music", title: "브랜드 BGM", stage: "stopped", stageChangedAt: "2026-12-01T02:00:00Z", stageDates: {}, items: [], updates: [] },
+    { id: "p2", kind: "music", title: "브랜드 BGM", stage: "stopped", stageChangedAt: "2026-12-01T02:00:00Z", stageDates: { received: "2026-12-01T01:00:00Z", stopped: "2026-12-01T02:00:00Z" }, items: [], updates: [] },
   ],
 };
 
@@ -93,7 +104,8 @@ describe("진행 조회 결과 화면", () => {
   const html = renderToString(createElement(ProgressResult, { result: sample })).replaceAll("<!-- -->", "");
   const t = text(html);
 
-  it("머리말: 회사 이름·접수번호·신청일, 작업마다 카드 한 장(h3 이름표)", () => {
+  it("요약 바: 회사 이름·접수번호·신청일·건수(전체·진행 중·완료·진행 종료), 작업마다 카드 한 장(h3 이름표)", () => {
+    expect(t).toContain("전체 2건 · 진행 중 1 · 완료 0 · 진행 종료 1");
     expect(t).toContain("합성 업체 진행 상황");
     expect(t).toContain("ND-261201-ABCDEF");
     expect(t).toContain("신청일 2026-12-01");
@@ -104,17 +116,20 @@ describe("진행 조회 결과 화면", () => {
     expect(t).toContain("음악");
   });
 
-  it("7단계 막대: 목록(ol) 이름 '진행 단계', 지금 단계만 aria-current=step, 진행 종료 카드는 표시와 함께 current 없음", () => {
-    expect(html.match(/<ol [^>]*aria-label="진행 단계"/g)).toHaveLength(2);
+  it("7단계 스텝퍼: 목록(ol) 이름 '진행 단계', 지금 단계만 aria-current=step, 단계 칩, 진행 종료 카드는 스텝퍼 대신 이력 한 줄", () => {
+    expect(html.match(/<ol [^>]*aria-label="진행 단계"/g)).toHaveLength(1);
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
-    expect(html).toMatch(/aria-current="step" data-state="current"><span class="stepLabel">작업 중<\/span>/);
-    expect(t).toContain(PROGRESS.stopped);
+    expect(html).toMatch(/aria-current="step" data-state="current"><span class="stepTop"><span class="stepNum" aria-hidden="true">5<\/span><span class="stepName">작업 중<\/span>/);
+    expect(html.match(/data-state="done"/g)).toHaveLength(4);
+    expect(t).toContain("⑤ 작업 중 (5/7)");
+    expect(t).toContain("① 신청 접수 12.01 → 진행 종료 12.01");
+    expect(html).toContain('data-stage="stopped"');
   });
 
   it("소식·자료: 줄바꿈 보존, 붙인 자료 이름(없는 id 무시), 필요 문서 상태, 안전한 링크만 새 창 열기", () => {
     expect(t).toContain("첫 시안을 올렸습니다");
     expect(html).toContain("확인 부탁드립니다.\n수정할 곳을 알려 주세요.");
-    expect(t).toContain("함께 보는 자료: 시안 1차");
+    expect(html).toMatch(/aria-label="함께 보는 자료"[^>]*><a href="https:\/\/example.com\/draft"[^>]*>(<span aria-hidden="true">↗ <\/span>)?시안 1차/);
     expect(t).not.toContain("없는-id");
     // 진행 중 → 진행 종료 순서(sample 은 진행 중 1건, 진행 종료 1건)
     expect(html.indexOf("pg-proj-p1")).toBeLessThan(html.indexOf("pg-proj-p2"));
@@ -129,7 +144,7 @@ describe("진행 조회 결과 화면", () => {
   it("파일 받기(P5): 받기 함수가 있으면 파일 있는 자료에만 44px 단추 「내려받기: 파일 이름」", () => {
     const h = renderToString(createElement(ProgressResult, { result: sample, openFile: async () => ({ ok: true as const, url: "https://x", fileName: "f", expiresIn: 300 }) })).replaceAll("<!-- -->", "");
     expect(h.match(/data-file-item="/g)).toHaveLength(1);
-    expect(h).toMatch(/<button type="button" class="fileBtn"[^>]*data-file-item="i3"[^>]*>내려받기: ref.png<\/button>/);
+    expect(h).toMatch(/<button type="button" class="attach"[^>]*data-file-item="i3"[^>]*>내려받기: ref.png<\/button>/);
     expect(h).not.toContain("파일 받기는 준비 중입니다");
   });
 
@@ -138,6 +153,13 @@ describe("진행 조회 결과 화면", () => {
     expect(page).toContain("fileLink={progressFileAction}");
     const action = readFileSync(join(process.cwd(), "src/app/(brand)/progress/actions.ts"), "utf8");
     expect(action).toContain("progressFileLinkFromRequest(");
+  });
+
+  it("작업 소식·보내 주실 자료가 없으면 칸마다 안내 한 줄", () => {
+    const one = { ...sample, projects: [{ ...sample.projects[0], items: [], updates: [] }] };
+    const h = text(renderToString(createElement(ProgressResult, { result: one })));
+    expect(h).toContain(PROGRESS.updatesEmpty);
+    expect(h).toContain(PROGRESS.docsEmpty);
   });
 
   it("작업이 아직 없으면 안내 한 줄", () => {
