@@ -42,8 +42,8 @@ export const EDITORIAL = {
   right: "CURATED BY NADAUM",
 } as const;
 
-/** 상담 폼 서비스 7종(3절 SECTION 07, 정확한 문구) */
-export const SERVICE_OPTIONS = ["홈페이지 제작", "상세페이지 제작", "쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지", "SNS 콘텐츠", "기타"] as const;
+/** 상담 폼 서비스 10종(3절 SECTION 07 7종 + CLIENT-PROGRESS-01 프로그램·앱·음악, 세 이름은 AGY 확인 대상). 계약 PUBLIC_INQUIRY_SERVICES 와 같다 */
+export const SERVICE_OPTIONS = ["홈페이지 제작", "상세페이지 제작", "쇼츠·릴스 영상", "로고 제작", "광고·상품 이미지", "SNS 콘텐츠", "프로그램 개발", "앱 개발", "음악 제작", "기타"] as const;
 export type ServiceOption = (typeof SERVICE_OPTIONS)[number];
 
 
@@ -133,6 +133,8 @@ export const CONTACT = {
   success: "신청이 접수되었습니다. 남겨주신 내용을 확인하고 연락드리겠습니다.",
   /** 접수 번호(Backend refCode, 예: ND-261123-3F2A1C) 앞 이름 — Backend 계약 3-1 권고 */
   refLabel: "접수 번호:",
+  /** 접수 완료 뒤 진행 조회로 가는 링크(CLIENT-PROGRESS-01, AGY 확인 대상) */
+  progressLink: "진행 상황 보기",
   /** 서버 저장 실패: 입력 보존 + 재시도 안내(3절) */
   failure: "신청을 보내지 못했습니다. 입력하신 내용은 그대로 남아 있으니 잠시 후 다시 시도해 주세요.",
   /** 접수 서버가 아직 연결되지 않은 미리보기(가짜 성공 금지, 5절 '테스트용 모드는 명시적으로 구분') — 문구 AGY 확인 대상 */
@@ -170,11 +172,45 @@ export const BRAND_INDEXABLE = false;
 /** 대표 전화번호 자리 표시(이 글자가 남아 있으면 아직 번호를 정하지 않은 것) */
 export const PHONE_PLACEHOLDER = "[전화번호 직접 입력 예정]";
 
+/**
+ * 고객 진행 조회 화면(/progress, CLIENT-PROGRESS-FRONT-01). 모든 문구는 AGY 확인 대상.
+ * 오류 안내는 서버 문구(features/client-progress/server.ts LOOKUP_MSG)를 그대로 쓴다.
+ */
+export const PROGRESS = {
+  metaTitle: "진행 상황 보기 | NADAUM BRAND",
+  eyebrow: "PROGRESS",
+  title: "진행 상황 보기",
+  desc: "상담 신청 때 받은 접수번호와 연락처 뒤 4자리를 넣으면, 신청하신 작업이 지금 어느 단계인지 볼 수 있습니다.",
+  labels: { ref: "접수번호", last4: "연락처 뒤 4자리" },
+  placeholders: { ref: "ND-000000-XXXXXX", last4: "0000" },
+  hints: { ref: "상담 신청 완료 화면에 나온 번호입니다." },
+  errors: { ref: "접수번호를 ND-000000-XXXXXX 모양으로 넣어 주세요.", last4: "연락처 뒤 4자리를 숫자로 넣어 주세요." },
+  submit: "조회하기",
+  pending: "조회하는 중…",
+  resultTitle: (company: string) => `${company} 진행 상황`,
+  receivedAt: "신청일",
+  empty: "아직 준비 중인 작업이 없습니다. 상담이 진행되면 이곳에 작업별 단계가 보입니다.",
+  stepsLabel: "진행 단계",
+  stopped: "진행 종료",
+  updatesTitle: "작업 소식",
+  itemsTitle: "자료",
+  docsTitle: "보내 주실 자료",
+  attached: "함께 보는 자료",
+  fileReady: "파일",
+  fileLater: "(파일 받기는 준비 중입니다)",
+  openLink: "열기",
+  newWindow: "(새 창)",
+  backHome: "나다움 첫 화면",
+} as const;
+
 export const FOOTER = {
   name: "NADAUM BRAND",
   /** 8절 미확정: 실제 번호가 확정될 때까지 자리 표시 그대로(번호를 지어내지 않음) */
   phone: `전화: ${PHONE_PLACEHOLDER}`,
   copyright: "© NADAUM BRAND",
   login: "업무실 로그인",
+  /** 고객 진행 조회(CLIENT-PROGRESS-01). 메뉴 위치는 AGY P3 시안에서 확정 */
+  progress: "진행 상황 보기",
+  progressHref: "/progress",
   loginHref: "/login",
 } as const;

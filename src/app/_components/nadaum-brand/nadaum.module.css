@@ -1042,6 +1042,18 @@
   background: var(--nd-success-bg);
   color: var(--nd-success-text);
 }
+/* 접수 완료 안내 안의 진행 조회 링크(CLIENT-PROGRESS-FRONT-01). 44px, 밑줄 */
+.statusLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--nd-touch-min);
+  font-weight: 700;
+}
+:root .root.root a.statusLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .statusPreview {
   border-color: var(--nd-info-border);
   background: var(--nd-info-bg);

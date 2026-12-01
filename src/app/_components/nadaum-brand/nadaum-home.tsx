@@ -201,6 +201,10 @@ export function NadaumHome({ submit, intake, contact }: { submit?: ContactSubmit
           </div>
           <div className={s.footerEnd}>
             <span>{FOOTER.copyright}</span>
+            {/* 고객 진행 조회(CLIENT-PROGRESS-FRONT-01). 머리글 메뉴 자리는 AGY P3 시안에서 정한다 */}
+            <Link href={FOOTER.progressHref} prefetch={false} className={s.footerLogin}>
+              {FOOTER.progress}
+            </Link>
             {/* 업무실 진입은 머리글이 아니라 푸터 보조 링크 하나로(AGY PRIVACY-CONSENT-SPEC-01 2절) */}
             {SHOW_FOOTER_WORKSPACE_LOGIN && (
               <Link href={FOOTER.loginHref} prefetch={false} className={s.footerLogin}>

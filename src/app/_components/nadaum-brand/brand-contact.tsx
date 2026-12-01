@@ -328,6 +328,11 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
             {CONTACT.success}
             <br />
             {CONTACT.refLabel} <strong>{status.refCode}</strong>
+            <br />
+            {/* CLIENT-PROGRESS-FRONT-01: 접수번호를 채운 진행 조회로 */}
+            <a href={`/progress?ref=${encodeURIComponent(status.refCode)}`} className={s.statusLink}>
+              {CONTACT.progressLink}
+            </a>
           </p>
         )}
         {status.kind === "failed" && <p className={s.statusError}>{status.message}</p>}
