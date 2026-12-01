@@ -188,3 +188,179 @@
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-lg);
 }
+
+/*
+ * DEC24-CHANNEL-UI-01 — 외부 채널 연결 1안(글래스 카드 그리드 + 인라인 설정).
+ * AGY 확정 A안(msg_5454ec941d6c): 바탕·글자·테두리는 업무실 공용 토큰, 강조·상태색만 밝은/어두운 모드로 나눈다.
+ * 밝은: 강조 #7E22CE·실행 가능 #047857·읽기 전용 #1D4ED8·정지 #B45309·미연결 #475569
+ * 어두운: 강조 #E879F9(그라데이션 #9333EA→#C026D3)·실행 가능 #34D399·읽기 전용 #93C5FD·정지 #FBBF24·미연결 #CBD5E1
+ */
+.dc {
+  --dc-accent: #7e22ce;
+  --dc-accent-soft: rgba(126, 34, 206, 0.08);
+  --dc-ok: #047857;
+  --dc-info: #1d4ed8;
+  --dc-warn: #b45309;
+  --dc-muted: #475569;
+}
+:global([data-theme="dark"]) .dc {
+  --dc-accent: #e879f9;
+  --dc-accent-soft: rgba(147, 51, 234, 0.14);
+  --dc-ok: #34d399;
+  --dc-info: #93c5fd;
+  --dc-warn: #fbbf24;
+  --dc-muted: #cbd5e1;
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .dc {
+    --dc-accent: #e879f9;
+    --dc-accent-soft: rgba(147, 51, 234, 0.14);
+    --dc-ok: #34d399;
+    --dc-info: #93c5fd;
+    --dc-warn: #fbbf24;
+    --dc-muted: #cbd5e1;
+  }
+}
+.dcHold {
+  padding: var(--space-3);
+  border: 1px solid var(--dc-warn);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg, var(--bg-subtle));
+  color: var(--text-main);
+}
+/* 2×2 카드, 720px 이하 한 칸 */
+.dcGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.dcCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-height: 44px;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dcCard:hover {
+  border-color: var(--dc-accent);
+}
+.dcCard:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+.dcCardOn {
+  border: 2px solid var(--dc-accent);
+  background: var(--dc-accent-soft);
+}
+.dcCardName {
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+}
+.dcCardDesc {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.dcBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.dcBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.7;
+}
+.dcBadge_ok {
+  color: var(--dc-ok);
+}
+.dcBadge_info {
+  color: var(--dc-info);
+}
+.dcBadge_warn {
+  color: var(--dc-warn);
+}
+.dcBadge_muted {
+  color: var(--dc-muted);
+}
+.dcBadge_key {
+  color: var(--dc-accent);
+}
+/* 인라인 설정 칸 */
+.dcPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-subtle, var(--bg-surface));
+  min-width: 0;
+}
+.dcPanelTitle {
+  margin: 0;
+  font-size: 1.0625rem;
+  color: var(--dc-accent);
+}
+.dcForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.dcWide {
+  grid-column: 1 / -1;
+}
+.dcFieldset {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.dcFieldset legend {
+  padding: 0 var(--space-1);
+  font-weight: var(--font-weight-semibold);
+}
+.dcRadio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.dcPending {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--dc-warn);
+}
+.dcAlert {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--danger-border, var(--dc-warn));
+  border-radius: var(--radius-md);
+  background: var(--danger-bg, var(--bg-subtle));
+  color: var(--danger-text, var(--text-main));
+}
+@media (max-width: 720px) {
+  .dcGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .dcForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
