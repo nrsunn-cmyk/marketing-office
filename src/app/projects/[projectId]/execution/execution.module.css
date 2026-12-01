@@ -325,6 +325,11 @@
   grid-column: 1 / -1;
 }
 .dcFieldset {
+  /* 라디오는 한 줄에 하나씩(공용 fieldset 가로 배치를 따르지 않음) */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
   margin: 0;
   padding: var(--space-3);
   border: 1px dashed var(--border-subtle);
