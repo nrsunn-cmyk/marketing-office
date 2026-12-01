@@ -36,6 +36,7 @@ const TABS = [
   { href: "/admin/p3", label: "P3 진행 현황" },
   { href: "/admin/p4", label: "P4 실행 현황" },
   { href: "/admin/inquiries", label: "공개 상담" },
+  { href: "/admin/projects", label: "신청 프로젝트" }, // CLIENT-PROGRESS-01: 신청 1건 → 결과물별 프로젝트, 7단계·자료함
   // ADMIN-BATCH1-UI-01: 접수 켜기·끄기, 운영 상태판
   { href: "/admin/settings", label: "접수 설정" },
   { href: "/admin/ops", label: "운영 상태" },

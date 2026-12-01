@@ -380,6 +380,18 @@ function Detail({
           noteDeleteAction={noteDeleteAction}
         />
       )}
+      {/* CLIENT-PROGRESS-01 이 신청의 결과물별 프로젝트(단계·자료함 관리)로 가기 */}
+      <section className={ad.followupBlock} aria-labelledby="inq-projects">
+        <h3 id="inq-projects" className={ad.followupHeading}>
+          신청 프로젝트
+        </h3>
+        <p className={styles.muted}>고른 서비스마다 프로젝트가 만들어져 있습니다. 단계·필요 문서·작업 결과물은 프로젝트에서 관리합니다.</p>
+        <p>
+          <Link href={`/admin/projects?inquiry=${r.id}`} className={styles.secondaryButton}>
+            이 신청의 프로젝트 보기
+          </Link>
+        </p>
+      </section>
       {/* ADM-A2 업무실로 옮기기(메모 아래, 삭제 위) */}
       {convertAction && (
         <InquiryConvertPanel
