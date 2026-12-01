@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { FormState } from "../../../_components/form-state";
 import { ActionForm } from "../../../_components/action-form";
 import type { ChannelConnectionView } from "@/features/execution/channels";
-import type { ChannelSetting } from "@/features/execution/channel-settings";
+import { displayStatus, type ChannelSetting, type DisplayStatus } from "@/features/execution/channel-settings-contract";
 import styles from "../../../ui.module.css";
 import s from "./execution.module.css";
 
@@ -81,25 +81,15 @@ type ChannelKey = keyof typeof DEC24_COPY.channels;
 type ApiKey = Exclude<ChannelKey, "tistory">;
 const CHANNEL_KEYS = Object.keys(DEC24_COPY.channels) as ChannelKey[];
 
-/**
- * 화면 상태(Backend channel-settings.ts displayStatus 와 같은 계산 — 그 파일은 서버 전용이라 화면에 같은 규칙을 둔다).
- * 연결 끊김·키 없음 → 연결 안 됨 / 실행 허용 → 정지면 외부 실행 정지됨, 아니면 실행 가능 / 그 밖 → 읽기 전용
- */
-export function displayStatusView(st: Pick<ChannelSetting, "status" | "keySaved" | "accessScope">, held: boolean) {
-  if (st.status === "disconnected" || !st.keySaved) return "not_connected" as const;
-  if (st.accessScope === "execute") return held ? ("hold_blocked" as const) : ("connected_active" as const);
-  return "connected_readonly" as const;
-}
-
 type Tone = "ok" | "info" | "warn" | "muted" | "key";
-const TONE: Record<ReturnType<typeof displayStatusView>, Tone> = { not_connected: "muted", hold_blocked: "warn", connected_readonly: "info", connected_active: "ok" };
+const TONE: Record<DisplayStatus, Tone> = { not_connected: "muted", hold_blocked: "warn", connected_readonly: "info", connected_active: "ok" };
 
 /** 카드 배지: 상태 하나 + 키 등록됨(+ 연결 확인 필요). 티스토리는 수동 게시 */
 export function channelBadges(key: ChannelKey, st: ChannelSetting | undefined, held: boolean): { label: string; tone: Tone }[] {
   const B = DEC24_COPY.badge;
   if (key === "tistory") return [{ label: B.manual, tone: "info" }];
   if (!st) return [{ label: B.not_connected, tone: "muted" }];
-  const d = displayStatusView(st, held);
+  const d = displayStatus(st, held);
   const out: { label: string; tone: Tone }[] = [{ label: B[d], tone: TONE[d] }];
   if (st.status === "error") out.push({ label: B.error, tone: "warn" });
   if (st.keySaved && d !== "not_connected") out.push({ label: B.keySaved, tone: "key" });

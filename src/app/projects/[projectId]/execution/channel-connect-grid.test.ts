@@ -2,13 +2,14 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ChannelConnectionView } from "@/features/execution/channels";
-import type { ChannelSetting } from "@/features/execution/channel-settings";
+import type { ChannelSetting } from "@/features/execution/channel-settings-contract";
 
 /** DEC24-CHANNEL-UI-01: 외부 채널 연결 1안(카드 그리드 + 인라인 설정) — 배지·예산 검사·키 비노출·허용 범위·사실대로 안내 */
 vi.mock("./execution.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 vi.mock("../../../ui.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 
-const { ChannelConnectGrid, DEC24_COPY, budgetProblem, channelBadges, displayStatusView } = await import("./channel-connect-grid");
+const { ChannelConnectGrid, DEC24_COPY, budgetProblem, channelBadges } = await import("./channel-connect-grid");
+const { displayStatus: displayStatusView } = await import("@/features/execution/channel-settings-contract");
 
 const conn = (over: Partial<ChannelConnectionView> = {}): ChannelConnectionView => ({
   id: "c1",
@@ -41,7 +42,7 @@ const setting = (over: Partial<ChannelSetting> = {}): ChannelSetting => ({
 const noop = async () => ({ ok: true, message: "" });
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
-describe("상태·배지(Backend displayStatus 와 같은 규칙)", () => {
+describe("상태·배지(Backend 계약 displayStatus 사용)", () => {
   it("끊김·키 없음 → 연결 안 됨, 실행 허용 → 정지면 외부 실행 정지됨/아니면 실행 가능, 그 밖 → 읽기 전용", () => {
     expect(displayStatusView({ status: "disconnected", keySaved: true, accessScope: "execute" }, false)).toBe("not_connected");
     expect(displayStatusView({ status: "connected", keySaved: false, accessScope: "execute" }, false)).toBe("not_connected");
