@@ -390,3 +390,22 @@
   padding: 0;
   list-style: none;
 }
+
+/* Tester D2(QA-CLIENT-PROGRESS-P5-01): 칩·단추·KPI 칸은 <a> 라 공용 링크색(관리자 테마 #E879F9)이 덮어써
+ * 흰 활성 칩에서 대비 2.46:1 이 됐다. 이 화면 안의 링크 모양 부품은 글자색을 여기서 확정한다(선택자 구체성 .surface.surface a.x). */
+.surface.surface a.chip,
+.surface.surface a.btn,
+.surface.surface a.btnPrimary,
+.surface.surface a.kpi,
+.surface.surface a.kpiStale,
+.surface.surface a.kpiActive {
+  color: var(--cp-text);
+}
+.surface.surface a.chipActive,
+.surface.surface a.chipActive:visited {
+  color: #07050e; /* #07050E/#FFFFFF 19:1 */
+}
+.surface.surface a.ref,
+.surface.surface a.ref:visited {
+  color: var(--cp-accent); /* #E879F9/#120E1E 6.9:1 */
+}
