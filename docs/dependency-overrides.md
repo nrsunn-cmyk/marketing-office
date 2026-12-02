@@ -10,7 +10,7 @@ package.json에 `overrides`가 없습니다. 아래 2026-11-15 고정은 제거�
 - 상위 `typescript-eslint` 8.74.0(`@typescript-eslint/typescript-estree` 8.74.0)이 minimatch `^11.0.1`을 정식으로 요구합니다. 아래 「이후 관리」 조건을 채워 고정 없이 11.0.10이 설치됩니다.
 - 같은 갱신에서 `cross-spawn`을 7.0.6에서 7.1.2로 올렸습니다(`eslint`의 `^7.0.6` 범위 안). 근거는 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)(critical, Windows 배치 파일 실행 때 명령 주입, 7.0.0~7.0.6, 수정 7.1.0)입니다.
 - 방법: `npm update typescript-eslint cross-spawn`. lockfile만 바뀌었고 직접 의존성 범위는 그대로입니다. 모두 개발 의존성이라 운영 패키지는 바뀌지 않습니다.
-- 확인: `npm ci` 뒤 `npm audit` 0건, `npm run lint`, `tests/unit/parser-glob-compat.test.ts`(실제 파서의 allowDefaultProject 경로), 전체 verify·빌드.
+- 확인: `npm ci` 뒤 `npm audit` 0건, `npm run lint`, `tests/unit/parser-glob-compat.test.ts`(실제 파서의 allowDefaultProject 경로), 전체 verify 통과. `npm run build`는 컴파일까지 성공했고, Supabase 환경값이 없어 정적 페이지 생성(27/55)에서 멈췄다(빌드 완료는 환경값 있는 통합 빌드에서 확인).
 
 ## 이전 기록: TypeScript 파서의 minimatch (2026-11-15, 제거됨)
 
