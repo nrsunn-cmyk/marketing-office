@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SUSPEND_REASON_MAX, type AccountSuspension } from "@/features/admin/suspend";
 import { ActionForm } from "../_components/action-form";
 import type { FormState } from "../_components/form-state";
@@ -54,6 +55,10 @@ export function AccountSuspendSection({ rows, suspend, resume }: { rows: Account
                 <tr key={r.userId}>
                   <td data-label="이메일" className={ad.wrapCell}>
                     {r.email ?? "(계정 없음)"}
+                    {/* ADM-B2-PURGE-01: 계정 상세(맨 아래 영구 삭제 위험 구역) */}
+                    <Link href={`/admin/accounts/${r.userId}`} className={ad.subLine}>
+                      상세·영구 삭제
+                    </Link>
                   </td>
                   <td data-label="사유" className={ad.wrapCell}>
                     {r.reason ?? "—"}

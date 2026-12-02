@@ -99,7 +99,8 @@ const s = StyleSheet.create({
 const won = (n: number) => `${formatWon(n)}원`;
 const dash = (v: string | null | undefined) => (v && v.trim() ? v : "-");
 
-export function QuotePdf({ doc }: { doc: QuoteDocument }) {
+/** 견적서 한 장(쪽 묶음). QuotePdf(문서 1개)와 renderQuotesPdf(여러 견적을 한 문서로, ADM-B2-PURGE-01 보관용 내보내기)가 함께 쓴다 */
+export function QuotePage({ doc }: { doc: QuoteDocument }) {
   const sup = doc.supplier;
   const draft = doc.status === "draft";
   const inclusive = doc.taxMode === "INCLUSIVE";
@@ -110,7 +111,6 @@ export function QuotePdf({ doc }: { doc: QuoteDocument }) {
   if (doc.notes) notes.push(["비고", doc.notes]);
 
   return (
-    <Document title={`견적서 ${doc.quoteNumber ?? "(초안)"}`} author={sup.legalName} language="ko">
       <Page size="A4" style={s.page}>
         {/* 쪽마다 반복되는 아래쪽 줄. 본문보다 먼저 두어야 모든 쪽에 그려진다. */}
         <View style={s.footer} fixed>
@@ -253,7 +253,26 @@ export function QuotePdf({ doc }: { doc: QuoteDocument }) {
           </View>
         )}
       </Page>
+  );
+}
+
+export function QuotePdf({ doc }: { doc: QuoteDocument }) {
+  return (
+    <Document title={`견적서 ${doc.quoteNumber ?? "(초안)"}`} author={doc.supplier.legalName} language="ko">
+      <QuotePage doc={doc} />
     </Document>
+  );
+}
+
+/** 여러 견적을 한 PDF 로(견적마다 새 쪽). 정지 계정 영구 삭제 전 법정 보관용 */
+export async function renderQuotesPdf(docs: QuoteDocument[], title: string): Promise<Buffer> {
+  registerFonts();
+  return renderToBuffer(
+    <Document title={title} language="ko">
+      {docs.map((d, i) => (
+        <QuotePage key={i} doc={d} />
+      ))}
+    </Document>,
   );
 }
 

@@ -739,6 +739,123 @@
   margin: var(--space-3) 0;
 }
 
+/* ── ADM-B2-PURGE-01 AGY 1안: 접힌 인라인 위험 구역 2단계(ADM-B2-DELETE-CONCEPT1-HANDOFF 1절 색) ── */
+.dangerZone {
+  margin-top: var(--space-6);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(220, 38, 38, 0.08);
+}
+.dangerSummary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  color: #fca5a5;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.dangerBody {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+  min-width: 0;
+}
+.badgeWait,
+.badgeReady {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+.badgeWait {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+.badgeReady {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+}
+.dangerCells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.dangerCell {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: #120e1e;
+  min-width: 0;
+}
+.dangerCell dt {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}
+.dangerCell dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+.dangerForm {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dangerField {
+  display: grid;
+  gap: var(--space-1);
+}
+.dangerField input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: #0b0815;
+  color: var(--text-main);
+  font: inherit;
+  min-width: 0;
+}
+.dangerCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+.dangerCheck input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+}
+.dangerForm .dangerSolid:disabled {
+  opacity: 0.42;
+}
+.dangerDone {
+  margin: 0;
+  color: #34d399;
+}
+.dangerExport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+/* 머리 안내 경고 톤(AGY 최종 시각 검수 권장): 공용 안내 칸(초록) 위에 덮는다 */
+.readonly.noticeWarn {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.42);
+}
+.dangerExport a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 /* 움직임 줄이기: 파일 맨 끝(같은 특이도의 전환·밝기 효과를 덮는다) */
 @media (prefers-reduced-motion: reduce) {
   .tab {

@@ -78,7 +78,20 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 /** 기존 관리자 화면 공통 안내(읽기 전용). 공개 상담 화면은 자기 안내를 넘긴다(AGY 확정 msg_ed6cda9e89ef) */
 const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
 
-export function AdminHeader({ current, title, lead, notice = READONLY_NOTICE }: { current: (typeof TABS)[number]["href"]; title: string; lead: string; notice?: string }) {
+/** noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
+export function AdminHeader({
+  current,
+  title,
+  lead,
+  notice = READONLY_NOTICE,
+  noticeTone,
+}: {
+  current: (typeof TABS)[number]["href"];
+  title: string;
+  lead: string;
+  notice?: string;
+  noticeTone?: "warn";
+}) {
   return (
     <>
       {/* ADMIN-CINEMA-V3-01: 로고·9탭을 바이올렛 오로라 콘솔 헤더 패널로 감싼다(문구·탭·링크 그대로, 스타일용 래퍼 하나) */}
@@ -119,7 +132,7 @@ export function AdminHeader({ current, title, lead, notice = READONLY_NOTICE }: 
       </div>
       <h1 className={styles.title}>{title}</h1>
       <p className={styles.muted}>{lead}</p>
-      <p className={`${styles.notice} ${ad.readonly}`} role="note">
+      <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
         {notice}
       </p>
     </>

@@ -20,7 +20,10 @@ import {
 import { ActionForm } from "../../../_components/action-form";
 import { AppNav } from "../../../_components/app-nav";
 import styles from "../../../ui.module.css";
-import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../../admin-parts";
+import { HIDDEN_PURGE_CONFIRM, PURGE_REASON_MAX } from "@/features/admin/purge";
+import { purgeHiddenItemAction } from "../../accounts/actions";
+import { AdminHeader, adminMetadata, formatBytes, kstDateTime, requireAdminOr404 } from "../../admin-parts";
+import { DangerZone } from "../../danger-zone";
 import {
   adminFileUrlAction,
   beginUploadAction,
@@ -404,6 +407,7 @@ function ItemsCard({ p, view }: { p: RequestProjectDetail; view: View }) {
             </>
           )}
           <HideToggle p={p} type="item" id={it.id} revision={it.revision} hidden={it.hidden} />
+          {it.hidden ? <HiddenItemPurge p={p} it={it} /> : null}
         </details>
       ))}
       {p.hiddenItems > 0 || view.hidden ? (
@@ -414,6 +418,29 @@ function ItemsCard({ p, view }: { p: RequestProjectDetail; view: View }) {
         </p>
       ) : null}
     </section>
+  );
+}
+
+// ADM-B2-PURGE-01 숨긴 자료 영구 삭제(AGY 1안 위험 구역). 숨긴 자료에만 보인다(숨김이 선행 조건)
+function HiddenItemPurge({ p, it }: { p: RequestProjectDetail; it: ProjectItem }) {
+  const attached = p.updates.filter((u) => u.itemIds.includes(it.id)).length;
+  return (
+    <DangerZone
+      summary="위험 구역 · 숨긴 파일 영구 삭제 (2단계 확인)"
+      blocker={it.hidden ? null : "먼저 숨김 처리한 자료만 영구 삭제할 수 있습니다."}
+      cells={[
+        { label: "저장소 원본 파일", value: it.hasFile ? (it.fileName ?? "파일") : "없음", ...(it.hasFile ? { sub: formatBytes(it.fileBytes ?? 0) } : {}) },
+        { label: "연결된 중간 결과 첨부", value: `${attached}건`, sub: "기록은 남고 이 자료 연결만 빠집니다" },
+        { label: "보존되는 감사 기록", value: "그대로 보존", sub: "자료를 만들고 고친 관리자 열람 기록" },
+      ]}
+      confirmLabel={`확인을 위해 「${HIDDEN_PURGE_CONFIRM}」라고 입력하세요`}
+      confirmExpected={HIDDEN_PURGE_CONFIRM}
+      checks={[{ name: "irreversible", label: "자료와 저장소 원본 파일은 영구 파기되어 복구할 수 없음을 확인했습니다." }]}
+      submitLabel="파일 영구 삭제 실행"
+      reasonMax={PURGE_REASON_MAX}
+      hidden={{ projectId: p.id, itemId: it.id }}
+      action={purgeHiddenItemAction}
+    />
   );
 }
 
