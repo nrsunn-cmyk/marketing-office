@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
+import { AuthRootTheme } from "./_components/auth-root-theme";
 import { FlashProvider } from "./_components/flash";
 import { GlobalHashScroll } from "./_components/global-hash-scroll";
 import { HydrationHintProvider } from "./_components/hydration-hint";
@@ -43,6 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <GlobalHashScroll />
         </Suspense>
+        {/* 인증 화면을 떠나면 그 화면 밖 어두운 바탕을 끈다(AUTH-ALWAYS-DARK-EDGE-FIX-03). 그리는 것 없음 */}
+        <AuthRootTheme />
       </body>
     </html>
   );

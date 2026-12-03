@@ -74,11 +74,12 @@ test("인증 화면 머리글은 테마별 로고 하나만 보이고, 로그인
   await expect
     .poll(() =>
       page.evaluate(() => ({
-        on: [...document.querySelectorAll("style")].filter((s) => s.textContent?.includes("#040508") && s.media !== "not all").length,
+        authDark: document.documentElement.dataset.authDark,
         scheme: getComputedStyle(document.documentElement).colorScheme,
+        bg: getComputedStyle(document.documentElement).backgroundColor,
       })),
     )
-    .toEqual({ on: 0, scheme: "light" });
+    .toEqual({ authDark: "off", scheme: "light", bg: "rgba(0, 0, 0, 0)" });
   const brand = page
     .getByRole("banner")
     .getByRole("link", { name: "마케팅 업무실" });
@@ -178,19 +179,18 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
     const homeHtml = () =>
       page.evaluate(() => {
         const h = getComputedStyle(document.documentElement);
-        // mark: 켜져 있는 인증 화면 전용 바탕 스타일 개수(AuthHtmlDark, 숨으면 media="not all")
-        const mark = [...document.querySelectorAll("style")].filter((s) => s.textContent?.includes("#040508") && s.media !== "not all").length;
-        return { scheme: h.colorScheme, bg: h.backgroundColor, mark };
+        // mark: 루트 AuthRootTheme 가 둔 <html data-auth-dark>(인증 경로 on, 그 밖 off)
+        return { scheme: h.colorScheme, bg: h.backgroundColor, mark: document.documentElement.dataset.authDark };
       });
     await page.goto("/");
     const direct = await homeHtml();
     expect(direct.scheme, `${scheme} / 직접 color-scheme`).toBe(scheme);
     await page.goto("/login");
     await page.waitForLoadState("networkidle");
-    expect((await homeHtml()).mark, `${scheme} /login 켜진 스타일`).toBe(1);
+    expect((await homeHtml()).mark, `${scheme} /login data-auth-dark`).toBe("on");
     await page.getByRole("banner").getByRole("link", { name: "메인 화면으로" }).click();
     await page.waitForURL((u) => u.pathname === "/");
-    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 직후 = 직접 열기` }).toEqual({ ...direct, mark: 0 });
+    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 직후 = 직접 열기` }).toEqual({ ...direct, mark: "off" });
     await ctx.close();
   }
 });
