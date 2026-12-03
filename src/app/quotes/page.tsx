@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getQuoteSummary } from "@/features/quotes/server";
 import { AppNav } from "../_components/app-nav";
 import styles from "../ui.module.css";
+import q from "./quotes.module.css";
 import { QUOTES_COPY, count, monthLabel, parseQuoteRange, won } from "./quotes-range";
 
 export const metadata: Metadata = { title: "확정 견적 현황 · 마케팅 업무실" };
@@ -127,7 +128,7 @@ async function QuoteSummaryView({ searchParams }: { searchParams: PageProps<"/qu
         <h2 id="by-month" className={styles.subtitle}>
           월별
         </h2>
-        <table className={styles.table}>
+        <table className={`${styles.table} ${q.cardTable}`}>
           <caption className={styles.srOnly}>월별 확정 견적 건수와 금액</caption>
           <thead>
             <tr>
@@ -151,7 +152,7 @@ async function QuoteSummaryView({ searchParams }: { searchParams: PageProps<"/qu
         <h2 id="by-customer" className={styles.subtitle}>
           고객별
         </h2>
-        <table className={styles.table}>
+        <table className={`${styles.table} ${q.cardTable}`}>
           <caption className={styles.srOnly}>고객별 확정 견적 건수와 금액, 금액 큰 순</caption>
           <thead>
             <tr>

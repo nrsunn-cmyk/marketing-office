@@ -1,0 +1,23 @@
+/* 견적 현황(/quotes) 전용. 공용 .table 휴대폰 카드 규칙(ui.module.css)은 견적서 표도 쓰므로 여기서만 덧씌운다(FRONT-ADM-E1-UI-02) */
+@media (max-width: 640px) {
+  /* N2: 칸 이름 112px 고정 + 값 오른쪽 정렬. table. 을 붙여 공용 규칙보다 우선한다 */
+  table.cardTable td[data-label] {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: baseline;
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+
+  table.cardTable td[data-label]::before {
+    margin: 0;
+    text-align: left;
+  }
+
+  /* N1: 고객 상세 링크를 누르는 높이 44px */
+  table.cardTable a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

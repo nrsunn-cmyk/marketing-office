@@ -46,4 +46,16 @@ describe("견적 현황 기간 검사 (FRONT-ADM-E1-UI-01)", () => {
     // 이름 없는 고객은 name === null 일 때만 따로 표시한다(문자열 「이름 없음」 고객과 섞이지 않게)
     expect(page).toContain("c.name === null");
   });
+
+  it("휴대폰 표 개선(N1 44px, N2 칸 이름 112px)은 견적 현황 화면 안에서만 적용한다", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/quotes/page.tsx"), "utf8");
+    const css = readFileSync(join(process.cwd(), "src/app/quotes/quotes.module.css"), "utf8");
+    expect(page.match(/\$\{styles\.table\} \$\{q\.cardTable\}/g)).toHaveLength(2);
+    expect(css).toContain("grid-template-columns: 112px minmax(0, 1fr)");
+    expect(css).toContain("min-height: 44px");
+    // 모든 규칙이 cardTable 아래에만 있다(공용 .table 을 직접 고치지 않음)
+    const selectors = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/^\s*[^@{}\s][^{}]*\{/gm) ?? [];
+    expect(selectors.length).toBe(3);
+    for (const sel of selectors) expect(sel).toContain("table.cardTable");
+  });
 });
