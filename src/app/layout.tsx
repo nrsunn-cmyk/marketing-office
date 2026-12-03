@@ -43,9 +43,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* #해시 대상이 스트리밍으로 늦게 그려져도 그 자리로 한 번 옮긴다(UX-HASH-SCROLL-GLOBAL-01). 그리는 것 없음 */}
         <Suspense fallback={null}>
           <GlobalHashScroll />
+          {/* 인증 화면을 떠나면 그 화면 밖 어두운 바탕을 끈다(AUTH-ALWAYS-DARK-EDGE-FIX-04). 그리는 것 없음.
+              cacheComponents 에서 동적 경로의 usePathname 은 멈출 수 있어 Suspense 안에 둔다(use-pathname.md) */}
+          <AuthRootTheme />
         </Suspense>
-        {/* 인증 화면을 떠나면 그 화면 밖 어두운 바탕을 끈다(AUTH-ALWAYS-DARK-EDGE-FIX-03). 그리는 것 없음 */}
-        <AuthRootTheme />
       </body>
     </html>
   );
