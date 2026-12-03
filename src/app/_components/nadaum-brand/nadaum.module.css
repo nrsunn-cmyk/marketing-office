@@ -811,6 +811,12 @@
 }
 
 /* 05 FAQ */
+/* FAQ·상담 구역 안쪽 열: 860px(목록·양식 최대 폭)를 가운데에 둔다(HOME-CENTER-COL-01) */
+.centerCol > * {
+  max-width: 860px;
+  margin-inline: auto;
+}
+
 .faqList {
   display: grid;
   gap: 12px;

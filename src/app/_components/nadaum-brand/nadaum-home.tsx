@@ -197,7 +197,8 @@ export function NadaumHome({
 
         {/* 05 FAQ */}
         <section id="faq" className={s.section} aria-labelledby="faq-title">
-          <div className={s.container}>
+          {/* 넓은 화면에서 제목·목록을 860px 가운데 열로 묶는다(HOME-CENTER-COL-01, AGY msg_c070015ffcfb) */}
+          <div className={`${s.container} ${s.centerCol}`}>
             <div className={s.secHead}>
               <h2 id="faq-title" className={s.secTitle}>
                 {FAQ.title}
@@ -209,7 +210,7 @@ export function NadaumHome({
 
         {/* 06 CONTACT */}
         <section id="contact" className={s.section} aria-labelledby="contact-title">
-          <div className={s.container}>
+          <div className={`${s.container} ${s.centerCol}`}>
             {contact ?? <ContactForm submit={submit} intake={intake} />}
           </div>
         </section>
