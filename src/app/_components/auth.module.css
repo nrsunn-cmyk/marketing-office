@@ -53,12 +53,6 @@
   background-size: 100% 100%;
 }
 
-/* 인증 화면이 떠 있는 동안 화면 밖 바탕(당김 튕김·스크롤바)도 어둡게(Front AUTH-ALWAYS-DARK-EDGE-REVIEW-01). :has 미지원이면 지금과 같다 */
-:global(html):has(.screen) {
-  background: #040508;
-  color-scheme: dark;
-}
-
 [data-theme="dark"] .submit {
   color: #05060a;
   background: linear-gradient(135deg, #ffffff 0%, #d8b4fe 100%);
