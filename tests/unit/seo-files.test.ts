@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
  * SEO-10-FOUNDATION-01(주인님 범위 msg_df9ea36ce452): /robots.txt·/sitemap.xml.
- * - robots: Allow / + 보호 경로 9개 차단. Sitemap 줄은 믿을 수 있는 https 공개 주소일 때만.
+ * - robots: Allow / + 보호 경로 10개 차단. Sitemap 줄은 믿을 수 있는 https 공개 주소일 때만.
  * - sitemap: 같은 조건에서 / 한 항목, 아니면 빈 목록. 주소를 지어내지 않는다.
  * - 색인 정책(BRAND_INDEXABLE=false)은 그대로.
  */
@@ -19,7 +19,7 @@ async function load(site: string) {
   return { robots, sitemap };
 }
 
-const DISALLOW = ["/admin", "/workspace", "/clients", "/projects", "/settings", "/setup", "/results", "/assets", "/api"];
+const DISALLOW = ["/admin", "/workspace", "/clients", "/projects", "/settings", "/setup", "/results", "/assets", "/quotes", "/api"];
 
 describe("검색 파일", () => {
   it("색인 정책 BRAND_INDEXABLE 은 false 그대로", async () => {
@@ -27,7 +27,7 @@ describe("검색 파일", () => {
     expect(BRAND_INDEXABLE).toBe(false);
   });
 
-  it("믿을 수 있는 https 주소 → robots Allow / + 보호 경로 9개 차단 + Sitemap 줄, sitemap 은 / 한 항목", async () => {
+  it("믿을 수 있는 https 주소 → robots Allow / + 보호 경로 10개 차단 + Sitemap 줄, sitemap 은 / 한 항목", async () => {
     const { robots, sitemap } = await load("https://example.com/");
     expect(robots()).toEqual({ rules: { userAgent: "*", allow: "/", disallow: DISALLOW }, sitemap: "https://example.com/sitemap.xml" });
     expect(sitemap()).toEqual([{ url: "https://example.com/" }]);
