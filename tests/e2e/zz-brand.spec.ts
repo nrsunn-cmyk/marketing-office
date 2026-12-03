@@ -165,9 +165,21 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
       const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `${scheme} ${path}`).toEqual([]);
     }
-    // 인증 화면 밖(공개 홈)은 이 규칙의 영향을 받지 않는다: OS 모드를 그대로 따른다
+    // 인증 화면 밖(공개 홈)은 영향을 받지 않는다: 직접 열 때도, /login 에서 링크로 옮겨 갈 때도(숨은 인증 화면이 남아도, QA-AUTH-ALWAYS-DARK-R1 D1) OS 모드 그대로
+    const homeHtml = () =>
+      page.evaluate(() => {
+        const h = getComputedStyle(document.documentElement);
+        return { scheme: h.colorScheme, bg: h.backgroundColor, mark: document.documentElement.hasAttribute("data-auth-screen") };
+      });
     await page.goto("/");
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), `${scheme} / color-scheme`).toBe(scheme);
+    const direct = await homeHtml();
+    expect(direct.scheme, `${scheme} / 직접 color-scheme`).toBe(scheme);
+    await page.goto("/login");
+    await page.waitForLoadState("networkidle");
+    expect((await homeHtml()).mark, `${scheme} /login 표시`).toBe(true);
+    await page.getByRole("banner").getByRole("link", { name: "메인 화면으로" }).click();
+    await page.waitForURL((u) => u.pathname === "/");
+    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 직후 = 직접 열기` }).toEqual({ ...direct, mark: false });
     await ctx.close();
   }
 });

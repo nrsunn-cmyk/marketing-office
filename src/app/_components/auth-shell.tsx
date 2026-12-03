@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import s from "./auth.module.css";
+import { AuthHtmlDark } from "./auth-html-dark";
 
 /** 로그인 2안의 인증 화면 공통 틀. */
 export function AuthShell({
@@ -20,6 +21,7 @@ export function AuthShell({
   return (
     // 주인님이 고른 2안은 어두운 디자인이다: OS·앱 테마와 상관없이 이 화면 안의 토큰을 늘 어둡게 쓴다(AUTH-ALWAYS-DARK-01)
     <div className={s.screen} data-theme="dark">
+      <AuthHtmlDark />
       <header className={s.header}>
         <div className={s.headerInner}>
           <Link href="/" className={s.brand}>
