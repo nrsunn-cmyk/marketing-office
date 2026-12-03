@@ -62,11 +62,8 @@ test("인증 화면 머리글은 테마별 로고 하나만 보이고, 로그인
           )
           .map((i) => i.getAttribute("src")),
       );
-    expect(shown, scheme).toEqual([
-      scheme === "dark"
-        ? "/brand/logo-horizontal-dark.svg"
-        : "/brand/logo-horizontal.svg",
-    ]);
+    // AUTH-ALWAYS-DARK-01: 주인님이 고른 2안은 어두운 디자인이라 OS 가 밝아도 어두운 로고만 보인다
+    expect(shown, scheme).toEqual(["/brand/logo-horizontal-dark.svg"]);
     await expect(
       page.getByRole("banner").getByRole("link", { name: "메인 화면으로" }),
     ).toHaveAttribute("href", "/");
@@ -117,7 +114,7 @@ test("계정 메일(비밀번호 재설정)은 AGY 디자인이고, 유효 시�
 test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화면의 링크·탭은 그 화면 배경과 대비를 지킨다", async ({ browser }) => {
   // 처음(AUTH-UI-01)은 '밝게 고정한 화면에 다크 색 #38bdf8 이 섞이는' 회귀였다. 로그인 2안(DESIGN-LOGIN-2-FINAL-01)은 어두운 모드를 정식으로 지원하고
   // 다크 카드(#131b2e) 위 #38bdf8 은 의도(AGY 확인, QA-BRAND-SPEC-ALIGN-01). 그래서 색 값 금지 대신
-  // ① 화면이 OS 모드를 따라 실제로 밝게/어둡게 그려지는지 ② 링크·탭 글자색이 가장 가까운 불투명 배경과 4.5:1 이상인지 본다.
+  // ① 화면이 OS 모드와 상관없이 어둡게 그려지는지(AUTH-ALWAYS-DARK-01) ② 링크·탭 글자색이 가장 가까운 불투명 배경과 4.5:1 이상인지 본다.
   for (const scheme of ["light", "dark"] as const) {
     const ctx = await browser.newContext({ channel: "chrome", colorScheme: scheme, viewport: { width: 390, height: 844 } } as never);
     const page = await ctx.newPage();
@@ -151,8 +148,8 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
         return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), bgLum: b };
       };
       const card = await page.locator("main form").first().evaluate(contrast);
-      if (scheme === "dark") expect(card.bgLum, `${path} 어두운 카드 배경`).toBeLessThan(0.2);
-      else expect(card.bgLum, `${path} 밝은 카드 배경`).toBeGreaterThan(0.7);
+      // AUTH-ALWAYS-DARK-01: OS 가 밝은 모드여도 인증 화면 카드는 어둡다
+      expect(card.bgLum, `${scheme} ${path} 어두운 카드 배경`).toBeLessThan(0.2);
       for (const name of names) {
         const link = page.getByRole("link", { name, exact: true });
         await expect(link, `${scheme} ${path} ${name}`).toBeVisible();
