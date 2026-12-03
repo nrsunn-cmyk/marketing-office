@@ -70,6 +70,15 @@ test("인증 화면 머리글은 테마별 로고 하나만 보이고, 로그인
   }
   await page.emulateMedia({ colorScheme: "light" });
   await loginWithWorkspace(page);
+  // QA-AUTH-ALWAYS-DARK-R2 D1-b: 로그인 폼 제출(서버 동작 redirect)로 떠난 뒤 숨은 인증 화면의 바탕 스타일이 꺼져, 업무 화면은 밝은 OS 그대로
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        on: [...document.querySelectorAll("style")].filter((s) => s.textContent?.includes("#040508") && s.media !== "not all").length,
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+      })),
+    )
+    .toEqual({ on: 0, scheme: "light" });
   const brand = page
     .getByRole("banner")
     .getByRole("link", { name: "마케팅 업무실" });
