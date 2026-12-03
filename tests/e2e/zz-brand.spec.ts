@@ -169,17 +169,19 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
     const homeHtml = () =>
       page.evaluate(() => {
         const h = getComputedStyle(document.documentElement);
-        return { scheme: h.colorScheme, bg: h.backgroundColor, mark: document.documentElement.hasAttribute("data-auth-screen") };
+        // mark: 켜져 있는 인증 화면 전용 바탕 스타일 개수(AuthHtmlDark, 숨으면 media="not all")
+        const mark = [...document.querySelectorAll("style")].filter((s) => s.textContent?.includes("#040508") && s.media !== "not all").length;
+        return { scheme: h.colorScheme, bg: h.backgroundColor, mark };
       });
     await page.goto("/");
     const direct = await homeHtml();
     expect(direct.scheme, `${scheme} / 직접 color-scheme`).toBe(scheme);
     await page.goto("/login");
     await page.waitForLoadState("networkidle");
-    expect((await homeHtml()).mark, `${scheme} /login 표시`).toBe(true);
+    expect((await homeHtml()).mark, `${scheme} /login 켜진 스타일`).toBe(1);
     await page.getByRole("banner").getByRole("link", { name: "메인 화면으로" }).click();
     await page.waitForURL((u) => u.pathname === "/");
-    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 직후 = 직접 열기` }).toEqual({ ...direct, mark: false });
+    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 직후 = 직접 열기` }).toEqual({ ...direct, mark: 0 });
     await ctx.close();
   }
 });
