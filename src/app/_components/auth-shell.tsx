@@ -18,7 +18,8 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className={s.screen}>
+    // 주인님이 고른 2안은 어두운 디자인이다: OS·앱 테마와 상관없이 이 화면 안의 토큰을 늘 어둡게 쓴다(AUTH-ALWAYS-DARK-01)
+    <div className={s.screen} data-theme="dark">
       <header className={s.header}>
         <div className={s.headerInner}>
           <Link href="/" className={s.brand}>
