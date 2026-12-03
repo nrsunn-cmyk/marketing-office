@@ -15,11 +15,6 @@
     color-scheme: dark;
   }
 }
-/* 인증 화면이 떠 있는 동안 화면 밖 바탕(당김 튕김·스크롤바)도 어둡게. 표시는 AuthHtmlDark 가 붙였다 뗀다(AUTH-ALWAYS-DARK-01) */
-html[data-auth-screen] {
-  background: #040508;
-  color-scheme: dark;
-}
 
 * {
   box-sizing: border-box;
