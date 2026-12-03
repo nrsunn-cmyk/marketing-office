@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { canonicalJson } from "@/domain/canonical";
 import { calculateDraft, parseQuoteForm, type QuoteDraft, type QuoteFormText } from "@/domain/quote/form";
 import type { TaxMode } from "@/domain/quote";
+import { summarizeFinalQuotes, type QuoteSummary } from "@/domain/quote/summary";
 import { getTaskDetail, type TaskDetail } from "@/features/tasks/server";
 import { requireWorkspace } from "@/server/auth/session";
 import { CONFLICT_MESSAGE, fail, fromDbError, ok, type Result } from "@/server/result";
@@ -248,6 +249,45 @@ export async function getQuoteDocument(quoteVersionId: string): Promise<QuoteDoc
     paymentTerms: row.payment_terms,
     notes: row.notes,
   };
+}
+
+// shortcut: 업무실 확정 견적을 한 번에 최대 5000판까지 읽어 앱에서 모은다. 넘으면 오류로 알리고 DB 집계 함수로 바꾼다
+const SUMMARY_ROW_LIMIT = 5000;
+
+/**
+ * ADM-E1 확정 견적 금액 현황(매출 아님, 견적에 취소 상태가 없다): 내 업무실의 확정 견적(견적별 마지막 판)을
+ * 월별·고객별로 모은다. RLS(업무실 소유자) 그대로 읽기만 한다. 날짜가 잘못되거나 시작일>종료일이면 오류를 던진다.
+ */
+export async function getQuoteSummary(range: { from?: string | null; to?: string | null } = {}): Promise<QuoteSummary> {
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  const { data, error } = await sb
+    .from("quote_versions")
+    .select("id, quote_id, customer_snapshot, total_won, issue_date, created_at, quotes(quote_number, tasks(projects(client_id)))")
+    .eq("workspace_id", workspace.id)
+    .order("created_at", { ascending: false })
+    .limit(SUMMARY_ROW_LIMIT + 1);
+  if (error) throw new Error(`견적 현황을 불러오지 못했습니다: ${error.message}`);
+  if (data.length > SUMMARY_ROW_LIMIT) throw new Error(`확정 견적이 ${SUMMARY_ROW_LIMIT}판을 넘어 현황을 계산하지 않았습니다. 관리자에게 알려 주세요.`);
+  const rows = (data as unknown as Array<{
+    id: string;
+    quote_id: string;
+    customer_snapshot: { name?: unknown } | null;
+    total_won: number;
+    issue_date: string | null;
+    created_at: string;
+    quotes: { quote_number: string; tasks: { projects: { client_id: string | null } | null } | null } | null;
+  }>).map((r) => ({
+    versionId: r.id,
+    quoteId: r.quote_id,
+    quoteNumber: r.quotes?.quote_number ?? "",
+    clientId: r.quotes?.tasks?.projects?.client_id ?? null,
+    customerName: typeof r.customer_snapshot?.name === "string" ? r.customer_snapshot.name : null,
+    totalWon: Number(r.total_won),
+    issueDate: r.issue_date,
+    createdAt: r.created_at,
+  }));
+  return summarizeFinalQuotes(rows, { timezone: workspace.timezone, from: range.from, to: range.to });
 }
 
 /** 업무실 시간대 기준 오늘 (YYYY-MM-DD) */
