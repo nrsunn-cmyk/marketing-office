@@ -147,6 +147,12 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
         const b = lum(rgb(bg));
         return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), bgLum: b };
       };
+      // AUTH-ALWAYS-DARK-01 후속: 화면 밖 바탕(당김 튕김)·스크롤바도 어둡다(html:has(.screen))
+      const html = await page.evaluate(() => {
+        const h = getComputedStyle(document.documentElement);
+        return { bg: h.backgroundColor, scheme: h.colorScheme };
+      });
+      expect(html, `${scheme} ${path} 화면 밖 바탕`).toEqual({ bg: "rgb(4, 5, 8)", scheme: "dark" });
       const card = await page.locator("main form").first().evaluate(contrast);
       // AUTH-ALWAYS-DARK-01: OS 가 밝은 모드여도 인증 화면 카드는 어둡다
       expect(card.bgLum, `${scheme} ${path} 어두운 카드 배경`).toBeLessThan(0.2);
@@ -159,6 +165,9 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
       const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `${scheme} ${path}`).toEqual([]);
     }
+    // 인증 화면 밖(공개 홈)은 이 규칙의 영향을 받지 않는다: OS 모드를 그대로 따른다
+    await page.goto("/");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), `${scheme} / color-scheme`).toBe(scheme);
     await ctx.close();
   }
 });
