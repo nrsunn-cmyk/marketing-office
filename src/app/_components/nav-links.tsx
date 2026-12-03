@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/projects", label: "프로젝트", icon: "📁", match: (p: string) => p.startsWith("/projects") || p.startsWith("/tasks") },
   { href: "/assets", label: "자료실", icon: "🗂️", match: (p: string) => p === "/assets" },
   { href: "/results", label: "결과물", icon: "✅", match: (p: string) => p.startsWith("/results") },
+  { href: "/quotes", label: "견적 현황", icon: "🧾", match: (p: string) => p.startsWith("/quotes") },
 ];
 
 /** 메뉴 링크. pathname 이 없으면(미리 그린 화면) 현재 위치 표시 없이 그린다. */
@@ -41,7 +42,7 @@ export function ActiveNavLinks() {
   return <NavLinks pathname={usePathname()} />;
 }
 
-/** 머리글의 '설정' 링크. 주 메뉴(5개)에는 넣지 않고, 설정 화면에 있을 때 현재 위치만 알린다(UI-NAV-02). */
+/** 머리글의 '설정' 링크. 주 메뉴(6개)에는 넣지 않고, 설정 화면에 있을 때 현재 위치만 알린다(UI-NAV-02). */
 export function SettingsLink({ pathname }: { pathname: string | null }) {
   const active = pathname !== null && pathname.startsWith("/settings");
   return (
