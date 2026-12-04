@@ -204,6 +204,16 @@ describe("관리자 AI 사용량 거절", () => {
       ),
       /최대 366일/,
     );
+    // ADM-C2-PERIOD-366-FIX-01: 끝일 포함 366일(차이 365)은 통과, 367일(차이 366)은 거절
+    await asA((tx) =>
+      tx.query("select * from admin_ai_usage('2025-12-04', '2026-12-04')"),
+    );
+    await expectDbError(
+      asA((tx) =>
+        tx.query("select * from admin_ai_usage('2025-12-03', '2026-12-04')"),
+      ),
+      /끝일 포함 최대 366일/,
+    );
   });
 });
 

@@ -65,8 +65,8 @@ describe("관리자 서버 함수", () => {
     expect(await listAdminAudit({ workspaceId: "not-uuid" })).toMatchObject({ ok: false, code: "VALIDATION" });
     expect(await listAdminAudit({ from: "어제" })).toMatchObject({ ok: false, code: "VALIDATION" });
     expect(st.calls).toEqual([]);
-    st.result.admin_usage_summary = { data: null, error: { code: "22023", message: "VALIDATION: 기간은 시작일 ≤ 끝일, 최대 366일이어야 합니다" } };
-    expect(await getAdminUsage("2025-01-01", "2026-11-19")).toEqual({ ok: false, code: "VALIDATION", message: "기간은 시작일 ≤ 끝일, 최대 366일이어야 합니다" });
+    st.result.admin_usage_summary = { data: null, error: { code: "22023", message: "VALIDATION: 기간은 시작일 ≤ 끝일, 끝일 포함 최대 366일이어야 합니다" } };
+    expect(await getAdminUsage("2025-01-01", "2026-11-19")).toEqual({ ok: false, code: "VALIDATION", message: "기간은 시작일 ≤ 끝일, 끝일 포함 최대 366일이어야 합니다" });
   });
 
   it("감사: bigint seq·비용을 숫자로, 꽉 차면 nextBeforeSeq", async () => {
@@ -152,8 +152,8 @@ describe("관리자 서버 함수", () => {
     const r = await getAdminAiUsage("2026-12-01", "2026-12-04");
     expect(r.ok && r.data).toEqual([{ workspaceId: "w1", workspaceName: "업무실", provider: "anthropic", model: "m", runs: 3, succeeded: 1, rejected: 1, refused: 0, failed: 1, inProgress: 0, stuck: 0, accepted: 1, inputTokens: 10, outputTokens: 20, costUsdMicro: 5000 }]);
     expect(st.calls.at(-1)).toEqual({ fn: "admin_ai_usage", args: { p_from: "2026-12-01", p_to: "2026-12-04" } });
-    st.result.admin_ai_usage = { data: null, error: { code: "22023", message: "VALIDATION: 기간은 시작일 ≤ 끝일, 최대 366일이어야 합니다" } };
-    expect(await getAdminAiUsage("2025-01-01", "2026-12-04")).toEqual({ ok: false, code: "VALIDATION", message: "기간은 시작일 ≤ 끝일, 최대 366일이어야 합니다" });
+    st.result.admin_ai_usage = { data: null, error: { code: "22023", message: "VALIDATION: 기간은 시작일 ≤ 끝일, 끝일 포함 최대 366일이어야 합니다" } };
+    expect(await getAdminAiUsage("2025-01-01", "2026-12-04")).toEqual({ ok: false, code: "VALIDATION", message: "기간은 시작일 ≤ 끝일, 끝일 포함 최대 366일이어야 합니다" });
     st.result.admin_ai_month_status = { data: [{ workspace_id: "w1", workspace_name: "업무실", month_cost_usd_micro: "8000", monthly_cap_usd_micro: "20000000", today_runs: 8, daily_runs_limit: 30 }], error: null };
     const m = await getAdminAiMonthStatus();
     expect(m.ok && m.data).toEqual([{ workspaceId: "w1", workspaceName: "업무실", monthCostUsdMicro: 8000, monthlyCapUsdMicro: 20_000_000, todayRuns: 8, dailyRunsLimit: 30 }]);

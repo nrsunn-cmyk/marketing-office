@@ -116,6 +116,9 @@ describe("이용 현황", () => {
     expect(await lastLog()).toMatchObject({ rpc: "admin_usage_summary", params: { from: yesterday, to: yesterday } });
     await expectDbError(asA((tx) => tx.query("select * from admin_usage_summary('2026-11-19', '2026-11-18')")), /기간은 시작일/);
     await expectDbError(asA((tx) => tx.query("select * from admin_usage_summary('2025-01-01', '2026-11-19')")), /최대 366일/);
+    // ADM-C2-PERIOD-366-FIX-01: 끝일 포함 366일(차이 365)은 통과, 367일(차이 366)은 거절
+    await asA((tx) => tx.query("select * from admin_usage_summary('2025-12-04', '2026-12-04')"));
+    await expectDbError(asA((tx) => tx.query("select * from admin_usage_summary('2025-12-03', '2026-12-04')")), /끝일 포함 최대 366일/);
   });
 });
 

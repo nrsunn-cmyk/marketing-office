@@ -118,7 +118,7 @@ export interface AdminUsageRow {
 }
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** ② 이용 현황: 한국 날짜 [from, to](끝일 포함 최대 367일, 두 날짜 차이 366일 이하). 합계는 화면이 rows 를 더한다 */
+/** ② 이용 현황: 한국 날짜 [from, to](끝일 포함 최대 366일, 두 날짜 차이 365일 이하, DB 검사). 합계는 화면이 rows 를 더한다 */
 export async function getAdminUsage(from: string, to: string): Promise<Result<AdminUsageRow[]>> {
   if (!DATE.test(from) || !DATE.test(to)) return fail("VALIDATION", "날짜는 YYYY-MM-DD 로 넣어 주세요.");
   const sb = await createSupabaseServerClient();
@@ -177,7 +177,7 @@ type UntypedRpc = { rpc: (fn: string, args?: Record<string, unknown>) => Promise
 const untyped = async () => (await createSupabaseServerClient()) as unknown as UntypedRpc;
 const rowsOf = (data: unknown) => (Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []);
 
-/** ADM-C2 기간 집계: 한국 날짜 [from, to], 두 날짜 차이 366일 이하(DB 검사) */
+/** ADM-C2 기간 집계: 한국 날짜 [from, to], 끝일 포함 최대 366일(두 날짜 차이 365일 이하, DB 검사) */
 export async function getAdminAiUsage(from: string, to: string): Promise<Result<AdminAiUsageRow[]>> {
   if (!DATE.test(from) || !DATE.test(to)) return fail("VALIDATION", "날짜는 YYYY-MM-DD 로 넣어 주세요.");
   const { data, error } = await (await untyped()).rpc("admin_ai_usage", { p_from: from, p_to: to });
