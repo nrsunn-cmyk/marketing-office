@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { loginWithWorkspace, ownerSupabase } from "./helpers";
 
 /**
- * 자료실·결과물 화면, 메뉴 5개, 휴대폰 자료 추가 창.
+ * 자료실·결과물 화면, 메뉴 6개(견적 현황 포함), 휴대폰 자료 추가 창.
  * 파일 이름이 zz 로 시작해 앞의 E2E가 만든 자료·결과물이 있는 상태에서 실행된다.
  */
 
@@ -17,10 +17,11 @@ async function axe(page: Page, label: string) {
   expect(summary, `${label} 접근성 위반`).toEqual([]);
 }
 
-test("메뉴 5개, 지금 있는 메뉴 표시", async ({ page }) => {
+test("메뉴 6개, 지금 있는 메뉴 표시", async ({ page }) => {
   await loginWithWorkspace(page);
   const nav = page.getByRole("navigation", { name: "주 메뉴" });
-  await expect(nav.getByRole("link")).toHaveText([/현황/, /고객/, /프로젝트/, /자료실/, /결과물/]);
+  // FRONT-ADM-E1-UI-01: 「견적 현황」(/quotes) 메뉴가 더해져 6개(REL-APPROVED-3 D1)
+  await expect(nav.getByRole("link")).toHaveText([/현황/, /고객/, /프로젝트/, /자료실/, /결과물/, /견적 현황/]);
   // 개발 서버는 새 화면을 처음 열 때 화면을 만드는 시간이 걸린다. 정해진 시간만큼 기다리지 않고
   // 실제로 주소가 바뀌었는지 확인한 뒤 제목을 본다(Codex M12 검수: 첫 실행 1회 실패).
   await nav.getByRole("link", { name: /자료실/ }).click();
