@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminAiUsageRow } from "@/features/admin/server";
-import { aiTotals, byModel, failRate, kTokens, monthRows, usd } from "./ai-usage-calc";
+import { aiTotals, aiUsageNotice, byModel, failRate, kTokens, monthRows, usd } from "./ai-usage-calc";
 
 const row = (o: Partial<AdminAiUsageRow>): AdminAiUsageRow => ({
   workspaceId: "w1",
@@ -36,6 +36,26 @@ describe("ADM-C2 AI 사용량 화면 계산", () => {
     expect(usd(0)).toBe("$0.00");
     expect(kTokens(999)).toBe("999");
     expect(kTokens(12_345)).toBe("12.3K");
+  });
+
+  it("QA N3: 큰 토큰은 M, B 로 줄이고 단위 경계에서 1000.0K 가 나오지 않는다", () => {
+    expect(kTokens(0)).toBe("0");
+    expect(kTokens(1_000)).toBe("1.0K");
+    expect(kTokens(999_949)).toBe("999.9K");
+    expect(kTokens(999_950)).toBe("1.0M");
+    expect(kTokens(1_000_000)).toBe("1.0M");
+    expect(kTokens(2_500_000)).toBe("2.5M");
+    expect(kTokens(999_999_999)).toBe("1.0B");
+    expect(kTokens(3_100_000_000)).toBe("3.1B");
+    for (const n of [999_950, 1_000_000_000, 123_456_789_012]) expect(kTokens(n)).not.toMatch(/^1000\.0|\d{4,}\.\dK/);
+  });
+
+  it("QA N1·N2: 조회 실패 안내 — 권한 오류는 일반 문구, 기간 오류는 그대로, 요약 표가 이미 알렸으면 중립", () => {
+    expect(aiUsageNotice({ ok: true }, true)).toBeNull();
+    expect(aiUsageNotice({ ok: false, code: "NOT_FOUND", message: "페이지를 찾을 수 없습니다." }, true)).toEqual({ kind: "alert", text: "AI 사용 집계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." });
+    expect(aiUsageNotice({ ok: false, code: "ERROR", message: "관리자 정보를 불러오지 못했습니다." }, true)?.text).not.toContain("페이지를 찾을 수 없습니다");
+    expect(aiUsageNotice({ ok: false, code: "VALIDATION", message: "날짜를 확인해 주세요." }, true)).toEqual({ kind: "alert", text: "날짜를 확인해 주세요." });
+    expect(aiUsageNotice({ ok: false, code: "VALIDATION", message: "날짜를 확인해 주세요." }, false)?.kind).toBe("neutral");
   });
 
   it("업무실을 합쳐 공급자×모델로 묶고, 0건은 빼고, 비용 큰 순", () => {

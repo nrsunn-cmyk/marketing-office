@@ -10,8 +10,23 @@ export const failRate = (r: { runs: number; rejected: number; refused: number; f
 
 export const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
 
-/** 1,234 → 1.2K. 1,000 미만은 그대로 */
-export const kTokens = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
+/** 1,234 → 1.2K, 2,500,000 → 2.5M, 3,100,000,000 → 3.1B. 1,000 미만은 그대로(QA N3: 1,000,000K 처럼 커지지 않게) */
+export function kTokens(n: number): string {
+  // 0.99995 배부터 올린다: 999,950 이 「1000.0K」가 아니라 「1.0M」이 되게
+  for (const [size, unit] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]] as const) if (n >= size * 0.99995) return `${(n / size).toFixed(1)}${unit}`;
+  return String(n);
+}
+
+/**
+ * AI 집계 조회 실패를 화면에 어떻게 알릴지(QA N1·N2).
+ * - 같은 기간으로 위 요약 표도 실패했으면 그쪽이 이미 알렸으므로 여기서는 조용한 안내(neutral)만
+ * - 날짜·기간 검사(VALIDATION)는 그 문구 그대로, 권한(NOT_FOUND)·그 밖의 오류는 일반 안내(「페이지를 찾을 수 없습니다」를 보이지 않는다)
+ */
+export function aiUsageNotice(ai: { ok: true } | { ok: false; code: string; message: string }, summaryOk: boolean): { kind: "alert" | "neutral"; text: string } | null {
+  if (ai.ok) return null;
+  if (!summaryOk) return { kind: "neutral", text: "위 안내를 확인한 뒤 다시 보면 AI 집계가 보입니다." };
+  return { kind: "alert", text: ai.code === "VALIDATION" ? ai.message : "AI 사용 집계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." };
+}
 
 const pct = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0);
 

@@ -28,8 +28,8 @@ const usageRow: AdminAiUsageRow = {
   costUsdMicro: 14_800_000,
 };
 const monthRow: AdminAiMonthStatus = { workspaceId: "w1", workspaceName: "업무실 하나", monthCostUsdMicro: 5_000_000, monthlyCapUsdMicro: 20_000_000, todayRuns: 4, dailyRunsLimit: 30 };
-const render = (usage: AdminAiUsageRow[] | null, monthly: AdminAiMonthStatus[] | null, usageError?: string) =>
-  renderToString(createElement(AiUsageSection, { usage, monthly, usageError }));
+const render = (usage: AdminAiUsageRow[] | null, monthly: AdminAiMonthStatus[] | null, usageNotice?: { kind: "alert" | "neutral"; text: string } | null) =>
+  renderToString(createElement(AiUsageSection, { usage, monthly, usageNotice }));
 
 describe("ADM-C2 AI 사용 구역 화면", () => {
   it("KPI 4개, 모델 행, 실패율·멈춤 배지, USD와 원화", () => {
@@ -49,9 +49,15 @@ describe("ADM-C2 AI 사용 구역 화면", () => {
 
   it("기간 안 0건이면 안내, 조회 실패는 이 구역 안에서만 알린다", () => {
     expect(render([], [monthRow])).toContain("선택한 기간에 AI 문구 생성 기록이 없습니다.");
-    const failed = render(null, null, "기간은 끝일 포함 최대 366일입니다.");
+    const failed = render(null, null, { kind: "alert", text: "기간은 끝일 포함 최대 366일입니다." });
     expect(failed).toContain("기간은 끝일 포함 최대 366일입니다.");
     expect(failed).toContain("이번 달 상한 현황을 불러오지 못했습니다");
+  });
+
+  it("QA N2: 위 요약 표가 이미 알린 원인은 AI 구역에서 role=alert 로 다시 알리지 않는다", () => {
+    const html = render(null, [monthRow], { kind: "neutral", text: "위 안내를 확인한 뒤 다시 보면 AI 집계가 보입니다." });
+    expect(html).toContain("위 안내를 확인한 뒤 다시 보면 AI 집계가 보입니다.");
+    expect(html).not.toContain('role="alert"');
   });
 
   it("주인님 결정 전 기능(경고 % 미리보기, 상한 변경, 알림)은 넣지 않는다", () => {

@@ -7,6 +7,7 @@ import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, formatBytes, kstDateTime, kstDaysAgo, microUsdToWon, requireAdminOr404, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
 import { AiUsageSection } from "./ai-usage";
+import { aiUsageNotice } from "./ai-usage-calc";
 
 export const generateMetadata = () => adminMetadata("이용 현황");
 
@@ -160,7 +161,7 @@ async function Usage({ searchParams }: { searchParams: PageProps<"/admin/usage">
         )}
       </section>
 
-      <AiUsageSection usage={ai.ok ? ai.data : null} usageError={ai.ok ? undefined : ai.message} monthly={month.ok ? month.data : null} />
+      <AiUsageSection usage={ai.ok ? ai.data : null} usageNotice={aiUsageNotice(ai, res.ok)} monthly={month.ok ? month.data : null} />
     </>
   );
 }

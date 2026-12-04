@@ -9,7 +9,7 @@ import u from "./ai-usage.module.css";
  * 읽기 전용. 글 원문·키는 서버가 내려 주지 않는다. 경고 %·알림은 주인님 결정 전이라 숫자와 보라 막대만 보인다.
  * usage/monthly 가 null 이면 그 조회만 실패한 것 — 이 구역 안에서만 알리고 위 요약 표는 그대로 둔다.
  */
-export function AiUsageSection({ usage, usageError, monthly }: { usage: AdminAiUsageRow[] | null; usageError?: string; monthly: AdminAiMonthStatus[] | null }) {
+export function AiUsageSection({ usage, usageNotice, monthly }: { usage: AdminAiUsageRow[] | null; usageNotice?: { kind: "alert" | "neutral"; text: string } | null; monthly: AdminAiMonthStatus[] | null }) {
   const cap = monthly?.find((m) => m.monthlyCapUsdMicro > 0);
   return (
     <section className={styles.section} aria-labelledby="ai-usage">
@@ -20,9 +20,14 @@ export function AiUsageSection({ usage, usageError, monthly }: { usage: AdminAiU
         공급자·모델별 실행 집계와 업무실별 월 상한{cap ? `(${usd(cap.monthlyCapUsdMicro)})` : ""}·오늘 한도{cap ? `(${cap.dailyRunsLimit}회)` : ""}. 원화는 어림(1달러 ≈ 1,450원).
       </p>
       {usage === null ? (
-        <p className={styles.error} role="alert">
-          {usageError ?? "AI 사용 집계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."}
-        </p>
+        // 같은 원인을 위 요약 표가 이미 알렸으면 중립 문구만(같은 내용을 두 번 낭독하지 않는다, QA N2)
+        usageNotice?.kind === "neutral" ? (
+          <p className={styles.muted}>{usageNotice.text}</p>
+        ) : (
+          <p className={styles.error} role="alert">
+            {usageNotice?.text ?? "AI 사용 집계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."}
+          </p>
+        )
       ) : (
         <Kpis rows={usage} />
       )}
