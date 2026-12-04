@@ -279,11 +279,13 @@
   color: var(--tg-placeholder);
 }
 
+/* LOGIN-PURPLE-1 N2: 초점 표식을 2px 실선 outline 으로 분명히(보조로 보라 빛 번짐) */
 .input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--tg-focus);
+  outline-offset: 2px;
   background: var(--tg-card);
   border-color: var(--tg-focus);
-  box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.18);
+  box-shadow: 0 0 0 4px rgba(217, 70, 239, 0.18);
 }
 
 .withToggle .input {

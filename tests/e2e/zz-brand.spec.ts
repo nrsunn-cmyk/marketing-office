@@ -163,7 +163,7 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
         const h = getComputedStyle(document.documentElement);
         return { bg: h.backgroundColor, scheme: h.colorScheme };
       });
-      expect(html, `${scheme} ${path} 화면 밖 바탕`).toEqual({ bg: "rgb(4, 5, 8)", scheme: "dark" });
+      expect(html, `${scheme} ${path} 화면 밖 바탕`).toEqual({ bg: "rgb(7, 5, 14)", scheme: "dark" });
       const card = await page.locator("main form").first().evaluate(contrast);
       // AUTH-ALWAYS-DARK-01: OS 가 밝은 모드여도 인증 화면 카드는 어둡다
       expect(card.bgLum, `${scheme} ${path} 어두운 카드 배경`).toBeLessThan(0.2);
