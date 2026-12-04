@@ -48,9 +48,10 @@ test("인증 화면 머리글은 테마별 로고 하나만 보이고, 로그인
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/login");
+    // LOGIN-PURPLE-1(1안 r2): 인증 화면 머리글은 메인·관리자와 같은 NADAUM 로고 한 장
     const brand = page
       .getByRole("banner")
-      .getByRole("link", { name: "마케팅 업무실" });
+      .getByRole("link", { name: "NADAUM" });
     const shown = await brand
       .locator("img")
       .evaluateAll((imgs) =>
@@ -63,7 +64,7 @@ test("인증 화면 머리글은 테마별 로고 하나만 보이고, 로그인
           .map((i) => i.getAttribute("src")),
       );
     // AUTH-ALWAYS-DARK-01: 주인님이 고른 2안은 어두운 디자인이라 OS 가 밝아도 어두운 로고만 보인다
-    expect(shown, scheme).toEqual(["/brand/logo-horizontal-dark.svg"]);
+    expect(shown, scheme).toEqual(["/brand/nadaum/nadaum-logo.svg"]);
     await expect(
       page.getByRole("banner").getByRole("link", { name: "메인 화면으로" }),
     ).toHaveAttribute("href", "/");

@@ -6,7 +6,7 @@ import { AuthShell, authStyles as s } from "../_components/auth-shell";
 import { forgotPasswordAction } from "../login/actions";
 import { AUTH_RECOVERY_COPY } from "../_components/auth-recovery-copy";
 
-export const metadata: Metadata = { title: "비밀번호 찾기 · 마케팅 업무실" };
+export const metadata: Metadata = { title: "비밀번호 찾기 · NADAUM" };
 
 export default function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-password">) {
   return (
