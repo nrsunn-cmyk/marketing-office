@@ -21,12 +21,20 @@
   margin: var(--space-1) 0 0;
 }
 
-/* 폼 하나 안에: 위 3채널 카드(전체 폭) / 아래 왼쪽 입력과 저장 · 오른쪽 최근 이력 */
-.form {
+/*
+ * 위 3채널 카드(전체 폭) / 아래 왼쪽 입력과 저장 · 오른쪽 최근 이력.
+ * 이력(aside)은 DOM 에서 폼 뒤라 초점 순서가 입력 → 저장 → 이력(D1). 폼은 display:contents 라 그 자식이 바로 이 grid 칸에 놓인다
+ * (이름 없는 form 이라 랜드마크가 없어 접근성 트리 손실 없음. 제출은 그대로 form 이 한다)
+ */
+.layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   column-gap: var(--space-4);
   align-items: start;
+}
+
+.form {
+  display: contents;
 }
 
 .form > * {
@@ -39,7 +47,7 @@
   margin-bottom: var(--space-4);
 }
 
-.form > .recent {
+.layout > .recent {
   grid-column: 2;
   grid-row: 2 / span 20;
 }
@@ -218,15 +226,14 @@
 }
 
 @media (max-width: 860px) {
-  .form {
+  .layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* 한 줄로 쌓을 때 이력은 저장 단추 뒤로 */
-  .form > .recent {
+  /* 한 줄로 쌓을 때 이력은 DOM 순서대로 저장 단추 뒤(order 로 바꾸지 않는다) */
+  .layout > .recent {
     grid-column: 1;
     grid-row: auto;
-    order: 1;
   }
 }
 

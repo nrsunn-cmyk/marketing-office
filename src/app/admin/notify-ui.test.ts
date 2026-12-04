@@ -107,6 +107,20 @@ describe("화면", () => {
     expect(recent).toContain('href="/admin/ops"');
     for (const t of ["보냄", "실패", "최근 발송 이력"]) expect(html).toContain(t);
   });
+  it("D1(WCAG 2.4.3): 초점 순서가 입력 → 저장 단추 → 최근 이력 링크, 이력은 폼 밖, 양의 tabindex 없음", () => {
+    const html = renderSettings(base);
+    const phone = html.indexOf('name="phoneTo"');
+    const save = html.indexOf("알림 설정 저장</button>");
+    const formEnd = html.indexOf("</form>");
+    const recent = html.indexOf("<aside");
+    const opsLink = html.indexOf('href="/admin/ops"');
+    expect(phone).toBeGreaterThan(-1);
+    expect(phone).toBeLessThan(save);
+    expect(save).toBeLessThan(formEnd);
+    expect(formEnd).toBeLessThan(recent);
+    expect(recent).toBeLessThan(opsLink);
+    expect(html).not.toMatch(/tabindex="[1-9]/i);
+  });
   it("NOTIFY-SETTINGS-1: 경고 띠는 실제로 나가는 채널이 없거나 켠 채널에 키가 없을 때만", () => {
     const banner = "외부 발송 기본 꺼짐 · 환경 키 확인 필요";
     expect(renderSettings({ ...base, ready: { email: false, sms: false, kakao: false } })).toContain(banner);

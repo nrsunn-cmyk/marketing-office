@@ -41,32 +41,35 @@ export function NotifySettingsSection({
       ) : (
         <>
           <SendBanner settings={settings} />
-          <ActionForm action={action} submitLabel="알림 설정 저장" pendingLabel="저장 중…" className={n.form}>
-            <input type="hidden" name="revision" value={settings.revision} />
-            <fieldset className={n.channels}>
-              <legend>보낼 채널</legend>
-              <Channel name="emailEnabled" label="메일(Resend)" on={settings.emailEnabled} ready={settings.ready.email} target={maskList("email", settings.emailTo)} />
-              <Channel name="smsEnabled" label="문자(솔라피)" on={settings.smsEnabled} ready={settings.ready.sms} target={maskList("phone", settings.phoneTo)} />
-              <Channel name="kakaoEnabled" label="카카오 알림톡(솔라피)" on={settings.kakaoEnabled} ready={settings.ready.kakao} target={maskList("phone", settings.phoneTo)} />
-            </fieldset>
-            <div className={n.fields2}>
-              <div className={styles.field}>
-                <label htmlFor="notify-email-to">받는 이메일(줄바꿈 또는 쉼표로 구분, 5개까지)</label>
-                <textarea id="notify-email-to" name="emailTo" rows={2} defaultValue={settings.emailTo.join("\n")} />
+          {/* D1(WCAG 2.4.3): 이력은 폼 뒤에 두어 초점이 입력 → 저장 → 이력 링크 순서로 간다. 폼은 display:contents 로 바깥 grid 에 녹여 1안 배치를 유지한다 */}
+          <div className={n.layout}>
+            <ActionForm action={action} submitLabel="알림 설정 저장" pendingLabel="저장 중…" className={n.form}>
+              <input type="hidden" name="revision" value={settings.revision} />
+              <fieldset className={n.channels}>
+                <legend>보낼 채널</legend>
+                <Channel name="emailEnabled" label="메일(Resend)" on={settings.emailEnabled} ready={settings.ready.email} target={maskList("email", settings.emailTo)} />
+                <Channel name="smsEnabled" label="문자(솔라피)" on={settings.smsEnabled} ready={settings.ready.sms} target={maskList("phone", settings.phoneTo)} />
+                <Channel name="kakaoEnabled" label="카카오 알림톡(솔라피)" on={settings.kakaoEnabled} ready={settings.ready.kakao} target={maskList("phone", settings.phoneTo)} />
+              </fieldset>
+              <div className={n.fields2}>
+                <div className={styles.field}>
+                  <label htmlFor="notify-email-to">받는 이메일(줄바꿈 또는 쉼표로 구분, 5개까지)</label>
+                  <textarea id="notify-email-to" name="emailTo" rows={2} defaultValue={settings.emailTo.join("\n")} />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="notify-phone-to">받는 휴대전화 번호(카카오톡·문자 공용, 줄바꿈 또는 쉼표로 구분, 5개까지)</label>
+                  <textarea id="notify-phone-to" name="phoneTo" rows={2} inputMode="tel" defaultValue={settings.phoneTo.join("\n")} />
+                </div>
               </div>
-              <div className={styles.field}>
-                <label htmlFor="notify-phone-to">받는 휴대전화 번호(카카오톡·문자 공용, 줄바꿈 또는 쉼표로 구분, 5개까지)</label>
-                <textarea id="notify-phone-to" name="phoneTo" rows={2} inputMode="tel" defaultValue={settings.phoneTo.join("\n")} />
-              </div>
-            </div>
-            <p className={n.readonlyRow}>
-              알림 속 관리자 화면 주소는 Vercel 환경 변수(<code>NOTIFY_ADMIN_URL</code>)로 관리합니다. 여기서는 바꾸지 않습니다.
-            </p>
-            <p className={styles.muted}>
-              카카오톡과 문자를 둘 다 켜면 같은 번호로 두 번 갑니다. 카카오톡만 켜도 카카오톡이 안 되면 솔라피가 문자로 대신 보냅니다. 키가 없는 채널은 켜 두어도 보내지 않고 기다립니다. 키를 넣으면 그때부터 보냅니다. 마지막 변경 {kstDateTime(settings.updatedAt || null)}
-            </p>
+              <p className={n.readonlyRow}>
+                알림 속 관리자 화면 주소는 Vercel 환경 변수(<code>NOTIFY_ADMIN_URL</code>)로 관리합니다. 여기서는 바꾸지 않습니다.
+              </p>
+              <p className={styles.muted}>
+                카카오톡과 문자를 둘 다 켜면 같은 번호로 두 번 갑니다. 카카오톡만 켜도 카카오톡이 안 되면 솔라피가 문자로 대신 보냅니다. 키가 없는 채널은 켜 두어도 보내지 않고 기다립니다. 키를 넣으면 그때부터 보냅니다. 마지막 변경 {kstDateTime(settings.updatedAt || null)}
+              </p>
+            </ActionForm>
             <RecentPanel rows={recent} />
-          </ActionForm>
+          </div>
         </>
       )}
     </section>
