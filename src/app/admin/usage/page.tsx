@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getAdminUsage } from "@/features/admin/server";
+import { getAdminAiMonthStatus, getAdminAiUsage, getAdminUsage } from "@/features/admin/server";
 import { AppNav } from "../../_components/app-nav";
 import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, formatBytes, kstDateTime, kstDaysAgo, microUsdToWon, requireAdminOr404, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
+import { AiUsageSection } from "./ai-usage";
 
 export const generateMetadata = () => adminMetadata("이용 현황");
 
@@ -37,7 +38,8 @@ async function Usage({ searchParams }: { searchParams: PageProps<"/admin/usage">
   const today = kstDaysAgo(0);
   const from = typeof sp.from === "string" && DATE.test(sp.from) ? sp.from : kstDaysAgo(6);
   const to = typeof sp.to === "string" && DATE.test(sp.to) ? sp.to : today;
-  const res = await getAdminUsage(from, to);
+  // ADM-C2: AI 집계 두 개를 같이 읽는다. 하나가 실패해도 위 요약 표는 그대로 보인다
+  const [res, ai, month] = await Promise.all([getAdminUsage(from, to), getAdminAiUsage(from, to), getAdminAiMonthStatus()]);
   if (!res.ok && res.code === "NOT_FOUND") notFound();
 
   const rows = res.ok ? res.data : [];
@@ -157,6 +159,8 @@ async function Usage({ searchParams }: { searchParams: PageProps<"/admin/usage">
           </>
         )}
       </section>
+
+      <AiUsageSection usage={ai.ok ? ai.data : null} usageError={ai.ok ? undefined : ai.message} monthly={month.ok ? month.data : null} />
     </>
   );
 }

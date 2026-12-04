@@ -1,0 +1,185 @@
+/* ADM-C2 1안 AI 사용 구역(관리자 전용, 관리자는 늘 다크 .theme). 명세 3절. 숫자는 tabular-nums */
+
+.kpis {
+  list-style: none;
+  margin: var(--space-3) 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.kpi,
+.panel {
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid rgba(217, 70, 239, 0.2);
+}
+
+.kpi {
+  display: grid;
+  gap: 4px;
+}
+
+.kpiLabel,
+.kpiNote,
+.sub,
+.detail {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.kpiValue {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiNote,
+.detail {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.panelTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md, 1rem);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.item {
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.detail {
+  margin: 6px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e879f9;
+}
+
+/* 공급자 색(명세 3절). 성공 막대 기본은 보라 */
+.segOk {
+  background: #e879f9;
+}
+
+.dot[data-provider="google"],
+.segOk[data-provider="google"] {
+  background: #60a5fa;
+}
+
+.dot[data-provider="openai"],
+.segOk[data-provider="openai"] {
+  background: #34d399;
+}
+
+.stack,
+.progress {
+  display: flex;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stack i,
+.progress i {
+  display: block;
+  height: 100%;
+}
+
+.segWarn {
+  background: #fbbf24;
+}
+
+.segErr {
+  background: #f87171;
+}
+
+.progress i {
+  background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #f0abfc;
+  background: rgba(217, 70, 239, 0.14);
+}
+
+.badgeErr {
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.16);
+}
+
+.kpiNote .badge {
+  margin-left: 6px;
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
