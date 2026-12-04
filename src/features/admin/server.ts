@@ -20,6 +20,8 @@ const NOT_FOUND = "페이지를 찾을 수 없습니다.";
 
 function rpcFail<T>(where: string, error: { code?: string; message: string }): Result<T> {
   if (error.code === "42501" || /FORBIDDEN|permission denied/.test(error.message)) return fail("NOT_FOUND", NOT_FOUND);
+  // 22008: 달력에 없는 날짜(예: 2025-02-30). 형식 검사는 통과하므로 DB 원문 대신 안내 문구로 바꾼다(QA N2)
+  if (error.code === "22008") return fail("VALIDATION", "날짜를 확인해 주세요.");
   const m = /^\s*VALIDATION:\s*(.+)$/s.exec(error.message);
   if (m && /[가-힣]/.test(m[1])) return fail("VALIDATION", m[1].trim());
   console.error(`[${where}]`, error.code, error.message);

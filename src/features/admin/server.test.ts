@@ -160,4 +160,24 @@ describe("관리자 서버 함수", () => {
     st.result.admin_ai_month_status = { data: null, error: { code: "42501", message: "FORBIDDEN: 관리자만 볼 수 있습니다" } };
     expect(await getAdminAiMonthStatus()).toMatchObject({ ok: false, code: "NOT_FOUND" });
   });
+  it("오류 변환(ADM-RPC-DATE-22008-N2): 22008 없는 날짜는 원문 없이 VALIDATION, 기존 변환은 그대로", async () => {
+    const raw = 'date/time field value out of range: "2025-02-30"';
+    st.result.admin_usage_summary = { data: null, error: { code: "22008", message: raw } };
+    expect(await getAdminUsage("2025-02-30", "2025-03-01")).toEqual({ ok: false, code: "VALIDATION", message: "날짜를 확인해 주세요." });
+    st.result.admin_ai_usage = { data: null, error: { code: "22008", message: raw } };
+    const r = await getAdminAiUsage("2025-02-30", "2025-03-01");
+    expect(r).toEqual({ ok: false, code: "VALIDATION", message: "날짜를 확인해 주세요." });
+    expect(JSON.stringify(r)).not.toContain("out of range");
+    // 회귀: 거절 → NOT_FOUND, DB 검사 문구 → VALIDATION 그대로, 그 밖 → 일반 ERROR(원문 숨김)
+    st.result.admin_usage_summary = { data: null, error: { code: "42501", message: "FORBIDDEN: 관리자만 볼 수 있습니다" } };
+    expect(await getAdminUsage("2026-12-01", "2026-12-04")).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    st.result.admin_usage_summary = { data: null, error: { code: "22023", message: "VALIDATION: 기간은 시작일 ≤ 끝일, 끝일 포함 최대 366일이어야 합니다" } };
+    expect(await getAdminUsage("2026-12-04", "2026-12-01")).toEqual({ ok: false, code: "VALIDATION", message: "기간은 시작일 ≤ 끝일, 끝일 포함 최대 366일이어야 합니다" });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    st.result.admin_usage_summary = { data: null, error: { code: "22007", message: 'invalid input syntax for type date: "x"' } };
+    const e = await getAdminUsage("2026-12-01", "2026-12-04");
+    expect(e).toMatchObject({ ok: false, code: "ERROR" });
+    expect(JSON.stringify(e)).not.toContain("invalid input");
+    spy.mockRestore();
+  });
 });
