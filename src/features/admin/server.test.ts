@@ -16,7 +16,7 @@ vi.mock("@/server/supabase/server", () => ({
     },
   }),
 }));
-const { isAdmin, listAdminAccounts, getAdminUsage, listAdminAudit, getAdminP3Progress, getAdminP4Execution } = await import("./server");
+const { isAdmin, listAdminAccounts, getAdminUsage, listAdminAudit, getAdminP3Progress, getAdminP4Execution, getAdminAiUsage, getAdminAiMonthStatus } = await import("./server");
 
 const account = (i: number) => ({
   user_id: `u${i}`, email: `u${i}@example.test`, signed_up_at: `2026-11-1${i}T00:00:00Z`, last_sign_in_at: null, email_confirmed: true,
@@ -141,5 +141,23 @@ describe("관리자 서버 함수", () => {
     expect(st.calls.at(-1)?.args).toEqual({ p_limit: 1 });
     st.result.admin_p4_execution = { data: null, error: { code: "42501", message: "FORBIDDEN: 관리자만 볼 수 있습니다" } };
     expect(await getAdminP4Execution()).toEqual({ ok: false, code: "NOT_FOUND", message: "페이지를 찾을 수 없습니다." });
+  });
+  it("AI 사용량(ADM-C2): 날짜 형식 검사(RPC 전), bigint 문자열을 숫자로, 비관리자 NOT_FOUND, DB 기간 오류 문구 그대로", async () => {
+    expect(await getAdminAiUsage("2026/12/01", "2026-12-04")).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(st.calls).toEqual([]);
+    st.result.admin_ai_usage = {
+      data: [{ workspace_id: "w1", workspace_name: "업무실", provider: "anthropic", model: "m", runs: 3, succeeded: 1, rejected: 1, refused: 0, failed: 1, in_progress: 0, stuck: 0, accepted: 1, input_tokens: "10", output_tokens: "20", cost_usd_micro: "5000" }],
+      error: null,
+    };
+    const r = await getAdminAiUsage("2026-12-01", "2026-12-04");
+    expect(r.ok && r.data).toEqual([{ workspaceId: "w1", workspaceName: "업무실", provider: "anthropic", model: "m", runs: 3, succeeded: 1, rejected: 1, refused: 0, failed: 1, inProgress: 0, stuck: 0, accepted: 1, inputTokens: 10, outputTokens: 20, costUsdMicro: 5000 }]);
+    expect(st.calls.at(-1)).toEqual({ fn: "admin_ai_usage", args: { p_from: "2026-12-01", p_to: "2026-12-04" } });
+    st.result.admin_ai_usage = { data: null, error: { code: "22023", message: "VALIDATION: 기간은 시작일 ≤ 끝일, 최대 366일이어야 합니다" } };
+    expect(await getAdminAiUsage("2025-01-01", "2026-12-04")).toEqual({ ok: false, code: "VALIDATION", message: "기간은 시작일 ≤ 끝일, 최대 366일이어야 합니다" });
+    st.result.admin_ai_month_status = { data: [{ workspace_id: "w1", workspace_name: "업무실", month_cost_usd_micro: "8000", monthly_cap_usd_micro: "20000000", today_runs: 8, daily_runs_limit: 30 }], error: null };
+    const m = await getAdminAiMonthStatus();
+    expect(m.ok && m.data).toEqual([{ workspaceId: "w1", workspaceName: "업무실", monthCostUsdMicro: 8000, monthlyCapUsdMicro: 20_000_000, todayRuns: 8, dailyRunsLimit: 30 }]);
+    st.result.admin_ai_month_status = { data: null, error: { code: "42501", message: "FORBIDDEN: 관리자만 볼 수 있습니다" } };
+    expect(await getAdminAiMonthStatus()).toMatchObject({ ok: false, code: "NOT_FOUND" });
   });
 });

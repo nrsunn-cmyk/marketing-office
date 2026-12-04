@@ -141,6 +141,84 @@ export async function getAdminUsage(from: string, to: string): Promise<Result<Ad
   );
 }
 
+/** ADM-C2: 업무실 × 공급자 × 모델 AI 문구 생성 집계. 실패율은 화면이 (rejected+refused+failed)/runs 로 계산한다 */
+export interface AdminAiUsageRow {
+  workspaceId: string;
+  workspaceName: string;
+  provider: string;
+  model: string;
+  runs: number;
+  succeeded: number;
+  /** 검사 탈락 */
+  rejected: number;
+  /** 공급자 거절 */
+  refused: number;
+  failed: number;
+  /** 예약 뒤 10분 안 */
+  inProgress: number;
+  /** 예약 뒤 10분이 지나도 마감 없음 */
+  stuck: number;
+  accepted: number;
+  inputTokens: number;
+  outputTokens: number;
+  /** 마이크로달러: 마감은 실제, 예약은 추정 */
+  costUsdMicro: number;
+}
+export interface AdminAiMonthStatus {
+  workspaceId: string;
+  workspaceName: string;
+  monthCostUsdMicro: number;
+  monthlyCapUsdMicro: number;
+  todayRuns: number;
+  dailyRunsLimit: number;
+}
+// database.types.ts 를 다시 만들기 전이라 이름만으로 부른다(batch1.ts 와 같은 방식)
+type UntypedRpc = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }> };
+const untyped = async () => (await createSupabaseServerClient()) as unknown as UntypedRpc;
+const rowsOf = (data: unknown) => (Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []);
+
+/** ADM-C2 기간 집계: 한국 날짜 [from, to], 두 날짜 차이 366일 이하(DB 검사) */
+export async function getAdminAiUsage(from: string, to: string): Promise<Result<AdminAiUsageRow[]>> {
+  if (!DATE.test(from) || !DATE.test(to)) return fail("VALIDATION", "날짜는 YYYY-MM-DD 로 넣어 주세요.");
+  const { data, error } = await (await untyped()).rpc("admin_ai_usage", { p_from: from, p_to: to });
+  if (error) return rpcFail("getAdminAiUsage", error);
+  return ok(
+    rowsOf(data).map((r) => ({
+      workspaceId: String(r.workspace_id),
+      workspaceName: String(r.workspace_name),
+      provider: String(r.provider),
+      model: String(r.model),
+      runs: Number(r.runs),
+      succeeded: Number(r.succeeded),
+      rejected: Number(r.rejected),
+      refused: Number(r.refused),
+      failed: Number(r.failed),
+      inProgress: Number(r.in_progress),
+      stuck: Number(r.stuck),
+      accepted: Number(r.accepted),
+      inputTokens: Number(r.input_tokens),
+      outputTokens: Number(r.output_tokens),
+      costUsdMicro: Number(r.cost_usd_micro),
+    })),
+  );
+}
+
+/** ADM-C2 이번 달(한국 날짜) 비용과 월 상한, 오늘 생성 횟수와 하루 한도. 상한 값은 DB 한도 함수에서 온다 */
+export async function getAdminAiMonthStatus(): Promise<Result<AdminAiMonthStatus[]>> {
+  const { data, error } = await (await untyped()).rpc("admin_ai_month_status");
+  if (error) return rpcFail("getAdminAiMonthStatus", error);
+  return ok(
+    rowsOf(data).map((r) => ({
+      workspaceId: String(r.workspace_id),
+      workspaceName: String(r.workspace_name),
+      monthCostUsdMicro: Number(r.month_cost_usd_micro),
+      monthlyCapUsdMicro: Number(r.monthly_cap_usd_micro),
+      todayRuns: Number(r.today_runs),
+      dailyRunsLimit: Number(r.daily_runs_limit),
+    })),
+  );
+}
+
 export interface AdminAuditRow {
   seq: number;
   occurredAt: string;

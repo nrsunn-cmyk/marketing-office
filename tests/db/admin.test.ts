@@ -185,9 +185,12 @@ describe("열람 기록 보호·회수", () => {
     // admin_dev_approval_deliveries·admin_dev_tab_counts 는 DEV-DOCS-LINK-02(20261130010200)
     // admin_suspend_account·admin_resume_account·admin_list_suspensions 는 ADM-B2(20261130013000)
     // admin_list_consent_versions 는 ADM-D3(20261130014000)
+    // admin_ai_usage·admin_ai_month_status 는 ADM-C2(20261204001000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
+      "admin_ai_month_status",
+      "admin_ai_usage",
       "admin_begin_project_item_upload",
       "admin_confirm_progress_file_trash",
       "admin_confirm_purge_storage_trash",
