@@ -124,7 +124,7 @@ function MonthPanel({ rows }: { rows: AdminAiMonthStatus[] | null }) {
               <div className={u.itemHead}>
                 <span className={u.name}>{m.workspaceName}</span>
                 <span className={u.badges}>
-                  {/* 90% 결정: 색만으로 알리지 않고 글자 배지를 함께 둔다 */}
+                  {/* 80% 결정: 색만으로 알리지 않고 글자 배지를 함께 둔다 */}
                   {m.level !== "ok" && <span className={`${u.badge} ${m.level === "over" ? u.badgeErr : u.badgeWarn}`}>{m.level === "over" ? "상한 도달" : "주의"}</span>}
                   <span className={u.badge}>
                     {m.pct.toFixed(1)}% ({usd(m.monthCostUsdMicro)} / {usd(m.monthlyCapUsdMicro)})

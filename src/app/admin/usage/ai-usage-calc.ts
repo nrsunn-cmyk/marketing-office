@@ -73,15 +73,15 @@ export function byModel(rows: AdminAiUsageRow[]): ModelRow[] {
     .sort((a, b) => b.costUsdMicro - a.costUsdMicro || b.runs - a.runs);
 }
 
-/** 주인님 결정(2026-12-05): 월 비용이 상한의 90% 이상이면 주의, 100% 이상은 상한 도달(생성은 DB 가 이미 막는다) */
-export const AI_COST_WARN_PCT = 90;
+/** 주인님 최신 결정(2026-12-05, Master msg_3625ac4f314c, 90% 결정 대체): 월 비용이 상한의 80% 이상이면 주의, 100% 이상은 상한 도달(생성은 DB 가 이미 막는다) */
+export const AI_COST_WARN_PCT = 80;
 
 export interface MonthRow extends AdminAiMonthStatus {
   /** 이번 달 사용 / 상한(%), 상한이 0이면 0 */
   pct: number;
   /** 진행 막대 폭(0~100) */
   barPct: number;
-  /** ok: 90% 미만 / warn: 90~100% 미만 「주의」 / over: 100% 이상 「상한 도달」. 상한이 0이면 ok */
+  /** ok: 80% 미만 / warn: 80~100% 미만 「주의」 / over: 100% 이상 「상한 도달」. 상한이 0이면 ok */
   level: "ok" | "warn" | "over";
 }
 

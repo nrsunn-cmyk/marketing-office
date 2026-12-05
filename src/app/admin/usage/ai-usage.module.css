@@ -179,7 +179,7 @@
   gap: 4px;
 }
 
-/* 월 비용 경고(주인님 결정 90%, AGY 인계서 r2): 행 테두리·바탕과 막대색 */
+/* 월 비용 경고(주인님 최신 결정 80%, AGY 인계서 r2 색): 행 테두리·바탕과 막대색 */
 .item[data-level="warn"],
 .item[data-level="over"] {
   border: 1px solid transparent;

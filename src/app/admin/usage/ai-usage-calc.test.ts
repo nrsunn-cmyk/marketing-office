@@ -71,11 +71,12 @@ describe("ADM-C2 AI 사용량 화면 계산", () => {
     expect(m[1]!.bar).toEqual({ ok: 75, rejected: 0, failed: 25 });
   });
 
-  it("주인님 결정 90%: 89.9 ok, 90 주의, 100 상한 도달, 상한 0 은 ok", () => {
-    expect(AI_COST_WARN_PCT).toBe(90);
+  it("주인님 결정 80%: 79.9 ok, 80 주의, 100 상한 도달, 상한 0 은 ok", () => {
+    expect(AI_COST_WARN_PCT).toBe(80);
     const base = { workspaceName: "w", todayRuns: 0, dailyRunsLimit: 30, monthlyCapUsdMicro: 20_000_000 };
     const level = (cost: number, cap = 20_000_000) => monthRows([{ ...base, workspaceId: "x", monthCostUsdMicro: cost, monthlyCapUsdMicro: cap }])[0]!.level;
-    expect(level(17_980_000)).toBe("ok"); // 89.9%
+    expect(level(15_980_000)).toBe("ok"); // 79.9%
+    expect(level(16_000_000)).toBe("warn"); // 80%
     expect(level(18_000_000)).toBe("warn"); // 90%
     expect(level(19_999_999)).toBe("warn");
     expect(level(20_000_000)).toBe("over"); // 100%

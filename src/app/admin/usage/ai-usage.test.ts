@@ -47,19 +47,19 @@ describe("ADM-C2 AI 사용 구역 화면", () => {
     expect(html).toContain("$20.00");
   });
 
-  it("90% 결정: 주의·상한 도달은 글자 배지와 낭독 값으로도 알린다(색만으로 전달 안 함)", () => {
+  it("80% 결정: 주의·상한 도달은 글자 배지와 낭독 값으로도 알린다(색만으로 전달 안 함)", () => {
     const html = render([usageRow], [
-      { ...monthRow, workspaceId: "a", workspaceName: "주의 업무실", monthCostUsdMicro: 18_000_000 },
+      { ...monthRow, workspaceId: "a", workspaceName: "주의 업무실", monthCostUsdMicro: 16_000_000 },
       { ...monthRow, workspaceId: "b", workspaceName: "넘은 업무실", monthCostUsdMicro: 21_000_000 },
-      { ...monthRow, workspaceId: "c", workspaceName: "보통 업무실", monthCostUsdMicro: 17_980_000 },
+      { ...monthRow, workspaceId: "c", workspaceName: "보통 업무실", monthCostUsdMicro: 15_980_000 },
     ]);
     expect(html).toContain('data-level="warn"');
     expect(html).toContain('data-level="over"');
     expect(html).toContain(">주의</span>");
     expect(html).toContain(">상한 도달</span>");
-    expect(html).toContain('aria-valuetext="90.0%, 주의"');
+    expect(html).toContain('aria-valuetext="80.0%, 주의"');
     expect(html).toContain('aria-valuetext="105.0%, 상한 도달"');
-    expect(html).toContain('aria-valuetext="89.9%"');
+    expect(html).toContain('aria-valuetext="79.9%"');
     expect(html.match(/>주의<\/span>/g)).toHaveLength(1);
   });
 
