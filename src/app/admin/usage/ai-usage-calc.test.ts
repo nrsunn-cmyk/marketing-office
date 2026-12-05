@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminAiUsageRow } from "@/features/admin/server";
-import { aiTotals, aiUsageNotice, byModel, failRate, kTokens, monthRows, usd } from "./ai-usage-calc";
+import { AI_COST_WARN_PCT, aiTotals, aiUsageNotice, byModel, failRate, kTokens, monthRows, usd } from "./ai-usage-calc";
 
 const row = (o: Partial<AdminAiUsageRow>): AdminAiUsageRow => ({
   workspaceId: "w1",
@@ -69,6 +69,18 @@ describe("ADM-C2 AI 사용량 화면 계산", () => {
     expect(m.map((x) => `${x.provider}/${x.model}`)).toEqual(["anthropic/c", "openai/g"]);
     expect(m[1]).toMatchObject({ runs: 4, succeeded: 3, failed: 1, costUsdMicro: 200, failRate: "25.0%" });
     expect(m[1]!.bar).toEqual({ ok: 75, rejected: 0, failed: 25 });
+  });
+
+  it("주인님 결정 90%: 89.9 ok, 90 주의, 100 상한 도달, 상한 0 은 ok", () => {
+    expect(AI_COST_WARN_PCT).toBe(90);
+    const base = { workspaceName: "w", todayRuns: 0, dailyRunsLimit: 30, monthlyCapUsdMicro: 20_000_000 };
+    const level = (cost: number, cap = 20_000_000) => monthRows([{ ...base, workspaceId: "x", monthCostUsdMicro: cost, monthlyCapUsdMicro: cap }])[0]!.level;
+    expect(level(17_980_000)).toBe("ok"); // 89.9%
+    expect(level(18_000_000)).toBe("warn"); // 90%
+    expect(level(19_999_999)).toBe("warn");
+    expect(level(20_000_000)).toBe("over"); // 100%
+    expect(level(25_000_000)).toBe("over");
+    expect(level(5_000_000, 0)).toBe("ok"); // 상한 0
   });
 
   it("월 상한 사용률, 막대는 0~100으로 자르고, 상한 0이면 0", () => {
