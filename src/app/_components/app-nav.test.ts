@@ -5,6 +5,7 @@ import { isAdmin } from "@/features/admin/server";
 import { AppNav } from "./app-nav";
 
 vi.mock("@/features/admin/server", () => ({ isAdmin: vi.fn() }));
+vi.mock("@/server/auth/session", () => ({ getSessionUser: vi.fn(async () => ({ userId: "u1", email: "owner.very.long.address@nadaum.co.kr" })) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/workspace" }));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
@@ -23,4 +24,20 @@ it("업무실에서는 관리자에게만 개발 문서 관리 메뉴를 표시�
   expect(html).toContain('href="/admin/dev-docs"');
   expect(html).toContain("개발 문서 관리");
   expect(await renderNav(false)).not.toContain('href="/admin/dev-docs"');
+});
+
+it("ADMIN-NAV-IDENTITY-01: 관리자에게만 「설정」 왼쪽에 「관리자 / 이메일」, 전체 이메일은 글자와 title 에 남긴다", async () => {
+  vi.mocked(isAdmin).mockResolvedValue(false);
+  const normal = await renderNav(false);
+  expect(normal).not.toContain("관리자</strong>");
+  expect(normal).not.toContain("owner.very.long.address@nadaum.co.kr");
+
+  vi.mocked(isAdmin).mockResolvedValue(true);
+  const html = await renderNav(false);
+  expect(html).toContain("<strong>관리자</strong>");
+  expect(html).toContain(">owner.very.long.address@nadaum.co.kr</span>");
+  expect(html).toContain('title="관리자 owner.very.long.address@nadaum.co.kr"');
+  expect(html).toContain("text-overflow:ellipsis");
+  // 「설정」 링크보다 앞(왼쪽)
+  expect(html.indexOf("<strong>관리자</strong>")).toBeLessThan(html.indexOf('href="/settings"'));
 });

@@ -42,6 +42,19 @@ describe("관리자 나다움 테마", () => {
     expect((h.match(/href="\/admin/g) ?? []).length).toBe(10); // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
     expect(h).toContain('href="/admin/projects"');
     expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
+    // ADMIN-NAV-IDENTITY-01(주인님 지시 12-05): 탭 순서, 개발 문서 관리는 운영 상태 뒤 맨 오른쪽
+    expect([...h.matchAll(/href="(\/admin[^"]*)"/g)].map((m) => m[1])).toEqual([
+      "/admin",
+      "/admin/usage",
+      "/admin/audit",
+      "/admin/p3",
+      "/admin/p4",
+      "/admin/inquiries",
+      "/admin/projects",
+      "/admin/settings",
+      "/admin/ops",
+      "/admin/dev-docs",
+    ]);
   });
 
   it("관리자 파비콘은 /admin 폴더에만(나다움 파비콘), 루트 파비콘은 그대로", () => {
