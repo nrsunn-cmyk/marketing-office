@@ -5,9 +5,10 @@ import type { FormState } from "../../_components/form-state";
 import styles from "../../ui.module.css";
 import { kstDateTime, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
+import { NOTIFY_STATUS } from "../settings/notify-mask";
+import n from "../settings/notify.module.css";
 
 const CHANNEL: Record<NotifyRow["channel"], string> = { email: "메일", sms: "문자", kakao: "카카오톡" };
-const STATUS: Record<NotifyRow["status"], string> = { pending: "보낼 차례", sending: "보내는 중", sent: "보냄", failed: "실패" };
 
 /** ADM-A3 최근 새 상담 알림(운영 상태 화면). 「지금 보내기」와 실패 건 「다시 보내기」 */
 export function NotifyOutbox({ rows, dispatchAction, retryAction }: { rows: NotifyRow[] | null; dispatchAction: (p: FormState, f: FormData) => Promise<FormState>; retryAction: (p: FormState, f: FormData) => Promise<FormState> }) {
@@ -48,7 +49,8 @@ export function NotifyOutbox({ rows, dispatchAction, retryAction }: { rows: Noti
                     {CHANNEL[r.channel]} · {r.recipient}
                   </td>
                   <td data-label="상태" className={ad.wrapCell}>
-                    {STATUS[r.status]}
+                    {/* NOTIFY-SETTINGS-1: 상태 글자를 설정 화면 이력과 같은 배지 4색으로 */}
+                    <span className={`${n.badge} ${n[NOTIFY_STATUS[r.status].tone]}`}>{NOTIFY_STATUS[r.status].label}</span>
                     {r.attempts > 1 ? ` (${r.attempts}번째)` : ""}
                     {r.lastError && <span className={ad.subLine}>{r.lastError}</span>}
                   </td>

@@ -1,0 +1,250 @@
+/*
+ * NOTIFY-SETTINGS-1 새 상담 알림 1안(채널 카드 + 스플릿) r2. 관리자 화면 전용(관리자는 항상 다크, admin.module.css .theme).
+ * 명세: Design/admin-notify-settings-20261203/NOTIFY-SETTINGS-CONCEPT1-HANDOFF.md 3절. 누르는 곳은 44px.
+ */
+
+.banner {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fef3c7;
+}
+
+.banner strong {
+  display: block;
+  color: #fde68a;
+}
+
+.banner p {
+  margin: var(--space-1) 0 0;
+}
+
+/*
+ * 위 3채널 카드(전체 폭) / 아래 왼쪽 입력과 저장 · 오른쪽 최근 이력.
+ * 이력(aside)은 DOM 에서 폼 뒤라 초점 순서가 입력 → 저장 → 이력(D1). 폼은 display:contents 라 그 자식이 바로 이 grid 칸에 놓인다
+ * (이름 없는 form 이라 랜드마크가 없어 접근성 트리 손실 없음. 제출은 그대로 form 이 한다)
+ */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: start;
+}
+
+.form {
+  display: contents;
+}
+
+.form > * {
+  grid-column: 1;
+  margin-bottom: var(--space-3);
+}
+
+.form > .channels {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-4);
+}
+
+.layout > .recent {
+  grid-column: 2;
+  grid-row: 2 / span 20;
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.channels legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.card,
+.recent {
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid rgba(217, 70, 239, 0.2);
+}
+
+.card[data-on="true"] {
+  border-color: #e879f9;
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meta {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* 체크박스를 켜기·끄기 스위치 모양으로(값은 그대로 같은 폼의 checkbox, 저장 한 번에 함께 저장) */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-top: var(--space-2);
+  cursor: pointer;
+}
+
+.toggle input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+}
+
+.toggle input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.toggle input:checked {
+  background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+  border-color: transparent;
+}
+
+.toggle input:checked::after {
+  transform: translateX(18px);
+}
+
+.toggle input:focus-visible {
+  outline: 2px solid var(--focus-ring-color, #f5d0fe);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle input::after {
+    transition: none;
+  }
+}
+
+/* 받는 이메일·휴대전화 2열 */
+.fields2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.readonlyRow {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(217, 70, 239, 0.34);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.recent h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md, 1rem);
+}
+
+.recentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.recentList li {
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.recentHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 배지 4색(명세 3절). 글자/바탕 대비 4.5:1 이상 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ok {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.warn {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.off {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.err {
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.16);
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 한 줄로 쌓을 때 이력은 DOM 순서대로 저장 단추 뒤(order 로 바꾸지 않는다) */
+  .layout > .recent {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 820px) {
+  .channels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .fields2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
