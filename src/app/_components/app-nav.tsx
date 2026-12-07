@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { isAdmin } from "@/features/admin/server";
+import { getSessionUser } from "@/server/auth/session";
 import styles from "../ui.module.css";
 import { ActiveNavLinks, ActiveSettingsLink, NavLinks, SettingsLink } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
@@ -33,6 +34,9 @@ export function AppNav({ showDevelopmentDocs = false }: { showDevelopmentDocs?: 
           )}
         </nav>
         <div className={styles.headerActions}>
+          <Suspense fallback={null}>
+            <AdminIdentity />
+          </Suspense>
           <Suspense fallback={<SettingsLink pathname={null} />}>
             <ActiveSettingsLink />
           </Suspense>
@@ -45,6 +49,28 @@ export function AppNav({ showDevelopmentDocs = false }: { showDevelopmentDocs?: 
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * ADMIN-NAV-IDENTITY-01(주인님 지시 12-05): 「설정」 왼쪽에 관리자에게만 「관리자 / 이메일」.
+ * 관리자 판별은 기존 isAdmin, 이메일은 기존 세션. 긴 이메일은 눈으로만 줄이고(…) 전체 값은 글자와 title 에 그대로 둔다.
+ * 420px 이하: 「관리자」만(이메일은 화면 읽기·title). 421px 이상: 이메일 폭 = 화면 폭 - 410px(0~220px). 320~1440 넘침 0(측정 근거: 보고서).
+ */
+async function AdminIdentity() {
+  await connection();
+  if (!(await isAdmin())) return null;
+  const user = await getSessionUser();
+  if (!user) return null;
+  return (
+    <span title={`관리자 ${user.email}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0, fontSize: "0.8125rem", whiteSpace: "nowrap" }}>
+      <strong>관리자</strong>
+      {/* 420px 이하는 브랜드 글자처럼 눈으로만 숨긴다(화면 읽기·title 에는 전체 이메일). 그보다 넓으면 남은 폭만큼 보이고 … 로 줄인다 */}
+      <span className={styles.brandText} style={{ display: "inline-flex", gap: 4, minWidth: 0 }}>
+        <span aria-hidden="true">/</span>
+        <span style={{ maxWidth: "clamp(0px, calc(100vw - 410px), 220px)", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</span>
+      </span>
+    </span>
   );
 }
 
