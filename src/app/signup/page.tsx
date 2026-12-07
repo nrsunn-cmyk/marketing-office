@@ -7,7 +7,7 @@ import { AuthForm, EmailField, NewPasswordFields } from "../_components/auth-for
 import { AuthShell, authStyles as s } from "../_components/auth-shell";
 import { signupAction } from "../login/actions";
 
-export const metadata: Metadata = { title: "회원가입 · 마케팅 업무실" };
+export const metadata: Metadata = { title: "회원가입 · NADAUM" };
 
 export default function SignupPage({ searchParams }: PageProps<"/signup">) {
   return (

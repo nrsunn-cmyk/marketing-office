@@ -8,7 +8,7 @@ import { AuthForm, NewPasswordFields } from "../_components/auth-form";
 import { AuthShell, authStyles as s } from "../_components/auth-shell";
 import { resetPasswordAction } from "../login/actions";
 
-export const metadata: Metadata = { title: "새 비밀번호 · 마케팅 업무실" };
+export const metadata: Metadata = { title: "새 비밀번호 · NADAUM" };
 
 /** 비밀번호 재설정 메일의 링크로 들어오면 로그인된 상태가 된다. 그 상태에서 새 비밀번호를 정한다. */
 export default function ResetPasswordPage() {

@@ -7,7 +7,7 @@ import { AuthForm, EmailField, PasswordField } from "../_components/auth-form";
 import { AuthShell, authStyles as s } from "../_components/auth-shell";
 import { loginAction } from "./actions";
 
-export const metadata: Metadata = { title: "로그인 · 마케팅 업무실" };
+export const metadata: Metadata = { title: "로그인 · NADAUM" };
 
 /** 메일 링크(가입 확인·비밀번호 재설정)에서 돌아왔을 때의 안내 */
 const ERRORS: Record<string, string> = {

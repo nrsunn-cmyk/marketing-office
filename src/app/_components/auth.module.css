@@ -1,4 +1,4 @@
-/* 로그인 2안 — 공개 홈과 같은 테크 그리드, 테마 로고와 중앙 카드 */
+/* 로그인 2안 구조 + 퍼플 1안 r2(LOGIN-PURPLE-1) — 메인 v3·관리자와 같은 일렉트릭 퍼플 글래스 카드. 명세 Design/login-nadaum-purple-20261204/LOGIN-PURPLE-CONCEPT1-HANDOFF.md */
 .screen {
   --tg-canvas: var(--bg-app);
   --tg-dot: rgba(37, 99, 235, 0.12);
@@ -22,8 +22,6 @@
   --tg-ok-bg: var(--success-bg);
   --tg-ok-border: var(--success-border);
   --tg-ok-text: var(--success-text);
-  --tg-logo-light: block;
-  --tg-logo-dark: none;
 
   min-height: 100dvh;
   display: flex;
@@ -36,39 +34,53 @@
   background-size: 24px 24px, 48px 48px, 48px 48px;
 }
 
-/* 인증 화면은 늘 어둡다(AuthShell 이 data-theme="dark" 를 붙인다, AUTH-ALWAYS-DARK-01) */
+/*
+ * 인증 화면은 늘 어둡다(AuthShell 이 data-theme="dark" 를 붙인다, AUTH-ALWAYS-DARK-01). 색은 퍼플 1안 r2 3절.
+ * 대비: 본문 #F8FAFC 18:1+, 보조 #A69DB8 7.2:1+, 강조 #F0ABFC 9.4:1+(#07050E·카드 위)
+ */
 .screen[data-theme="dark"] {
-  color: var(--text-main);
+  color: #f8fafc;
   color-scheme: dark;
-  --tg-canvas: #040508;
-  --tg-card: rgba(14, 18, 28, 0.92);
-  --tg-card-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.85);
-  --tg-primary: #d8b4fe;
-  --tg-focus: #67e8f9;
-  --tg-logo-light: none;
-  --tg-logo-dark: block;
+  --tg-canvas: #07050e;
+  --tg-card: rgba(18, 14, 30, 0.84);
+  --tg-card-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --tg-heading: #f8fafc;
+  --tg-body: #e2e8f0;
+  --tg-muted: #a69db8;
+  --tg-placeholder: #a69db8;
+  --tg-input-bg: rgba(7, 5, 14, 0.72);
+  --tg-input-border: rgba(255, 255, 255, 0.12);
+  --tg-focus: #e879f9;
+  --tg-pill-bg: rgba(7, 5, 14, 0.78);
+  --tg-tab-text: #a69db8;
+  --tg-primary: #f0abfc;
+  --tg-error-bg: rgba(244, 63, 94, 0.12);
+  --tg-error-border: rgba(244, 63, 94, 0.35);
+  --tg-error-text: #fda4af;
   background-image:
-    radial-gradient(880px 440px at 82% 6%, rgba(182, 122, 245, 0.16), transparent 62%),
-    radial-gradient(680px 380px at 16% 86%, rgba(86, 206, 216, 0.1), transparent 64%);
+    radial-gradient(600px 420px at 18% 12%, rgba(147, 51, 234, 0.22), transparent 65%),
+    radial-gradient(520px 380px at 85% 82%, rgba(217, 70, 239, 0.16), transparent 68%);
   background-size: 100% 100%;
 }
 
+/* 주 단추: 흰 글자 대비 4.5:1 이상을 위해 명세가 허용한 #9333EA → #C026D3(4절 2) */
 [data-theme="dark"] .submit {
-  color: #05060a;
-  background: linear-gradient(135deg, #ffffff 0%, #d8b4fe 100%);
-  box-shadow: 0 10px 26px -6px rgba(216, 180, 254, 0.42);
+  color: #ffffff;
+  font-weight: 800;
+  background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+  box-shadow: 0 10px 28px rgba(168, 85, 247, 0.35);
 }
 
 [data-theme="dark"] .submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #ffffff 0%, #e9d5ff 100%);
-  box-shadow: 0 14px 32px -6px rgba(216, 180, 254, 0.56);
+  background: linear-gradient(135deg, #7e22ce 0%, #a21caf 100%);
+  box-shadow: 0 14px 32px rgba(168, 85, 247, 0.45);
 }
 
 .header {
   flex: none;
-  border-bottom: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--tg-card) 86%, transparent);
-  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(7, 5, 14, 0.65);
+  backdrop-filter: blur(10px);
 }
 
 .headerInner {
@@ -90,14 +102,30 @@
 }
 
 .brand img {
-  width: clamp(112px, 36vw, 184px);
+  width: 127px;
   height: auto;
 }
 
-.logoLight { display: var(--tg-logo-light); }
-.logoDark { display: var(--tg-logo-dark); }
+/* 「메인 화면으로」 알약 링크 */
+.screen a.back {
+  white-space: nowrap;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 70, 239, 0.22);
+  background: rgba(217, 70, 239, 0.08);
+}
 
-.back { white-space: nowrap; }
+.eyebrow {
+  margin: 0 0 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(217, 70, 239, 0.14);
+  border: 1px solid rgba(217, 70, 239, 0.22);
+  color: #f0abfc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
 
 .container {
   flex: 1;
@@ -121,6 +149,18 @@
 .title em {
   color: var(--tg-primary);
   font-style: normal;
+  background: linear-gradient(135deg, #c084fc, #f0abfc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 고대비(강제 색) 모드에서는 그라데이션 글자를 쓰지 않는다 */
+@media (forced-colors: active) {
+  .title em {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
 }
 
 .subtitle {
@@ -135,27 +175,21 @@
 .card {
   position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
   background: var(--tg-card);
-  border: 1px solid var(--border-strong);
-  border-radius: 20px;
-  padding: 28px;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(217, 70, 239, 0.22);
+  border-radius: 18px;
+  padding: 22px 20px;
   box-shadow: var(--tg-card-shadow);
-}
-
-.card::before {
-  position: absolute;
-  inset: 0 24px auto;
-  height: 3px;
-  border-radius: 0 0 4px 4px;
-  background: linear-gradient(90deg, #38bdf8, #2563eb);
-  content: "";
 }
 
 /* 알약형 탭 (로그인 / 회원가입) — 화면 이동 링크 */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   background: var(--tg-pill-bg);
   padding: 4px;
   border-radius: 12px;
@@ -181,9 +215,9 @@
 }
 
 .screen .tabs a.tab[aria-current="page"] {
-  background: var(--tg-pill-active);
-  color: var(--tg-primary);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.38), rgba(217, 70, 239, 0.28));
+  border: 1px solid rgba(232, 121, 249, 0.48);
+  color: #ffffff;
 }
 
 .screen .tabs a.tab:focus-visible {
@@ -245,11 +279,13 @@
   color: var(--tg-placeholder);
 }
 
+/* LOGIN-PURPLE-1 N2: 초점 표식을 2px 실선 outline 으로 분명히(보조로 보라 빛 번짐) */
 .input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--tg-focus);
+  outline-offset: 2px;
   background: var(--tg-card);
   border-color: var(--tg-focus);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+  box-shadow: 0 0 0 4px rgba(217, 70, 239, 0.18);
 }
 
 .withToggle .input {
@@ -453,8 +489,7 @@ a.submit:visited {
 
 @media (max-width: 480px) {
   .card {
-    padding: 24px 20px;
-    border-radius: 20px;
+    padding: 22px 18px;
   }
   .title {
     font-size: 26px;
