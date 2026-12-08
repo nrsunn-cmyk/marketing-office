@@ -13,6 +13,7 @@ export function Pager({
   page,
   shown,
   nextCursor,
+  nextPage = null,
   label,
 }: {
   basePath: string;
@@ -21,6 +22,8 @@ export function Pager({
   page: number;
   shown: number;
   nextCursor: string | null;
+  /** 쪽 번호로 넘기는 목록(자료실 최신순 밖의 정렬). 있으면 cursor 대신 page 만 바꾼다 */
+  nextPage?: number | null;
   label: string;
 }) {
   const keep = new URLSearchParams();
@@ -30,7 +33,8 @@ export function Pager({
   if (nextCursor) {
     next.set("cursor", nextCursor);
     next.set("page", String(page + 1));
-  }
+  } else if (nextPage) next.set("page", String(nextPage));
+  const hasNext = Boolean(nextCursor || nextPage);
   const from = shown === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = (page - 1) * PAGE_SIZE + shown;
 
@@ -45,7 +49,7 @@ export function Pager({
             처음으로
           </Link>
         )}
-        {nextCursor && (
+        {hasNext && (
           <Link href={`${basePath}?${next}`} className={styles.secondaryButton}>
             다음 {PAGE_SIZE}개
           </Link>

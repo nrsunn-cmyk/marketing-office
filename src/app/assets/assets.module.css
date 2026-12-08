@@ -1,0 +1,379 @@
+/* ASSET-LIB-02-UI-01 자료실 1안(카드 그리드 + 우측 상세). 시안 Design/asset-library-20261209/assets-3concepts.html?concept=a1.
+ * 색·간격은 업무실 토큰만(src/styles/tokens.css)이라 라이트·다크를 그대로 따른다. 누르는 것은 모두 44px 이상. */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+.quota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted-strong);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-3);
+}
+.quotaBar {
+  display: block;
+  width: 96px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.quotaBar i {
+  display: block;
+  height: 100%;
+  background: var(--primary-600);
+}
+.cta,
+.touch {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 분류 탭 + 휴지통 */
+.catBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cat {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+.cat:hover {
+  background: var(--bg-hover);
+}
+.cat[aria-current="page"] {
+  background: var(--primary-600);
+  border-color: var(--primary-600);
+  color: var(--text-on-primary);
+}
+.trashTab[aria-current="page"] {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+/* 검색·정렬 */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.search,
+.select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+}
+.search {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.trashBanner {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: var(--font-size-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* 카드 그리드 + 우측 상세: 넓은 화면 2단, 860px 이하 1단 */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-3);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+@media (max-width: 440px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+}
+@media (max-width: 340px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  text-decoration: none;
+}
+.card:hover,
+.card[aria-current="true"] {
+  border-color: var(--primary-600);
+}
+.card[aria-current="true"] {
+  box-shadow: 0 0 0 1px var(--primary-600);
+}
+.name {
+  display: block;
+  padding: var(--space-2) var(--space-2) 0;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 2px var(--space-2) var(--space-2);
+  font-size: 12px;
+  color: var(--text-muted-strong);
+}
+.dday {
+  color: var(--warning-text);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 썸네일 16:10, 실패하면 형식 글자 */
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-subtle);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumbBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+}
+.thumbTag {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+}
+
+/* 우측 상세 */
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+  scroll-margin-top: var(--space-4);
+}
+@media (min-width: 861px) {
+  .inspector {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+.inspTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.media {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #000;
+}
+.audio {
+  width: 100%;
+}
+.inspName {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+.kv {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.kv div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.kv dt {
+  color: var(--text-muted-strong);
+}
+.kv dd {
+  margin: 0;
+  text-align: right;
+  font-weight: var(--font-weight-semibold);
+  min-width: 0;
+}
+.link {
+  color: var(--primary-600);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+.inlineForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.inlineForm button {
+  min-height: 44px;
+}
+.disclosure summary {
+  list-style: none;
+  cursor: pointer;
+}
+.disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure[open] > summary {
+  margin-bottom: var(--space-2);
+}
+.dangerSummary {
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+.danger {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: var(--font-size-sm);
+}
+.danger p {
+  margin: 0 0 var(--space-2);
+}
+/* 확정 단추도 위험 색(공용 ActionForm 단추를 이 상자 안에서만) */
+.danger button[type="submit"] {
+  background: var(--danger-text);
+  border-color: var(--danger-text);
+  color: var(--bg-surface);
+}
+
+/* 업로드 창 */
+.dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.dialogHead h2 {
+  margin: 0;
+}

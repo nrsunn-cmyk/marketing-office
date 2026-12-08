@@ -34,24 +34,33 @@ test("메뉴 6개, 지금 있는 메뉴 표시", async ({ page }) => {
   await expect(nav.getByRole("link", { name: /결과물/ })).toHaveAttribute("aria-current", "page");
 });
 
-test("자료실: 모든 고객의 자료를 모아 보고 종류·이름으로 좁힌다", async ({ page }) => {
+test("자료실: 모든 고객의 자료를 모아 보고 분류·이름으로 좁힌다(1안 카드 + 상세)", async ({ page }) => {
   await loginWithWorkspace(page);
   await page.goto("/assets");
   const list = page.getByRole("list", { name: "자료실 목록" });
   const pdf = list.getByRole("listitem").filter({ hasText: "회사소개서.pdf" });
   await expect(pdf).toBeVisible();
-  await expect(pdf.getByRole("link", { name: /가상고객A/ })).toBeVisible();
-  await expect(pdf.getByRole("link", { name: "내려받기" })).toBeVisible();
+  // 카드를 고르면 오른쪽(휴대폰은 아래) 상세에 고객·내려받기가 보인다
+  await pdf.getByRole("link").click();
+  await expect(page).toHaveURL(/sel=/);
+  const insp = page.getByRole("complementary", { name: "자료 상세", exact: true });
+  await expect(insp).toContainText("회사소개서.pdf");
+  await expect(insp.getByRole("link", { name: /가상고객A/ })).toBeVisible();
+  await expect(insp.getByRole("link", { name: "내려받기" })).toBeVisible();
+
+  const cats = page.getByRole("navigation", { name: "자료 분류" });
+  await expect(cats.getByRole("link")).toHaveText(["전체", "이미지", "음악", "영상", "문서", "파일"]);
+  await cats.getByRole("link", { name: "이미지" }).click();
+  await expect(page).toHaveURL(/cat=image/);
+  await expect(cats.getByRole("link", { name: "이미지" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("회사소개서.pdf")).toHaveCount(0);
+  await cats.getByRole("link", { name: "문서" }).click();
+  await expect(page).toHaveURL(/cat=document/);
+  await expect(list.getByRole("listitem").filter({ hasText: "회사소개서.pdf" })).toBeVisible();
 
   const search = page.getByRole("search", { name: "자료 찾기" });
-  await search.getByLabel("종류").selectOption("url");
-  await search.getByRole("button", { name: "찾기" }).click();
-  // 검색 후 주소가 바뀐 다음에 목록을 본다(예전 목록을 검사하지 않도록)
-  await expect(page).toHaveURL(/kind=url/);
-  await expect(list.getByRole("listitem").first()).toContainText("링크");
-  await expect(list.getByText("회사소개서.pdf")).toHaveCount(0);
-
-  await search.getByLabel("종류").selectOption("");
+  await cats.getByRole("link", { name: "전체" }).click();
+  await expect(page).not.toHaveURL(/cat=/);
   await search.getByLabel("이름").fill("회사소개서");
   await search.getByRole("button", { name: "찾기" }).click();
   await expect(page).toHaveURL(/q=/);
@@ -60,6 +69,70 @@ test("자료실: 모든 고객의 자료를 모아 보고 종류·이름으로 �
   await search.getByLabel("이름").fill("없는자료%_");
   await search.getByRole("button", { name: "찾기" }).click();
   await expect(page.getByText("조건에 맞는 자료가 없습니다.")).toBeVisible();
+});
+
+test("자료실 1안: 올릴 곳을 골라 올리고, 이름 수정, 휴지통, 되살리기, 2단계 영구 삭제", async ({ page }) => {
+  test.setTimeout(120_000);
+  const marker = `자료실1안-${Date.now().toString(36)}`;
+  await loginWithWorkspace(page);
+  await page.goto("/assets");
+  await expect(page.getByRole("progressbar", { name: "업무실 자료 용량" })).toBeVisible();
+
+  // 올릴 곳을 고르기 전에는 파일 칸이 없다
+  const open = page.getByRole("button", { name: "+ 자료 올리기" });
+  await open.click();
+  const dlg = page.getByRole("dialog", { name: "자료 올리기" });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByLabel("파일", { exact: true })).toHaveCount(0);
+  await expect(dlg.getByText("올릴 곳을 고르면 파일을 선택할 수 있습니다.")).toBeVisible();
+  const target = dlg.getByLabel("올릴 곳");
+  const client = await target.locator('optgroup[label="고객 공통 자료"] option').first().getAttribute("value");
+  await target.selectOption(client!);
+  await dlg.getByLabel("파일", { exact: true }).setInputFiles({ name: `${marker}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4 ${marker}`) });
+  await dlg.getByRole("button", { name: "파일 올리기" }).click();
+  await expect(dlg.getByRole("status").filter({ hasText: "자료 파일을 올리고 저장을 확인했습니다" })).toBeVisible({ timeout: 60_000 });
+  await page.keyboard.press("Escape");
+  await expect(dlg).toBeHidden();
+  await expect(open).toBeFocused();
+
+  const list = page.getByRole("list", { name: "자료실 목록" });
+  await page.goto(`/assets?${new URLSearchParams({ q: marker })}`);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  const insp = page.getByRole("complementary", { name: "자료 상세", exact: true });
+  await expect(insp).toContainText(`${marker}.pdf`);
+
+  await insp.locator("summary", { hasText: "이름 수정" }).click();
+  await insp.getByLabel("새 이름").fill(`${marker}-새이름.pdf`);
+  await insp.getByRole("button", { name: "이름 저장" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "이름을 바꿨습니다." }).first()).toBeVisible();
+  await expect(list.getByRole("listitem").first()).toContainText(`${marker}-새이름.pdf`);
+
+  await insp.getByRole("button", { name: "휴지통으로" }).click();
+  await expect(page.getByText("조건에 맞는 자료가 없습니다.")).toBeVisible();
+
+  // 휴지통: 안내, 남은 날, 되살리기
+  await page.goto(`/assets?${new URLSearchParams({ trash: "1", q: marker })}`);
+  await expect(page.getByRole("status").filter({ hasText: "휴지통 (30일 보관)" })).toBeVisible();
+  await expect(list.getByRole("listitem").first()).toContainText("D-30");
+  const tInsp = page.getByRole("complementary", { name: "휴지통 자료 상세" });
+  await tInsp.getByRole("button", { name: "되살리기" }).click();
+  await expect(page.getByText("조건에 맞는 자료가 없습니다.")).toBeVisible();
+  await page.goto(`/assets?${new URLSearchParams({ q: marker })}`);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+
+  // 다시 휴지통에 넣고 2단계로 영구 삭제
+  await insp.getByRole("button", { name: "휴지통으로" }).click();
+  await expect(page.getByText("조건에 맞는 자료가 없습니다.")).toBeVisible();
+  await page.goto(`/assets?${new URLSearchParams({ trash: "1", q: marker })}`);
+  await expect(tInsp.getByRole("button", { name: "영구 삭제 확정" })).toBeHidden();
+  await tInsp.locator("summary", { hasText: "영구 삭제" }).click();
+  const confirm = tInsp.getByRole("group", { name: "영구 삭제 확인" });
+  await expect(confirm).toContainText("되돌릴 수 없습니다.");
+  await confirm.getByRole("button", { name: "영구 삭제 확정" }).click();
+  await expect(page.getByText("조건에 맞는 자료가 없습니다.")).toBeVisible();
+  await page.goto(`/assets?${new URLSearchParams({ q: marker })}`);
+  await expect(page.getByText("조건에 맞는 자료가 없습니다.")).toBeVisible();
+  await axe(page, "/assets 빈 검색");
 });
 
 test("결과물: 로고·견적을 모아 보고, 승인본 있는 것만 볼 수 있다", async ({ page }) => {
