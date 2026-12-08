@@ -488,15 +488,14 @@ describe("상태 전이 (DB 트리거)", () => {
   });
 
   it("자료: 업로드에서 추출 완료로 직행 거부 (T05)", async () => {
+    // ASSET-LIB-02-FIX: 파일 줄은 사용자가 직접 넣을 수 없어(예약·확정 RPC 전용) 관리 연결로 넣고, 상태 바꾸기만 사용자로 본다
+    const a = await one<{ id: string }>(
+      db,
+      "insert into source_assets (workspace_id, client_id, kind, file_name, object_key, mime, bytes) values ($1, $2, 'file', 'a.pdf', 'k/a.pdf', 'application/pdf', 10) returning id",
+      [f.workspaceId, f.clientA],
+    );
     await expectDbError(
-      asOwner(async (tx) => {
-        const a = await one<{ id: string }>(
-          tx,
-          "insert into source_assets (workspace_id, client_id, kind, file_name, object_key, mime, bytes) values ($1, $2, 'file', 'a.pdf', 'k/a.pdf', 'application/pdf', 10) returning id",
-          [f.workspaceId, f.clientA],
-        );
-        await tx.query("update source_assets set extraction_status = 'extracted' where id = $1", [a.id]);
-      }),
+      asOwner((tx) => tx.query("update source_assets set extraction_status = 'extracted' where id = $1", [a.id])),
       /INVALID_TRANSITION/,
     );
   });

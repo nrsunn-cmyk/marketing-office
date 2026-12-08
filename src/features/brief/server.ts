@@ -166,7 +166,7 @@ export async function getContentBriefFor(board: FunnelBoard | null, briefId: str
   const clientId = projectId
     ? (await sb.from("projects").select("client_id").eq("workspace_id", workspace.id).eq("id", projectId).maybeSingle()).data?.client_id ?? null
     : null;
-  const assetQuery = sb.from("source_assets").select("id, display_name, url, file_name, project_id, kind").eq("workspace_id", workspace.id);
+  const assetQuery = sb.from("source_assets").select("id, display_name, url, file_name, project_id, kind, deleted_at").eq("workspace_id", workspace.id);
   const [srcRes, profRes, assetRes, researchRes] = await Promise.all([
     claimRows.length
       ? sb.from("content_claim_sources")
@@ -194,13 +194,18 @@ export async function getContentBriefFor(board: FunnelBoard | null, briefId: str
         })
         .filter((x) => x.value.trim() !== "")
     : [];
-  const assets = (assetRes.data ?? []).map((a) => ({
+  const allAssets = (assetRes.data ?? []).map((a) => ({
     id: a.id,
     label: a.display_name ?? a.file_name ?? a.url ?? "이름 없는 자료",
     scope: (a.project_id ? "project" : "client") as BriefAssetScope,
+    trashed: a.deleted_at !== null,
   }));
+  // ASSET-LIB-02(QA D3): 휴지통 자료는 새 근거 후보에서 빼고, 이미 연결된 근거에는 "삭제된 자료"로 이름을 붙인다
+  const assets = allAssets.filter((a) => !a.trashed).map(({ trashed: _t, ...a }) => a);
   const research = (researchRes.data ?? []).map((r) => ({ id: r.id, label: r.title, reviewStatus: r.review_status }));
-  const assetLabel = new Map(assets.map((a) => [a.id, a.scope === "client" ? `고객 공통 · ${a.label}` : a.label]));
+  const assetLabel = new Map(
+    allAssets.map((a) => [a.id, `${a.trashed ? "삭제된 자료 · " : ""}${a.scope === "client" ? `고객 공통 · ${a.label}` : a.label}`]),
+  );
   const assetRow = new Map((assetRes.data ?? []).map((a) => [a.id, a]));
   const untitledMemo = new Map<string, number>();
   const aiAssetLabel = (id: string | null): string => {
