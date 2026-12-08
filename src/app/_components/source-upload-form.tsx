@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import styles from "../ui.module.css";
-import { SOURCE_UPLOAD_COPY, precheckSourceFile, runSourceUpload, uploadProgressText, type PutJob, type SourceUploadActions, type SourceUploadPhase } from "./source-upload-model";
+import { SOURCE_FILE_ACCEPT, SOURCE_UPLOAD_COPY, precheckSourceFile, runSourceUpload, uploadProgressText, type PutJob, type SourceUploadActions, type SourceUploadPhase } from "./source-upload-model";
 
 /**
  * 자료 파일 올리기(SOURCE-UPLOAD-UI-01). 운영 Vercel 함수 본문 4.5MB 한도를 피하려고 파일은 브라우저가 저장소에 직접 올린다.
@@ -55,7 +55,7 @@ export function SourceUploadForm({
           id="asset-file"
           name="file"
           type="file"
-          accept=".pdf,.png,.jpg,.jpeg,.txt"
+          accept={SOURCE_FILE_ACCEPT}
           aria-describedby="asset-file-help"
           disabled={busy}
           onChange={(e) => {

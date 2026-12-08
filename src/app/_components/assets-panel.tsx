@@ -94,7 +94,7 @@ export async function AssetsPanel({ owner, heading = "자료" }: { owner: AssetO
       {/* 넓은 화면은 그대로, 휴대폰은 '자료 추가 열기' 버튼으로 아래쪽 창에서 연다 (AGY 04 §2.2) */}
       <MobileActionSheet title="자료 추가">
       <details>
-        <summary>파일 올리기 (PDF·PNG·JPEG·TXT, 10MB까지)</summary>
+        <summary>파일 올리기 (이미지·음악·영상·문서·ZIP, 50MB까지)</summary>
         {/* SOURCE-UPLOAD-UI-01: 파일은 브라우저가 저장소에 직접 올린다(운영 함수 본문 4.5MB 한도). 예약 → 올리기 → 확정 */}
         <SourceUploadForm
           owner={{ clientId: owner.clientId ?? null, projectId: owner.projectId ?? null }}
