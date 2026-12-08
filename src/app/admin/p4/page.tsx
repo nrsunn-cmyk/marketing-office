@@ -7,7 +7,7 @@ import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404, shortId, Ta
 import ad from "../admin.module.css";
 import { blockedText, chipText, outputText, statusChips, totals, type ChipTone } from "./p4-execution-view";
 
-export const generateMetadata = () => adminMetadata("P4 실행 현황");
+export const generateMetadata = () => adminMetadata("게시·성과 관리");
 
 const TONE: Record<ChipTone, string> = { info: styles.pillInfo, warning: styles.pillWarning, danger: styles.pillDanger, neutral: styles.pillNeutral };
 
@@ -45,8 +45,8 @@ async function Execution() {
     <>
       <AdminHeader
         current="/admin/p4"
-        title="업무실별 P4 실행 현황"
-        lead="업무실·프로젝트별 실행 건 상태 7종 개수, 막힘 원인 3종 개수, 재시도 3회 소진 건수, 티스토리 수동 게시 기록 수, 성과 입력 수, 최근 활동 시각(KST)만 집계합니다. 본문·게시 주소·개인정보는 표시하지 않습니다."
+        title="게시·성과 관리"
+        lead="업무실·프로젝트별 게시 실행의 승인·대기·차단·완료 상태와 티스토리 수동 게시 기록, 입력된 성과 건수와 최근 활동을 보여줍니다. 게시 주소·콘텐츠 본문·개인정보는 표시하지 않습니다."
       />
 
       <section className={styles.section} aria-labelledby="p4-result">
@@ -67,13 +67,13 @@ async function Execution() {
             </ul>
             {rows.length === 0 ? (
               <div className={styles.emptyState}>
-                <strong>아직 P4 실행 건이 없습니다.</strong>
-                <p className={styles.muted}>실행 승인 대기열에 1건 이상 등록되면 업무실별 실행 현황이 이곳에 집계됩니다.</p>
+                <strong>아직 게시 실행 내역이 없습니다.</strong>
+                <p className={styles.muted}>게시 실행이 승인 대기 목록에 등록되면 업무실·프로젝트별 현황이 이곳에 집계됩니다.</p>
               </div>
             ) : (
-              <TableWrap label="업무실·프로젝트별 P4 실행 현황">
+              <TableWrap label="업무실·프로젝트별 게시 실행 현황">
                 <table className={styles.table}>
-                  <caption className={styles.srOnly}>P4 실행 프로젝트 {rows.length}개(본문·주소·개인정보 없음)</caption>
+                  <caption className={styles.srOnly}>게시 실행 프로젝트 {rows.length}개(본문·주소·개인정보 없음)</caption>
                   <thead>
                     <tr>
                       <th scope="col">업무실 · 프로젝트</th>

@@ -7,7 +7,7 @@ import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404, shortId, Ta
 import ad from "../admin.module.css";
 import { blockedText, chipText, stageChips, stageSummary, totals } from "./p3-progress-view";
 
-export const generateMetadata = () => adminMetadata("P3 진행 현황");
+export const generateMetadata = () => adminMetadata("콘텐츠 제작 현황");
 
 /**
  * 관리자 ④ 업무실별 P3 제작 진행 현황(ADMIN-P3-01, AGY 시안 p3-progress.html). 읽기 전용, 비관리자 404.
@@ -43,8 +43,8 @@ async function Progress() {
     <>
       <AdminHeader
         current="/admin/p3"
-        title="업무실별 P3 제작 진행 현황"
-        lead="업무실·프로젝트별로 지금 있는 단계(제작 브리프·홈페이지)의 개수와 막힌 곳(이전 기준·한도·승인 대기), 최근 활동 시각만 봅니다. 브리프·문구 등 본문 내용은 표시하지 않습니다. 아직 없는 단계는 '준비 중'입니다."
+        title="콘텐츠 제작 현황"
+        lead="업무실·프로젝트별 제작 브리프와 홈페이지 문서의 작성·검토 상태, 이전 기준·한도 경고, 최근 활동을 보여줍니다. 브리프와 문구의 본문은 표시하지 않으며, 아직 구현되지 않은 단계는 '준비 중'으로 표시합니다."
       />
 
       <section className={styles.section} aria-labelledby="p3-result">
@@ -58,20 +58,20 @@ async function Progress() {
         ) : (
           <>
             <ul className={ad.totals} aria-label="합계">
-              <Total label="P3 진행 프로젝트" value={`${t.projects}개`} />
+              <Total label="제작 중인 프로젝트" value={`${t.projects}개`} />
               <Total label="이전 기준 경고" value={`${t.stale}건`} />
               <Total label="한도 도달" value={`${t.limit}건`} />
               <Total label="검수 · 승인 대기" value={t.pendingApprovals === null ? "준비 중" : `${t.pendingApprovals}건`} />
             </ul>
             {rows.length === 0 ? (
               <div className={styles.emptyState}>
-                <strong>아직 P3 제작을 시작한 업무실이 없습니다.</strong>
+                <strong>아직 콘텐츠 제작을 시작한 업무실이 없습니다.</strong>
                 <p className={styles.muted}>공통 제작 브리프가 1건 이상 생기면 업무실별 진행 현황이 이곳에 집계됩니다.</p>
               </div>
             ) : (
-              <TableWrap label="업무실·프로젝트별 P3 진행 현황">
+              <TableWrap label="업무실·프로젝트별 콘텐츠 제작 현황">
                 <table className={styles.table}>
-                  <caption className={styles.srOnly}>P3 진행 프로젝트 {rows.length}개(본문 내용 없음)</caption>
+                  <caption className={styles.srOnly}>콘텐츠 제작 프로젝트 {rows.length}개(본문 내용 없음)</caption>
                   <thead>
                     <tr>
                       <th scope="col">업무실 · 프로젝트</th>
