@@ -77,6 +77,8 @@ test("자료실 1안: 올릴 곳을 골라 올리고, 이름 수정, 휴지통, 
   await loginWithWorkspace(page);
   await page.goto("/assets");
   await expect(page.getByRole("progressbar", { name: "업무실 자료 용량" })).toBeVisible();
+  // Tester O1: 막대는 저장을 마친 자료 기준이라는 안내
+  await expect(page.getByText("저장을 마친 자료 기준입니다.", { exact: false })).toBeVisible();
 
   // 올릴 곳을 고르기 전에는 파일 칸이 없다
   const open = page.getByRole("button", { name: "+ 자료 올리기" });

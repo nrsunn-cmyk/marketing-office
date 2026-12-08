@@ -44,6 +44,9 @@ export function formatBytes(n: number | null | undefined): string {
   return `${(n / 1024 / 1024 / 1024).toFixed(1)}GB`;
 }
 
+/** 용량 막대 도움말(Tester O1): 막대는 저장을 마친 자료만 센다. 예약량은 서버만 알아 화면은 추정하지 않는다 */
+export const QUOTA_HELP = "저장을 마친 자료 기준입니다. 휴지통 자료도 포함되며, 한도에 가까우면 올리는 중인 파일 때문에 업로드가 거절될 수 있습니다.";
+
 /** 용량 막대 비율(0~100) */
 export function usagePct(used: number, limit: number): number {
   if (!(limit > 0)) return 0;

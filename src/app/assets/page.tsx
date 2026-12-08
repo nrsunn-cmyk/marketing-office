@@ -31,7 +31,7 @@ import styles from "../ui.module.css";
 import { AssetThumb } from "./asset-thumb";
 import s from "./assets.module.css";
 import { LIBRARY_TEXT_COPY, textAssetHref } from "./library-text-copy";
-import { formatBytes, formatTag, libraryHref, thumbMode, trashDaysLeft, usagePct, type LibraryView } from "./library-model";
+import { QUOTA_HELP, formatBytes, formatTag, libraryHref, thumbMode, trashDaysLeft, usagePct, type LibraryView } from "./library-model";
 import { UploadDialog } from "./upload-dialog";
 
 export const metadata: Metadata = { title: "자료실 · 마케팅 업무실" };
@@ -125,8 +125,13 @@ async function Library({ searchParams }: { searchParams: PageProps<"/assets">["s
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(usagePct(usage.usedBytes, usage.limitBytes))}
+              aria-describedby="library-quota-help"
             >
               <i style={{ width: `${usagePct(usage.usedBytes, usage.limitBytes)}%` }} />
+            </span>
+            {/* Tester O1: 막대는 저장을 마친 자료만 센다. 올리는 중인 예약량은 서버만 알아 화면은 추정하지 않는다 */}
+            <span id="library-quota-help" className={s.quotaHelp}>
+              {QUOTA_HELP}
             </span>
           </div>
         ) : (
