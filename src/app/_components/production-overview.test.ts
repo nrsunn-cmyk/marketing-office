@@ -14,9 +14,9 @@ describe("UX F4 현황 대기 카드(AGY DESIGN-UX-F245-01 2절)", () => {
   it("건수 2칸·보조 설명, 분수·% 없음, 목적지 없는 링크 단추는 두지 않음", () => {
     const h = renderToString(createElement(PendingCountCards, { counts: { qaPending: 3, executionPendingApproval: 0 } }));
     const t = text(h);
-    expect(t).toContain("P3 검수 대기 3건");
-    expect(t).toContain("P4 실행 승인 대기 0건"); // 0 도 그대로
-    expect(t).toContain("승인·보완이 필요한 결과물");
+    expect(t).toContain("검수 진행·보완 대기 3건");
+    expect(t).toContain("실행 승인 대기 0건"); // 0 도 그대로
+    expect(t).toContain("검수표 작성 중이거나 보완 요청을 받은 결과물");
     expect(h).not.toMatch(/<a |%|\d+\s*\/\s*\d+/);
   });
   it("못 읽으면 숫자 대신 안내(role=status)", () => {
@@ -90,14 +90,14 @@ describe("UX G1 현황 대기 프로젝트 바로가기(AGY UX-G1-G4-OVERVIEW-HA
     expect((zero.match(/대기 중인 항목이 없습니다\./g) ?? []).length).toBe(2);
     expect(zero).not.toContain("<a ");
     const noList = renderToString(createElement(PendingCountCards, { counts: { qaPending: 3, executionPendingApproval: 1 }, waiting: null }));
-    expect(text(noList)).toContain("P3 검수 대기 3건");
+    expect(text(noList)).toContain("검수 진행·보완 대기 3건");
     expect(noList).not.toContain("<a ");
   });
   it("카드 안 span 순서(0 = 이름, 1 = 숫자) E2E 계약 유지", () => {
     const h = renderToString(createElement(PendingCountCards, { counts: { qaPending: 3, executionPendingApproval: 6 }, waiting }));
     const first = h.match(/<li class="tile">([\s\S]*?)<\/li>/)?.[1] ?? "";
     const spans = [...first.matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
-    expect(spans.slice(0, 2)).toEqual(["P3 검수 대기", "3건"]);
+    expect(spans.slice(0, 2)).toEqual(["검수 진행·보완 대기", "3건"]);
   });
 });
 
