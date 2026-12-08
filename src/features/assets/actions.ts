@@ -4,7 +4,19 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/app/_components/form-state";
 import type { SourceUploadErrorCode } from "@/domain/assets/direct-upload";
-import { addTextAsset, addUrlAsset, confirmPendingUpload, confirmSourceUpload, prepareSourceUpload, type AssetOwner } from "./server";
+import {
+  addTextAsset,
+  addUrlAsset,
+  confirmPendingUpload,
+  confirmSourceUpload,
+  prepareSourceUpload,
+  purgeAsset,
+  renameAsset,
+  restoreAsset,
+  TRASH_KEEP_DAYS,
+  trashAsset,
+  type AssetOwner,
+} from "./server";
 
 function ownerFrom(fd: FormData): AssetOwner | null {
   const id = z.uuid();
@@ -99,4 +111,46 @@ export async function confirmSourceUploadAction(uploadId: string, path: string):
   }
   refresh();
   return { ok: true, data: r.data };
+}
+
+// ─────────────────────────────────────────────
+// ASSET-LIB-02: 자료실 이름 바꾸기·휴지통·되살리기·영구 삭제(Backend). 화면(Front)은 아래 액션만 부르면 된다.
+// 폼 값: assetId(필수), name(이름 바꾸기). 성공하면 화면을 새로 그린다.
+// ─────────────────────────────────────────────
+const assetIdOf = (fd: FormData) => z.uuid().safeParse(fd.get("assetId"));
+
+export async function renameAssetAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = assetIdOf(fd);
+  if (!id.success) return { message: "잘못된 요청입니다." };
+  const r = await renameAsset(id.data, String(fd.get("name") ?? ""));
+  if (!r.ok) return r.code === "VALIDATION" ? { errors: { name: r.message } } : { message: r.message };
+  refresh();
+  return { ok: true, message: "이름을 바꿨습니다." };
+}
+
+export async function trashAssetAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = assetIdOf(fd);
+  if (!id.success) return { message: "잘못된 요청입니다." };
+  const r = await trashAsset(id.data);
+  if (!r.ok) return { message: r.message };
+  refresh();
+  return { ok: true, message: `휴지통으로 옮겼습니다. ${TRASH_KEEP_DAYS}일 안에 되살릴 수 있습니다.` };
+}
+
+export async function restoreAssetAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = assetIdOf(fd);
+  if (!id.success) return { message: "잘못된 요청입니다." };
+  const r = await restoreAsset(id.data);
+  if (!r.ok) return { message: r.message };
+  refresh();
+  return { ok: true, message: "자료를 되살렸습니다." };
+}
+
+export async function purgeAssetAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = assetIdOf(fd);
+  if (!id.success) return { message: "잘못된 요청입니다." };
+  const r = await purgeAsset(id.data);
+  if (!r.ok) return { message: r.message };
+  refresh();
+  return { ok: true, message: "영구 삭제했습니다. 이 자료로 만든 결과물의 글은 그대로 남습니다." };
 }

@@ -56,6 +56,7 @@ export async function getStrategyContext(detail: TaskDetail): Promise<StrategyCo
     .select("id, display_name")
     .eq("workspace_id", workspace.id)
     .eq("project_id", project.projectId)
+    .is("deleted_at", null) // ASSET-LIB-02: 휴지통 자료는 새 근거로 고르지 않는다
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw new Error(`자료를 불러오지 못했습니다: ${error.message}`);

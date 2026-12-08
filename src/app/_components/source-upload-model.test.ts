@@ -68,7 +68,7 @@ describe("문구·미리 막기(AGY SOURCE-UPLOAD-COPY.md 그대로)", () => {
       uploadRetry: "다시 시도",
       uploadCancel: "올리기 취소",
       uploadDone: "자료 파일을 올리고 저장을 확인했습니다.",
-      uploadErrTooLarge: "파일 크기가 한도(10MB)를 넘어 올릴 수 없습니다.",
+      uploadErrTooLarge: "파일 크기가 한도(50MB)를 넘어 올릴 수 없습니다.",
     });
     expect(uploadProgressText(4 * 1024 * 1024, 8 * 1024 * 1024)).toBe("4.0 MB / 8.0 MB 올리는 중…");
     expect(uploadProgressText(512, 2048)).toBe("512 B / 2.0 KB 올리는 중…");
@@ -85,10 +85,10 @@ describe("문구·미리 막기(AGY SOURCE-UPLOAD-COPY.md 그대로)", () => {
     expect(sourceUploadErrorText({ message: "파일 올리기가 아직 켜져 있지 않습니다. 관리자에게 문의해 주세요." })).toBe("파일 올리기가 아직 켜져 있지 않습니다. 관리자에게 문의해 주세요.");
   });
 
-  it("고르기 단계: 형식(확장자)·빈 파일·10MB 초과를 막고, 10MB 정각·8MB 는 통과", () => {
-    expect(precheckSourceFile({ name: "a.pdf", size: 10 * 1024 * 1024 })).toBeNull();
+  it("고르기 단계: 형식(확장자)·빈 파일·50MB 초과를 막고, 50MB 정각·8MB 는 통과", () => {
+    expect(precheckSourceFile({ name: "a.pdf", size: 50 * 1024 * 1024 })).toBeNull();
     expect(precheckSourceFile({ name: "a.JPEG", size: 8 * 1024 * 1024 })).toBeNull();
-    expect(precheckSourceFile({ name: "a.pdf", size: 10 * 1024 * 1024 + 1 })).toBe(SOURCE_UPLOAD_COPY.uploadErrTooLarge);
+    expect(precheckSourceFile({ name: "a.pdf", size: 50 * 1024 * 1024 + 1 })).toBe(SOURCE_UPLOAD_COPY.uploadErrTooLarge);
     expect(precheckSourceFile({ name: "a.txt", size: 0 })).toBe(SOURCE_UPLOAD_COPY.uploadErrEmpty);
     expect(precheckSourceFile({ name: "setup.exe", size: 10 })).toBe(SOURCE_UPLOAD_COPY.uploadErrUnsupportedType);
     expect(precheckSourceFile({ name: "noext", size: 10 })).toBe(SOURCE_UPLOAD_COPY.uploadErrUnsupportedType);
@@ -145,9 +145,9 @@ describe("올리기 흐름(준비 → 올리기 → 확정)", () => {
     expect(phases.map((ph) => ph.k)).toEqual(["preparing", "uploading", "uploading", "confirming", "done"]);
   });
 
-  it("미리 막기에서 떨어지면 서버를 부르지 않는다(10MB 초과)", async () => {
+  it("미리 막기에서 떨어지면 서버를 부르지 않는다(50MB 초과)", async () => {
     const a = actions();
-    const { p } = run(a, fakeXhr(), file("큰파일.pdf", 10 * 1024 * 1024 + 1));
+    const { p } = run(a, fakeXhr(), file("큰파일.pdf", 50 * 1024 * 1024 + 1));
     expect(await p).toEqual({ k: "error", text: SOURCE_UPLOAD_COPY.uploadErrTooLarge });
     expect(a.prepare).not.toHaveBeenCalled();
   });

@@ -1315,14 +1315,14 @@ isOneToOne: false
                   ]
                 },"source_assets": {
                   Row: {
-                    "bytes": number | null,"checksum_sha256": string | null,"client_id": string | null,"created_at": string,"display_name": string | null,"extraction_status": string,"file_name": string | null,"id": string,"kind": string,"mime": string | null,"object_key": string | null,"project_id": string | null,"review_status": string,"revision": number,"text_content": string | null,"updated_at": string,"upload_status": string,"url": string | null,"workspace_id": string
+                    "bytes": number | null,"category": string,"checksum_sha256": string | null,"client_id": string | null,"created_at": string,"deleted_at": string | null,"display_name": string | null,"extraction_status": string,"file_name": string | null,"id": string,"kind": string,"mime": string | null,"object_key": string | null,"project_id": string | null,"purged_at": string | null,"review_status": string,"revision": number,"text_content": string | null,"updated_at": string,"upload_status": string,"url": string | null,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bytes"?: number | null,"checksum_sha256"?: string | null,"client_id"?: string | null,"created_at"?: string,"display_name"?: never,"extraction_status"?: string,"file_name"?: string | null,"id"?: string,"kind": string,"mime"?: string | null,"object_key"?: string | null,"project_id"?: string | null,"review_status"?: string,"revision"?: number,"text_content"?: string | null,"updated_at"?: string,"upload_status"?: string,"url"?: string | null,"workspace_id": string
+                    "bytes"?: number | null,"category"?: never,"checksum_sha256"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"display_name"?: never,"extraction_status"?: string,"file_name"?: string | null,"id"?: string,"kind": string,"mime"?: string | null,"object_key"?: string | null,"project_id"?: string | null,"purged_at"?: string | null,"review_status"?: string,"revision"?: number,"text_content"?: string | null,"updated_at"?: string,"upload_status"?: string,"url"?: string | null,"workspace_id": string
                   }
                   Update: {
-                    "bytes"?: number | null,"checksum_sha256"?: string | null,"client_id"?: string | null,"created_at"?: string,"display_name"?: never,"extraction_status"?: string,"file_name"?: string | null,"id"?: string,"kind"?: string,"mime"?: string | null,"object_key"?: string | null,"project_id"?: string | null,"review_status"?: string,"revision"?: number,"text_content"?: string | null,"updated_at"?: string,"upload_status"?: string,"url"?: string | null,"workspace_id"?: string
+                    "bytes"?: number | null,"category"?: never,"checksum_sha256"?: string | null,"client_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"display_name"?: never,"extraction_status"?: string,"file_name"?: string | null,"id"?: string,"kind"?: string,"mime"?: string | null,"object_key"?: string | null,"project_id"?: string | null,"purged_at"?: string | null,"review_status"?: string,"revision"?: number,"text_content"?: string | null,"updated_at"?: string,"upload_status"?: string,"url"?: string | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -1851,6 +1851,18 @@ isOneToOne: false
 { Args: { "p_asset_id": string,"p_file_name": string,"p_kind": string,"p_mime": string,"p_production_brief_id": string,"p_signature": string,"p_signed_at": number,"p_size": number }; Returns: {
               "expires_at": string,"storage_key": string,"upload_id": string
             }[]
+                           },
+"rename_source_asset":
+{ Args: { "p_id": string,"p_name": string }; Returns: string
+                           },
+"restore_source_asset":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"purge_source_asset":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"trash_source_asset":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "reserve_source_upload":
 { Args: { "p_client_id": string,"p_file_name": string,"p_mime": string,"p_project_id": string,"p_signature": string,"p_signed_at": number,"p_size": number }; Returns: {

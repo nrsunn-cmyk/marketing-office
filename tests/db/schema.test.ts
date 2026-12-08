@@ -1,3 +1,4 @@
+import { ALLOWED_TYPES } from "@/domain/assets/file-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MACHINES } from "@/domain/state";
 import { LOGO_TEMPLATE_VERSION } from "@/domain/logo";
@@ -532,14 +533,14 @@ describe("M4 자료 파일 저장소 정책", () => {
     return name;
   };
 
-  it("비공개 버킷, 10MB, 허용 형식 4가지 (D05)", async () => {
+  it("비공개 버킷, 50MB, 허용 형식 18가지 (D05 → ASSET-LIB-02)", async () => {
     const b = await one<{ public: boolean; file_size_limit: string; allowed_mime_types: string[] }>(
       db,
       "select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'source-assets'",
     );
     expect(b.public).toBe(false);
-    expect(Number(b.file_size_limit)).toBe(10 * 1024 * 1024);
-    expect(b.allowed_mime_types.sort()).toEqual(["application/pdf", "image/jpeg", "image/png", "text/plain"]);
+    expect(Number(b.file_size_limit)).toBe(50 * 1024 * 1024);
+    expect(b.allowed_mime_types.sort()).toEqual(Object.keys(ALLOWED_TYPES).sort());
   });
 
   it("본인 업무실 폴더의 예약된 경로에는 올리고 읽을 수 있다(예약 안 된 경로는 거절)", async () => {
