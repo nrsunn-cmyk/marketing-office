@@ -33,7 +33,7 @@ export const SOURCE_UPLOAD_ERROR_MESSAGES = {
   TOO_LARGE: "파일은 50MB까지 올릴 수 있습니다.",
   UNSUPPORTED_TYPE: `올릴 수 있는 형식: ${ALLOWED_TYPES_TEXT}`,
   // 업무실 자료 전체 500MB(DB QUOTA_EXCEEDED). 무료 요금제 전체 1GB 를 디자인 자산·영상 기획과 나눠 쓴다
-  QUOTA_EXCEEDED: "자료실 용량(500MB)이 가득 찼습니다. 휴지통을 비우거나 안 쓰는 자료를 지운 뒤 올려 주세요.",
+  QUOTA_EXCEEDED: "자료실 용량(500MB)이 가득 찼습니다. 휴지통 자료도 용량에 들어가니, 필요 없는 자료를 휴지통에서 영구 삭제한 뒤 올려 주세요.",
   TYPE_MISMATCH: "파일 이름과 내용의 형식이 다릅니다. 확장자를 확인해 주세요.",
   UPLOAD_MISSING: "파일 올리기를 마치지 못했습니다. 연결을 확인한 뒤 다시 올려 주세요.",
   UPLOAD_EXPIRED: "올리기 유효 시간이 지났습니다. 파일을 다시 올려 주세요.",

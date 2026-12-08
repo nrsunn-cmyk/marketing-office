@@ -269,3 +269,31 @@ test("CR07 결과물이 200개를 넘어도 쪽을 넘겨 모두 볼 수 있다(
   expect(seen.size).toBe(count);
   await expect(pager.getByRole("link", { name: "처음으로" })).toBeVisible();
 });
+
+test("자료실 1안 D1: 띄어쓰기 없는 긴 이름도 320·360·390px 두 열 안에서 말줄임(문서 가로 넘침 없음)", async ({ page }) => {
+  const marker = `긴이름${Date.now().toString(36)}`;
+  await loginWithWorkspace(page);
+  const sb = await ownerSupabase();
+  const { data: client } = await sb.from("clients").select("id, workspace_id").limit(1).single();
+  const names = [`${marker}${"가".repeat(27)}`, `${marker}${"a".repeat(200)}`];
+  const added = await sb.from("source_assets").insert(names.map((n) => ({ workspace_id: client!.workspace_id, client_id: client!.id, kind: "text", file_name: n, text_content: "본문", upload_status: "stored" })));
+  expect(added.error).toBeNull();
+
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/assets?${new URLSearchParams({ q: marker })}`);
+    const list = page.getByRole("list", { name: "자료실 목록" });
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    // 문서 overflow 를 숨겨 통과하지 않도록 카드 실제 오른쪽 끝과 두 열 폭을 잰다
+    const m = await list.evaluate((ul) => {
+      const g = ul.getBoundingClientRect();
+      const cards = [...ul.querySelectorAll("a")].map((a) => a.getBoundingClientRect());
+      const names = [...ul.querySelectorAll("strong")].map((s) => s.scrollWidth > s.clientWidth);
+      return { doc: document.documentElement.scrollWidth, gridRight: g.right, right: Math.max(...cards.map((c) => c.right)), widths: cards.map((c) => Math.round(c.width)), clipped: names };
+    });
+    expect(m.doc, `${width}px 문서 폭`).toBeLessThanOrEqual(width);
+    expect(m.right, `${width}px 카드 오른쪽 끝`).toBeLessThanOrEqual(m.gridRight + 0.5);
+    if (width > 340) expect(Math.abs(m.widths[0]! - m.widths[1]!), `${width}px 두 열 같은 폭`).toBeLessThanOrEqual(1);
+    expect(m.clipped, `${width}px 이름 말줄임`).toEqual([true, true]);
+  }
+});
