@@ -30,6 +30,34 @@ export const LIBRARY_SORT_LABELS: Record<LibrarySort, string> = { new: "최신�
 /** 썸네일 서명 주소 유효 시간(초) */
 const THUMB_TTL = 600;
 
+/** 업무실 자료 파일 전체 상한(DB reserve_source_upload 의 QUOTA_EXCEEDED 와 같은 값) */
+export const LIBRARY_QUOTA_BYTES = 500 * 1024 * 1024;
+
+/**
+ * 용량 막대(AGY 1안 "사용 / 500MB"). DB 상한 계산과 같은 기준: 저장소에 남아 있는 파일(휴지통 포함, 영구 삭제 전).
+ * 진행 중 예약은 빼고 본다(올리는 중인 파일은 확정 전이라 화면 막대에는 넣지 않는다).
+ */
+export async function getLibraryUsage(): Promise<{ usedBytes: number; limitBytes: number }> {
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  // shortcut: 집계 RPC 없이 크기 칸만 1000줄씩 읽어 더한다(PostgREST 한 번 최대 1000줄). 파일이 수만 개가 되면 집계 RPC 로 바꾼다
+  let used = 0;
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from("source_assets")
+      .select("bytes")
+      .eq("workspace_id", workspace.id)
+      .eq("kind", "file")
+      .is("purged_at", null)
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`자료실 용량을 불러오지 못했습니다: ${error.message}`);
+    for (const r of data ?? []) used += Number(r.bytes ?? 0);
+    if ((data ?? []).length < 1000) break;
+  }
+  return { usedBytes: used, limitBytes: LIBRARY_QUOTA_BYTES };
+}
+
 export interface Page<T> {
   items: T[];
   total: number;

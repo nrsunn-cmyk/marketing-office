@@ -59,7 +59,7 @@ vi.mock("@/server/supabase/server", () => ({
 }));
 
 import { purgeAsset, purgeExpiredTrash, renameAsset, trashAsset } from "@/features/assets/server";
-import { listLibrary } from "@/features/library/server";
+import { getLibraryUsage, listLibrary } from "@/features/library/server";
 
 const ID = "10000000-0000-4000-8000-000000000001";
 const asset = (n: number, o: R = {}): R => ({
@@ -116,6 +116,19 @@ describe("자료실 목록", () => {
     S.calls = [];
     await listLibrary({ sort: "size", page: 3 });
     expect(S.calls).toEqual(expect.arrayContaining(["source_assets.order:bytes:desc", "source_assets.range:100-150"]));
+  });
+});
+
+describe("용량 막대", () => {
+  it("파일만, 휴지통 포함, 영구 삭제 제외로 더하고 1000줄이 넘으면 이어 읽는다", async () => {
+    S.rows = [
+      ...Array.from({ length: 1001 }, (_, i) => asset(1, { id: `f-${i}`, bytes: 1000 })),
+      asset(2, { bytes: 5000, deleted_at: "2026-12-08T00:00:00Z" }),
+      asset(3, { bytes: 7000, deleted_at: "2026-11-01T00:00:00Z", purged_at: "2026-12-01T00:00:00Z" }),
+      asset(4, { kind: "url", bytes: null, object_key: null }),
+    ];
+    expect(await getLibraryUsage()).toEqual({ usedBytes: 1001 * 1000 + 5000, limitBytes: 500 * 1024 * 1024 });
+    expect(S.calls.filter((c) => c.startsWith("source_assets.range:"))).toEqual(["source_assets.range:0-999", "source_assets.range:1000-1999"]);
   });
 });
 
