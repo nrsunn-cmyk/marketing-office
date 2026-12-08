@@ -176,22 +176,22 @@ test("AUTH-UI-01 OS가 밝은·어두운 모드 어느 쪽이어도 인증 화�
       const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `${scheme} ${path}`).toEqual([]);
     }
-    // 인증 화면 밖(공개 홈)은 영향을 받지 않는다: 직접 열 때도, /login 에서 링크로 옮겨 갈 때도(숨은 인증 화면이 남아도, QA-AUTH-ALWAYS-DARK-R1 D1) OS 모드 그대로
+    // HOME-EDGE-DARK-01(주인님 11진행): 공개 홈도 화면 밖 바탕이 홈과 같은 #07050e 다크다. 직접 열 때도, /login 에서 링크로 옮겨 갈 때도 같다
     const homeHtml = () =>
       page.evaluate(() => {
         const h = getComputedStyle(document.documentElement);
-        // mark: 루트 AuthRootTheme 가 둔 <html data-auth-dark>(인증 경로 on, 그 밖 off)
+        // mark: 루트 AuthRootTheme 가 둔 <html data-auth-dark>(인증 경로와 공개 홈 on, 그 밖 off)
         return { scheme: h.colorScheme, bg: h.backgroundColor, mark: document.documentElement.dataset.authDark };
       });
     await page.goto("/");
-    const direct = await homeHtml();
-    expect(direct.scheme, `${scheme} / 직접 color-scheme`).toBe(scheme);
+    const homeDark = { scheme: "dark", bg: "rgb(7, 5, 14)", mark: "on" };
+    await expect.poll(homeHtml, { message: `${scheme} / 직접 열기 화면 밖 바탕` }).toEqual(homeDark);
     await page.goto("/login");
     await page.waitForLoadState("networkidle");
     expect((await homeHtml()).mark, `${scheme} /login data-auth-dark`).toBe("on");
     await page.getByRole("banner").getByRole("link", { name: "메인 화면으로" }).click();
     await page.waitForURL((u) => u.pathname === "/");
-    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 직후 = 직접 열기` }).toEqual({ ...direct, mark: "off" });
+    await expect.poll(homeHtml, { message: `${scheme} /login→/ 이동 뒤에도 화면 밖 다크` }).toEqual(homeDark);
     await ctx.close();
   }
 });

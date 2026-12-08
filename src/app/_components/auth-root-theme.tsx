@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLayoutEffect } from "react";
-import { isAuthPath } from "./auth-paths";
+import { isDarkEdgePath } from "./auth-paths";
 
 /**
  * 인증 화면 밖 바탕(당김 튕김·스크롤바) 어둡게 켜고 끄기(AUTH-ALWAYS-DARK-EDGE-FIX-03).
@@ -14,7 +14,7 @@ import { isAuthPath } from "./auth-paths";
 export function AuthRootTheme() {
   const pathname = usePathname();
   useLayoutEffect(() => {
-    document.documentElement.dataset.authDark = isAuthPath(pathname) ? "on" : "off";
+    document.documentElement.dataset.authDark = isDarkEdgePath(pathname) ? "on" : "off";
   }, [pathname]);
   return null;
 }
