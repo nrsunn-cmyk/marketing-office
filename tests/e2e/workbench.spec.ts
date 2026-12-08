@@ -131,7 +131,7 @@ test("T04·T05 파일 올리기: 정상 PDF는 보관, 내용은 '읽기 전'으
   expect(readFileSync(path).equals(PDF)).toBe(true);
 });
 
-test("T04 위장 파일·50MB 초과·빈 파일은 거절하고 성공처럼 보이지 않는다", async ({ page }) => {
+test("T04 위장 파일·50MB 초과·빈 파일은 거절하고 성공처럼 보이지 않는다", async ({ page }, testInfo) => {
   await loginWithWorkspace(page);
   await page.goto(projectAUrl);
   // 자료 목록(또는 빈 안내)이 그려진 뒤에 센다(스트리밍 전에 세면 0 이 되어 뒤에서 틀림)
@@ -143,7 +143,11 @@ test("T04 위장 파일·50MB 초과·빈 파일은 거절하고 성공처럼 �
 
   const big = Buffer.alloc(50 * 1024 * 1024 + 1);
   PDF.copy(big);
-  await page.getByLabel("파일", { exact: true }).setInputFiles({ name: "큰파일.pdf", mimeType: "application/pdf", buffer: big });
+  // Playwright 는 50MB 넘는 버퍼를 직접 받지 않아 파일로 써서 경로로 넘긴다(QA-ASSET-LIB-02 D2)
+  const bigPath = testInfo.outputPath("큰파일.pdf");
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(bigPath, big);
+  await page.getByLabel("파일", { exact: true }).setInputFiles(bigPath);
   await page.getByRole("button", { name: "파일 올리기" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "한도(50MB)" })).toBeVisible();
 
