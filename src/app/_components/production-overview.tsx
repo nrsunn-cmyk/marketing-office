@@ -19,7 +19,7 @@ export const UX_COUNT_COPY = {
   qaNote: "검수표 작성 중이거나 보완 요청을 받은 결과물",
   execTitle: "실행 승인 대기",
   execNote: "초안을 실행하기 전에 승인해야 하는 건",
-  p3Title: "P3 제작 · 납품",
+  p3Title: "콘텐츠 제작·납품",
   p3Desc: "전략 작업의 제작 브리프·산출물·검수·납품 현황을 단계별로 확인합니다.",
   p3Briefs: "브리프 확정",
   p3Outputs: "산출물 작성·검토",
