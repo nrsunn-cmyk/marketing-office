@@ -31,7 +31,11 @@ export function SourceUploadForm({
   // 올리기를 시도한 뒤의 실패만 '다시 시도'(고르기 단계 미리 막기는 파일을 바꾸는 것이 답이라 '파일 올리기' 그대로)
   const [tried, setTried] = useState(false);
   const busy = phase.k === "preparing" || phase.k === "uploading" || phase.k === "confirming";
-  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
+  useEffect(() => {
+    onBusyChange?.(busy);
+    // 폼이 사라지면 바깥 잠금도 푼다
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
 
   async function start() {
     const f = file ?? inputRef.current?.files?.[0] ?? null;

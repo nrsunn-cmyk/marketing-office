@@ -143,6 +143,60 @@ test("자료실 1안: 올릴 곳을 골라 올리고, 이름 수정, 휴지통, 
   await axe(page, "/assets 빈 검색");
 });
 
+test("자료실 업로드 창: 올리는 중에는 올릴 곳이 잠기고, 처음 고른 곳에 저장된 뒤 다시 풀린다(QA O1)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const marker = `자료실잠금-${Date.now().toString(36)}`;
+  await loginWithWorkspace(page);
+  // 저장소 서명 주소 PUT 을 붙잡아 두었다가 확인이 끝나면 보낸다
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let held = 0;
+  await page.route("**/storage/v1/object/**", async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    held++;
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/assets");
+  const open = page.getByRole("button", { name: "+ 자료 올리기" });
+  await open.click();
+  const dlg = page.getByRole("dialog", { name: "자료 올리기" });
+  const target = dlg.getByLabel("올릴 곳");
+  const first = target.locator('optgroup[label="고객 공통 자료"] option').first();
+  const firstValue = (await first.getAttribute("value"))!;
+  const firstName = (await first.textContent())!.trim();
+  await target.selectOption(firstValue);
+  await expect(target).toBeEnabled();
+  await dlg.getByLabel("파일", { exact: true }).setInputFiles({ name: `${marker}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4 ${marker}`) });
+  await dlg.getByRole("button", { name: "파일 올리기" }).click();
+
+  // 올리는 중: 잠김 + 안내, 대상 값 그대로
+  await expect.poll(() => held, { timeout: 30_000 }).toBe(1);
+  await expect(target).toBeDisabled();
+  await expect(target).toHaveValue(firstValue);
+  await expect(dlg.getByText("파일을 올리는 동안에는 올릴 곳을 바꿀 수 없습니다.", { exact: false })).toBeVisible();
+  await expect(target).toHaveAccessibleDescription(/파일을 올리는 동안에는 올릴 곳을 바꿀 수 없습니다/);
+  // 닫았다 열어도 올리는 중이면 대상과 진행이 남는다
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect(target).toHaveValue(firstValue);
+  await expect(target).toBeDisabled();
+
+  release();
+  await expect(dlg.getByRole("status").filter({ hasText: "자료 파일을 올리고 저장을 확인했습니다" })).toBeVisible({ timeout: 60_000 });
+  // 끝나면 다시 고를 수 있고 안내는 사라진다
+  await expect(target).toBeEnabled();
+  await expect(dlg.getByText("파일을 올리는 동안에는 올릴 곳을 바꿀 수 없습니다.", { exact: false })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.unroute("**/storage/v1/object/**");
+
+  // 처음 고른 고객에 저장됐다
+  await page.goto(`/assets?${new URLSearchParams({ q: marker })}`);
+  await expect(page.getByRole("list", { name: "자료실 목록" }).getByRole("listitem")).toHaveCount(1);
+  const insp = page.getByRole("complementary", { name: "자료 상세", exact: true });
+  await expect(insp.locator("dt", { hasText: /^고객$/ }).locator("xpath=following-sibling::dd[1]")).toContainText(firstName);
+});
+
 test("결과물: 로고·견적을 모아 보고, 승인본 있는 것만 볼 수 있다", async ({ page }) => {
   await loginWithWorkspace(page);
   await page.goto("/results");

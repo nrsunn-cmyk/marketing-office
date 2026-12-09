@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { confirmSourceUploadAction, prepareSourceUploadAction } from "@/features/assets/actions";
 import { SourceUploadForm } from "../_components/source-upload-form";
 import styles from "../ui.module.css";
@@ -17,7 +17,9 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
   const ref = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const [target, setTarget] = useState("");
-  const busyRef = useRef(false);
+  // 올리는 중이면 올릴 곳을 잠근다(QA O1: 바꾸면 폼이 새로 그려져 진행 표시가 사라지고 저장은 처음 대상에 된다)
+  const [busy, setBusy] = useState(false);
+  const busyId = useId();
   const titleId = useId();
   const selectId = useId();
   const helpId = useId();
@@ -27,12 +29,9 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
   const close = () => ref.current?.close();
   // 다시 열면 올릴 곳을 비워 다른 곳에 잘못 올리지 않게 한다(관찰 O-a). 올리는 중이면 그 폼을 지우지 않는다
   const open = () => {
-    if (!busyRef.current) setTarget("");
+    if (!busy) setTarget("");
     ref.current?.showModal();
   };
-  const setBusy = useCallback((b: boolean) => {
-    busyRef.current = b;
-  }, []);
   return (
     <>
       <button ref={openerRef} type="button" className={`${styles.button} ${s.cta}`} onClick={open}>
@@ -54,7 +53,13 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
           <>
             <div className={styles.field}>
               <label htmlFor={selectId}>올릴 곳</label>
-              <select id={selectId} value={target} onChange={(e) => setTarget(e.target.value)} aria-describedby={helpId}>
+              <select
+                id={selectId}
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                disabled={busy}
+                aria-describedby={busy ? `${helpId} ${busyId}` : helpId}
+              >
                 <option value="">고객이나 프로젝트를 고르세요</option>
                 {clients.length > 0 && (
                   <optgroup label="고객 공통 자료">
@@ -78,6 +83,11 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
               <span id={helpId} className={styles.muted}>
                 한 파일 최대 50MB. 이미지, 음악, 영상, 문서, ZIP을 올릴 수 있습니다(SVG, 실행 파일 제외).
               </span>
+              {busy && (
+                <span id={busyId} className={styles.muted}>
+                  파일을 올리는 동안에는 올릴 곳을 바꿀 수 없습니다. 끝나거나 취소하면 다시 고를 수 있습니다.
+                </span>
+              )}
             </div>
             {/* 대상을 바꾸면 폼을 새로 그려 이전 파일·단계가 남지 않게 한다 */}
             {owner ? (
