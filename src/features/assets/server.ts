@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
+import { after } from "next/server";
 import {
   SOURCE_MIME_EXT,
   SOURCE_UPLOAD_DISABLED_MESSAGE,
@@ -352,11 +353,16 @@ export async function restoreAsset(id: string): Promise<Result<null>> {
 export async function purgeAsset(id: string): Promise<Result<null>> {
   if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
   const { workspace } = await requireWorkspace();
-  const sb = await createSupabaseServerClient();
+  return purgeOne(await createSupabaseServerClient(), workspace.id, id);
+}
+
+type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+async function purgeOne(sb: ServerClient, workspaceId: string, id: string): Promise<Result<null>> {
   const { data, error } = await sb
     .from("source_assets")
     .select("id, kind, object_key, deleted_at, purged_at")
-    .eq("workspace_id", workspace.id)
+    .eq("workspace_id", workspaceId)
     .eq("id", id)
     .maybeSingle();
   if (error) return lifecycleFail("purgeAsset.read", error);
@@ -373,23 +379,42 @@ export async function purgeAsset(id: string): Promise<Result<null>> {
   return r.error ? lifecycleFail("purgeAsset", r.error) : ok(null);
 }
 
-/** 휴지통에 30일 넘게 있던 자료를 영구 삭제한다(한 번에 20개). 실패는 기록만 하고 다음에 다시 한다. 지운 개수를 돌려준다 */
+/** 휴지통에 30일 넘게 있던 자료를 오래된 것부터 영구 삭제한다(한 번에 20개). 실패는 기록만 하고 다음에 다시 한다. 지운 개수를 돌려준다 */
 export async function purgeExpiredTrash(): Promise<number> {
   const { workspace } = await requireWorkspace();
-  const sb = await createSupabaseServerClient();
+  return sweepExpiredTrash(await createSupabaseServerClient(), workspace.id);
+}
+
+/**
+ * 자료실을 열 때 부른다. 정리는 응답을 보낸 뒤(after) 해서 첫 화면을 늦추지 않는다. 요청 밖(시험 등)이면 바로 한다.
+ * 서버 컴포넌트의 after 안에서는 쿠키를 읽을 수 없어, 쿠키를 지금 읽어 둔 클라이언트를 넘긴다.
+ */
+export async function schedulePurgeExpiredTrash(workspaceId: string): Promise<void> {
+  const sb = await createSupabaseServerClient({ snapshot: true });
+  const run = () => sweepExpiredTrash(sb, workspaceId).catch((e) => (console.error("[purgeExpiredTrash]", e), 0));
+  try {
+    after(run);
+  } catch {
+    await run();
+  }
+}
+
+// shortcut: 저장소 지우기가 계속 실패하는 자료가 20개 넘게 쌓이면 그 뒤 자료는 밀린다, 실제로 생기면 실패 표시 칸을 두어 건너뛴다
+async function sweepExpiredTrash(sb: ServerClient, workspaceId: string): Promise<number> {
   const before = new Date(Date.now() - TRASH_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await sb
     .from("source_assets")
     .select("id")
-    .eq("workspace_id", workspace.id)
+    .eq("workspace_id", workspaceId)
     .lt("deleted_at", before)
     .is("purged_at", null)
+    .order("deleted_at", { ascending: true })
     .limit(20);
   if (error) {
     console.error("[purgeExpiredTrash]", error.code, error.message);
     return 0;
   }
   let n = 0;
-  for (const { id } of data ?? []) if ((await purgeAsset(id)).ok) n++;
+  for (const { id } of data ?? []) if ((await purgeOne(sb, workspaceId, id)).ok) n++;
   return n;
 }

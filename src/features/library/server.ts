@@ -1,6 +1,6 @@
 import "server-only";
 import { encodeCursor, PAGE_SIZE, type Cursor } from "@/domain/paging";
-import { purgeExpiredTrash } from "@/features/assets/server";
+import { schedulePurgeExpiredTrash } from "@/features/assets/server";
 import { requireWorkspace } from "@/server/auth/session";
 import { escapeLike, fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
@@ -114,8 +114,8 @@ const thumbable = (r: { kind: string; mime: string | null; upload_status: string
  */
 export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<LibraryItem> & { nextPage: number | null }> {
   const { workspace } = await requireWorkspace();
-  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 한다). 실패해도 목록은 보여 준다
-  await purgeExpiredTrash().catch((e) => console.error("[listLibrary.purgeExpired]", e));
+  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 응답 뒤에 한다). 실패해도 목록은 보여 준다
+  await schedulePurgeExpiredTrash(workspace.id).catch((e) => console.error("[listLibrary.purgeExpired]", e));
   const sb = await createSupabaseServerClient();
   const q = opts.q?.trim();
   const sort: LibrarySort = opts.sort ?? "new";

@@ -10,8 +10,18 @@ const S = vi.hoisted(() => ({
   calls: [] as string[],
   rpcError: null as { code: string; message: string } | null,
   removeError: null as { message: string } | null,
+  inRequest: false,
+  deferred: [] as Array<() => unknown>,
 }));
 vi.mock("server-only", () => ({}));
+// after: 요청 안(inRequest)이면 응답 뒤로 미뤄 두고, 요청 밖이면 진짜 Next 처럼 던진다
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<object>()),
+  after: (fn: () => unknown) => {
+    if (!S.inRequest) throw new Error("after 는 요청 안에서만");
+    S.deferred.push(fn);
+  },
+}));
 vi.mock("@/server/auth/session", () => ({ requireWorkspace: async () => ({ workspace: { id: "w1" }, user: { userId: "me" } }) }));
 vi.mock("@/server/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
@@ -74,6 +84,8 @@ beforeEach(() => {
   S.calls = [];
   S.rpcError = null;
   S.removeError = null;
+  S.inRequest = false;
+  S.deferred = [];
 });
 
 describe("자료실 목록", () => {
@@ -169,6 +181,24 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     const recent = new Date(Date.now() - 29 * 86400_000).toISOString();
     S.rows = [asset(1, { id: ID, deleted_at: old }), asset(2, { deleted_at: recent }), asset(3)];
     expect(await purgeExpiredTrash()).toBe(1);
+    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
+    expect(S.calls).toContain("source_assets.order:deleted_at:asc");
+  });
+
+  it("자료실을 열면 30일 정리는 응답 뒤(after)에 한다, 요청 밖이면 바로 한다", async () => {
+    const old = new Date(Date.now() - 31 * 86400_000).toISOString();
+    S.rows = [asset(1, { id: ID, deleted_at: old })];
+    S.inRequest = true;
+    await listLibrary();
+    expect(S.calls.some((c) => c.startsWith("remove:"))).toBe(false);
+    expect(S.deferred).toHaveLength(1);
+    await S.deferred[0]();
+    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
+
+    S.inRequest = false;
+    S.calls = [];
+    S.rows = [asset(1, { id: ID, deleted_at: old })];
+    await listLibrary();
     expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
   });
 });
