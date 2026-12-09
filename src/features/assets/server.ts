@@ -1,6 +1,5 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
-import { after } from "next/server";
 import {
   SOURCE_MIME_EXT,
   SOURCE_UPLOAD_DISABLED_MESSAGE,
@@ -384,17 +383,14 @@ export async function purgeExpiredTrash(): Promise<number> {
 }
 
 /**
- * 자료실을 열 때 부른다. 정리는 응답을 보낸 뒤(after) 해서 첫 화면을 늦추지 않는다. 요청 밖(시험 등)이면 바로 한다.
- * 서버 컴포넌트의 after 안에서는 쿠키를 읽을 수 없어, 쿠키를 지금 읽어 둔 클라이언트를 넘긴다.
+ * 자료실을 열 때 부른다. 정리는 시작만 하고 기다리지 않아 첫 화면을 늦추지 않는다.
+ * after() 는 쓰지 않는다: 렌더 중에 등록하면 콜백이 도는 순간 요청 전체가 after 단계가 되어,
+ * 아직 렌더 중인 다른 서버 함수의 cookies() 가 거절된다(TS-01). 정리는 쿠키를 지금 읽어 둔 클라이언트로만 한다.
+ * 중간에 끊겨도 기록 먼저·파일 나중이라 남은 파일은 다음 정리 때 list_purged_source_files 로 지운다.
  */
 export async function schedulePurgeExpiredTrash(workspaceId: string): Promise<void> {
   const sb = await createSupabaseServerClient({ snapshot: true });
-  const run = () => sweepExpiredTrash(sb, workspaceId).catch((e) => (console.error("[purgeExpiredTrash]", e), 0));
-  try {
-    after(run);
-  } catch {
-    await run();
-  }
+  void sweepExpiredTrash(sb, workspaceId).catch((e) => console.error("[purgeExpiredTrash]", e));
 }
 
 // shortcut: 지우기가 계속 실패하는 남은 파일이 20개 넘게 쌓이면 그 뒤 파일은 밀린다, 실제로 생기면 실패 표시 칸을 두어 건너뛴다

@@ -114,7 +114,7 @@ const thumbable = (r: { kind: string; mime: string | null; upload_status: string
  */
 export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<LibraryItem> & { nextPage: number | null }> {
   const { workspace } = await requireWorkspace();
-  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 응답 뒤에 한다). 실패해도 목록은 보여 준다
+  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 시작만 하고 기다리지 않는다). 실패해도 목록은 보여 준다
   await schedulePurgeExpiredTrash(workspace.id).catch((e) => console.error("[listLibrary.purgeExpired]", e));
   const sb = await createSupabaseServerClient();
   const q = opts.q?.trim();

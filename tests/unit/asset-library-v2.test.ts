@@ -11,16 +11,15 @@ const S = vi.hoisted(() => ({
   rpcError: null as { code: string; message: string } | null,
   removeError: null as { message: string } | null,
   left: [] as string[],
-  inRequest: false,
-  deferred: [] as Array<() => unknown>,
+  afterCalls: 0,
 }));
 vi.mock("server-only", () => ({}));
-// after: 요청 안(inRequest)이면 응답 뒤로 미뤄 두고, 요청 밖이면 진짜 Next 처럼 던진다
+// after: 렌더 중 등록하면 같은 요청의 다른 cookies() 가 막힌다(TS-01). 불리면 세어 두고 던진다
 vi.mock("next/server", async (orig) => ({
   ...(await orig<object>()),
-  after: (fn: () => unknown) => {
-    if (!S.inRequest) throw new Error("after 는 요청 안에서만");
-    S.deferred.push(fn);
+  after: () => {
+    S.afterCalls++;
+    throw new Error("렌더 중 after 금지");
   },
 }));
 vi.mock("@/server/auth/session", () => ({ requireWorkspace: async () => ({ workspace: { id: "w1" }, user: { userId: "me" } }) }));
@@ -86,8 +85,7 @@ beforeEach(() => {
   S.rpcError = null;
   S.left = [];
   S.removeError = null;
-  S.inRequest = false;
-  S.deferred = [];
+  S.afterCalls = 0;
 });
 
 describe("자료실 목록", () => {
@@ -199,20 +197,11 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/9/original.pdf,w1/8/original.png"]);
   });
 
-  it("자료실을 열면 30일 정리는 응답 뒤(after)에 한다, 요청 밖이면 바로 한다", async () => {
+  it("자료실을 열면 30일 정리는 after 없이 시작만 하고 끝까지 돈다(TS-01)", async () => {
     const old = new Date(Date.now() - 31 * 86400_000).toISOString();
     S.rows = [asset(1, { id: ID, deleted_at: old })];
-    S.inRequest = true;
     await listLibrary();
-    expect(S.calls.some((c) => c.startsWith("remove:"))).toBe(false);
-    expect(S.deferred).toHaveLength(1);
-    await S.deferred[0]();
-    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
-
-    S.inRequest = false;
-    S.calls = [];
-    S.rows = [asset(1, { id: ID, deleted_at: old })];
-    await listLibrary();
-    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
+    expect(S.afterCalls).toBe(0);
+    await vi.waitFor(() => expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]));
   });
 });
