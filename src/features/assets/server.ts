@@ -346,9 +346,9 @@ export async function restoreAsset(id: string): Promise<Result<null>> {
 }
 
 /**
- * 영구 삭제(휴지통에 있는 것만). 파일은 저장소에서 먼저 지우고 기록을 닫는다.
- * 순서 이유: 기록을 먼저 닫으면 저장소 지우기가 실패했을 때 아무도 지울 수 없는 파일이 남는다.
- * 저장소는 지웠는데 기록 닫기가 실패하면 휴지통에 그대로 남아 다시 누르면 된다(없는 파일 지우기는 오류가 아니다).
+ * 영구 삭제(휴지통에 있는 것만). 기록을 먼저 닫고(purged_at) 저장소 파일을 나중에 지운다(migration 20261210001000).
+ * 순서 이유: 파일을 먼저 지우면 그 사이 되살리기가 끼어 「파일 없는 자료」가 돌아올 수 있다. 닫힌 기록은 되살릴 수 없다.
+ * 저장소 지우기가 실패해도 성공으로 본다. 남은 파일은 정리(sweepExpiredTrash)가 list_purged_source_files 로 찾아 다시 지운다.
  */
 export async function purgeAsset(id: string): Promise<Result<null>> {
   if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
@@ -368,15 +368,13 @@ async function purgeOne(sb: ServerClient, workspaceId: string, id: string): Prom
   if (error) return lifecycleFail("purgeAsset.read", error);
   if (!data) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
   if (!data.deleted_at || data.purged_at) return fail("INVALID_TRANSITION", "휴지통에 있는 자료만 영구 삭제할 수 있습니다.");
+  const r = await sb.rpc("purge_source_asset", { p_id: id });
+  if (r.error) return lifecycleFail("purgeAsset", r.error);
   if (data.kind === "file" && data.object_key) {
     const rm = await sb.storage.from(ASSET_BUCKET).remove([data.object_key]);
-    if (rm.error) {
-      console.error("[purgeAsset.storage]", rm.error.message);
-      return fail("ERROR", "파일을 지우지 못했습니다. 잠시 후 다시 시도해 주세요.");
-    }
+    if (rm.error) console.error("[purgeAsset.storage] 다음 정리 때 다시 지운다", rm.error.message);
   }
-  const r = await sb.rpc("purge_source_asset", { p_id: id });
-  return r.error ? lifecycleFail("purgeAsset", r.error) : ok(null);
+  return ok(null);
 }
 
 /** 휴지통에 30일 넘게 있던 자료를 오래된 것부터 영구 삭제한다(한 번에 20개). 실패는 기록만 하고 다음에 다시 한다. 지운 개수를 돌려준다 */
@@ -399,8 +397,15 @@ export async function schedulePurgeExpiredTrash(workspaceId: string): Promise<vo
   }
 }
 
-// shortcut: 저장소 지우기가 계속 실패하는 자료가 20개 넘게 쌓이면 그 뒤 자료는 밀린다, 실제로 생기면 실패 표시 칸을 두어 건너뛴다
+// shortcut: 지우기가 계속 실패하는 남은 파일이 20개 넘게 쌓이면 그 뒤 파일은 밀린다, 실제로 생기면 실패 표시 칸을 두어 건너뛴다
 async function sweepExpiredTrash(sb: ServerClient, workspaceId: string): Promise<number> {
+  // 기록은 닫혔는데 저장소에 남은 파일(지난번 지우기 실패)을 먼저 다시 지운다
+  const left = await sb.rpc("list_purged_source_files");
+  if (left.error) console.error("[purgeExpiredTrash.left]", left.error.code, left.error.message);
+  else if (left.data?.length) {
+    const rm = await sb.storage.from(ASSET_BUCKET).remove(left.data);
+    if (rm.error) console.error("[purgeExpiredTrash.left]", rm.error.message);
+  }
   const before = new Date(Date.now() - TRASH_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await sb
     .from("source_assets")

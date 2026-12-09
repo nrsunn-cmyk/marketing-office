@@ -10,6 +10,7 @@ const S = vi.hoisted(() => ({
   calls: [] as string[],
   rpcError: null as { code: string; message: string } | null,
   removeError: null as { message: string } | null,
+  left: [] as string[],
   inRequest: false,
   deferred: [] as Array<() => unknown>,
 }));
@@ -63,7 +64,7 @@ vi.mock("@/server/supabase/server", () => ({
     },
     rpc: async (name: string, args: R) => {
       S.calls.push(`rpc:${name}:${JSON.stringify(args)}`);
-      return S.rpcError ? { data: null, error: S.rpcError } : { data: name === "rename_source_asset" ? "새 이름.pdf" : null, error: null };
+      return S.rpcError ? { data: null, error: S.rpcError } : { data: name === "rename_source_asset" ? "새 이름.pdf" : name === "list_purged_source_files" ? S.left : null, error: null };
     },
   }),
 }));
@@ -83,6 +84,7 @@ beforeEach(() => {
   S.rows = [];
   S.calls = [];
   S.rpcError = null;
+  S.left = [];
   S.removeError = null;
   S.inRequest = false;
   S.deferred = [];
@@ -158,18 +160,24 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     expect(await trashAsset(ID)).toMatchObject({ ok: false, code: "ERROR" });
   });
 
-  it("영구 삭제: 저장소 파일을 먼저 지우고 기록을 닫는다", async () => {
+  it("영구 삭제: 기록을 먼저 닫고 저장소 파일을 나중에 지운다", async () => {
     S.rows = [asset(1, { id: ID, deleted_at: "2026-12-01T00:00:00Z" })];
     expect(await purgeAsset(ID)).toEqual({ ok: true, data: null });
     const rest = S.calls.filter((c) => !c.startsWith("source_assets."));
-    expect(rest).toEqual(["remove:w1/1/original.pdf", `rpc:purge_source_asset:${JSON.stringify({ p_id: ID })}`]);
+    expect(rest).toEqual([`rpc:purge_source_asset:${JSON.stringify({ p_id: ID })}`, "remove:w1/1/original.pdf"]);
   });
 
-  it("영구 삭제: 저장소 지우기가 실패하면 기록을 닫지 않는다, 휴지통이 아니면 아무것도 안 한다", async () => {
+  it("영구 삭제: 기록 닫기가 실패하면 파일을 지우지 않는다, 저장소 지우기만 실패하면 성공(다음 정리 몫), 휴지통이 아니면 아무것도 안 한다", async () => {
     S.rows = [asset(1, { id: ID, deleted_at: "2026-12-01T00:00:00Z" })];
+    S.rpcError = { code: "P0001", message: "INVALID_TRANSITION: 휴지통에 있는 자료만 영구 삭제할 수 있습니다" };
+    expect(await purgeAsset(ID)).toMatchObject({ ok: false, code: "INVALID_TRANSITION" });
+    expect(S.calls.some((c) => c.startsWith("remove:"))).toBe(false);
+    S.rpcError = null;
     S.removeError = { message: "x" };
-    expect(await purgeAsset(ID)).toMatchObject({ ok: false, code: "ERROR" });
-    expect(S.calls.some((c) => c.startsWith("rpc:"))).toBe(false);
+    S.calls = [];
+    expect(await purgeAsset(ID)).toEqual({ ok: true, data: null });
+    expect(S.calls.some((c) => c.startsWith("rpc:purge_source_asset"))).toBe(true);
+    S.removeError = null;
     S.rows = [asset(1, { id: ID })];
     S.calls = [];
     expect(await purgeAsset(ID)).toMatchObject({ ok: false, code: "INVALID_TRANSITION" });
@@ -183,6 +191,12 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     expect(await purgeExpiredTrash()).toBe(1);
     expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
     expect(S.calls).toContain("source_assets.order:deleted_at:asc");
+  });
+
+  it("정리는 기록만 닫히고 저장소에 남은 파일을 다시 지운다", async () => {
+    S.left = ["w1/9/original.pdf", "w1/8/original.png"];
+    expect(await purgeExpiredTrash()).toBe(0);
+    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/9/original.pdf,w1/8/original.png"]);
   });
 
   it("자료실을 열면 30일 정리는 응답 뒤(after)에 한다, 요청 밖이면 바로 한다", async () => {
