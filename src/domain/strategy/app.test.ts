@@ -5,7 +5,7 @@ import { emptyStrategyForm, strategyFormPayloadSchema } from "@/contracts/p2-str
 import { buildStrategyDraft } from "./build";
 import { STRATEGY_ERROR_FALLBACK, STRATEGY_ERROR_MESSAGES, strategyErrorFromDb } from "./errors";
 import { formToStrategyInput, strategyInputToForm } from "./form";
-import { rebuildStrategyInput, strategyViewFromContent, type StrategyProjectContext } from "./rebuild";
+import { rebuildStrategyInput, strategyProfileRef, strategyViewFromContent, type StrategyProjectContext } from "./rebuild";
 import { toStrategyView } from "./view";
 
 /** P2-STRATEGY-APP-01: 화면 연결용 순수 함수(다시 계산·폼 변환·오류 문구). 합성 값만 쓴다 */
@@ -54,6 +54,32 @@ describe("N1 다시 계산: 저장된 상태·질문을 믿지 않는다", () =>
   it("형식이 깨진 저장값은 invalid 화면 값(원문 노출 없음)", () => {
     const v = strategyViewFromContent({ facts: "x" }, { projectId: "00000000-0000-4000-8000-00000000a001", clientId: null, projectKind: "personal" });
     expect(v).toEqual({ kind: "invalid", fieldErrors: {}, summaryErrors: ["저장된 전략 형식을 읽을 수 없습니다."] });
+  });
+});
+
+describe("옛 형식 결과(JSON null 등)에서도 예외 없음 (task_926a8c576a6f)", () => {
+  const ctx: StrategyProjectContext = { projectId: "00000000-0000-4000-8000-00000000a001", clientId: null, projectKind: "personal" };
+  const invalid = { kind: "invalid", fieldErrors: {}, summaryErrors: ["저장된 전략 형식을 읽을 수 없습니다."] };
+
+  it.each([
+    ["JSON null", null],
+    ["빈 객체", {}],
+    ["배열", []],
+    ["글자", "글자"],
+    ["profileRef 가 null", { profileRef: null }],
+  ])("%s: invalid 화면 값, 프로필 참조 없음", (_label, content) => {
+    expect(() => strategyViewFromContent(content, ctx)).not.toThrow();
+    expect(strategyViewFromContent(content, ctx)).toEqual(invalid);
+    expect(rebuildStrategyInput(content, ctx)).toBeNull();
+    expect(strategyProfileRef(rebuildStrategyInput(content, ctx))).toBeNull();
+  });
+
+  it("정상 전략: draft 화면 값, 프로필 참조는 저장된 profileRef 와 같다", () => {
+    const input = fixture("normal-7-sections");
+    const content = draftOf(input);
+    expect(strategyViewFromContent(content, ctxOf(input)).kind).toBe("draft");
+    expect(strategyProfileRef(rebuildStrategyInput(content, ctxOf(input)))).toEqual({ id: input.profile.id, version: input.profile.version });
+    expect(content.profileRef).toEqual({ id: input.profile.id, version: input.profile.version });
   });
 });
 

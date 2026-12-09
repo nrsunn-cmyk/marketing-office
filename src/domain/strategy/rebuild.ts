@@ -52,6 +52,15 @@ export function rebuildStrategyInput(content: unknown, project: StrategyProjectC
   };
 }
 
+/**
+ * 다시 세운 입력에서만 프로필 참조를 꺼낸다(task_926a8c576a6f). 저장 content 를 직접 읽지 않으므로
+ * JSON null·배열·빈 객체 같은 옛 형식에서도 예외 없이 null.
+ */
+export function strategyProfileRef(input: Obj | null): { id: string; version: number } | null {
+  const p = input?.profile;
+  return isObj(p) && typeof p.id === "string" && typeof p.version === "number" ? { id: p.id, version: p.version } : null;
+}
+
 /** 저장 결과 → 화면 값. 다시 세운 입력이 계약을 통과하지 못하면 invalid 화면 값을 돌려준다 */
 export function strategyViewFromContent(content: unknown, project: StrategyProjectContext): StrategyView {
   const input = rebuildStrategyInput(content, project);
