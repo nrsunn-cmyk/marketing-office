@@ -138,3 +138,45 @@ test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 
   }
   expect(problems, problems.join("\n")).toEqual([]);
 });
+
+/**
+ * ADMIN-DATE-FOCUS-01(AGY ACCESSIBILITY-DATE-INPUT-REVIEW-01): 날짜칸 from/to 는 Tab 정지점이 연·월·일·달력 아이콘 4개다.
+ * 아이콘에서 Chromium 이 칸의 :focus-visible 을 꺼도 네 정지점 모두 칸 외곽선(#f5d0fe 2px)이 보여야 한다.
+ */
+test("관리자 날짜칸 from/to: 연·월·일·달력 아이콘 정지점 모두 외곽선 유지", async ({ page, baseURL }) => {
+  test.setTimeout(180_000);
+  await signIn(page, baseURL!);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const problems: string[] = [];
+  const fields: [string, string[]][] = [
+    ["/admin/inquiries", ["inq-from", "inq-to"]],
+    ["/admin/usage", ["usage-from", "usage-to"]],
+    ["/admin/audit", ["audit-from", "audit-to"]],
+  ];
+  for (const [p, ids] of fields) {
+    await page.goto(p);
+    await ready(page);
+    for (const id of ids) {
+      const input = page.locator(`#${id}`);
+      await input.focus();
+      const stops: string[] = [];
+      for (let k = 0; k < 6; k++) {
+        const s = await page.evaluate((target) => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el.id !== target) return null;
+          const cs = getComputedStyle(el);
+          return `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`;
+        }, id);
+        if (s === null) break;
+        stops.push(s);
+        await page.keyboard.press("Tab");
+      }
+      const where = `${p} #${id}`;
+      if (stops.length !== 4) problems.push(`${where}: 정지점 ${stops.length}개(${stops.join(" | ")})`);
+      stops.forEach((s, i) => {
+        if (s !== "solid 2px rgb(245, 208, 254)") problems.push(`${where} 정지점 ${i + 1}: ${s}`);
+      });
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
