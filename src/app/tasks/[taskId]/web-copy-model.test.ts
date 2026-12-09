@@ -213,7 +213,8 @@ describe("P3-b 홈페이지 구조·문구 화면 모델(인계표 P3B-HANDOFF.m
     expect(WC_COPY.rebase).toBe("최신 제작 브리프 기준으로 맞추기");
     expect(WC_COPY.copyFromArchived).toBe("보관한 문서 내용을 복사해 새로 만들기");
     // MENU-P2-CITATION-01(AGY): 사용자 문구에 내부 단계 약어 P2 를 쓰지 않는다
-    expect(WC_COPY.citationLegend).toBe("근거·출처 연결 (리서치 출처 · 선택)");
+    // CITATION-LEGEND-SOURCE-01(AGY msg_2b2243064ac2): 버튼·빈 안내와 같은 용어 「외부 출처」
+    expect(WC_COPY.citationLegend).toBe("근거·출처 연결 (외부 출처 · 선택)");
     // MENU-SOURCE-HELP-COPY-FIX-01(AGY 1안): 출처 등록은 자료실이 아니라 프로젝트 상세의 외부 출처 관리
     expect(WC_COPY.noSources).toBe("연결할 수 있는 외부 출처가 없습니다. 프로젝트 상세의 ‘외부 출처 관리’에서 먼저 등록해 주세요.");
     expect(WC_COPY.copyFromArchivedHint).toBe("보관한 문서나 판이 가득 찬 문서의 내용을 복사해 새 홈페이지 문서로 이어서 작업할 수 있습니다.");
