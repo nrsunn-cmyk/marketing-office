@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "../ui.module.css";
 import { SOURCE_FILE_ACCEPT, SOURCE_UPLOAD_COPY, precheckSourceFile, runSourceUpload, uploadProgressText, type PutJob, type SourceUploadActions, type SourceUploadPhase } from "./source-upload-model";
 
@@ -14,12 +14,15 @@ export function SourceUploadForm({
   actions,
   apiKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   initialPhase = { k: "idle" },
+  onBusyChange,
 }: {
   owner: { clientId: string | null; projectId: string | null };
   actions?: SourceUploadActions;
   apiKey?: string;
   /** 처음 단계(화면 점검·시험에서 단계별 모습을 그릴 때만 쓴다) */
   initialPhase?: SourceUploadPhase;
+  /** 올리는 중인지 바깥(자료실 업로드 창)에 알린다 */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const job = useRef<PutJob | null>(null);
@@ -28,6 +31,7 @@ export function SourceUploadForm({
   // 올리기를 시도한 뒤의 실패만 '다시 시도'(고르기 단계 미리 막기는 파일을 바꾸는 것이 답이라 '파일 올리기' 그대로)
   const [tried, setTried] = useState(false);
   const busy = phase.k === "preparing" || phase.k === "uploading" || phase.k === "confirming";
+  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
   async function start() {
     const f = file ?? inputRef.current?.files?.[0] ?? null;

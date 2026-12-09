@@ -96,6 +96,12 @@ test("자료실 1안: 올릴 곳을 골라 올리고, 이름 수정, 휴지통, 
   await page.keyboard.press("Escape");
   await expect(dlg).toBeHidden();
   await expect(open).toBeFocused();
+  // 관찰 O-a: 다시 열면 이전 올릴 곳이 남지 않는다
+  await open.click();
+  await expect(target).toHaveValue("");
+  await expect(dlg.getByText("올릴 곳을 고르면 파일을 선택할 수 있습니다.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dlg).toBeHidden();
 
   const list = page.getByRole("list", { name: "자료실 목록" });
   await page.goto(`/assets?${new URLSearchParams({ q: marker })}`);

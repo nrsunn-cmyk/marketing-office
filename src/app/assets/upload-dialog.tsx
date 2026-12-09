@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { confirmSourceUploadAction, prepareSourceUploadAction } from "@/features/assets/actions";
 import { SourceUploadForm } from "../_components/source-upload-form";
 import styles from "../ui.module.css";
@@ -17,6 +17,7 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
   const ref = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const [target, setTarget] = useState("");
+  const busyRef = useRef(false);
   const titleId = useId();
   const selectId = useId();
   const helpId = useId();
@@ -24,9 +25,17 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
   const none = clients.length === 0 && projects.length === 0;
 
   const close = () => ref.current?.close();
+  // 다시 열면 올릴 곳을 비워 다른 곳에 잘못 올리지 않게 한다(관찰 O-a). 올리는 중이면 그 폼을 지우지 않는다
+  const open = () => {
+    if (!busyRef.current) setTarget("");
+    ref.current?.showModal();
+  };
+  const setBusy = useCallback((b: boolean) => {
+    busyRef.current = b;
+  }, []);
   return (
     <>
-      <button ref={openerRef} type="button" className={`${styles.button} ${s.cta}`} onClick={() => ref.current?.showModal()}>
+      <button ref={openerRef} type="button" className={`${styles.button} ${s.cta}`} onClick={open}>
         + 자료 올리기
       </button>
       {/* 닫히면(Esc 포함) 여는 단추로 초점을 돌려준다 */}
@@ -72,7 +81,7 @@ export function UploadDialog({ clients, projects }: { clients: Option[]; project
             </div>
             {/* 대상을 바꾸면 폼을 새로 그려 이전 파일·단계가 남지 않게 한다 */}
             {owner ? (
-              <SourceUploadForm key={target} owner={owner} actions={{ prepare: prepareSourceUploadAction, confirm: confirmSourceUploadAction }} />
+              <SourceUploadForm key={target} owner={owner} onBusyChange={setBusy} actions={{ prepare: prepareSourceUploadAction, confirm: confirmSourceUploadAction }} />
             ) : (
               <p className={styles.muted} role="status">
                 올릴 곳을 고르면 파일을 선택할 수 있습니다.
