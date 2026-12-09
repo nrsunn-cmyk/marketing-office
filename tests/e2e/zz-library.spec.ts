@@ -297,3 +297,22 @@ test("자료실 1안 D1: 띄어쓰기 없는 긴 이름도 320·360·390px 두 �
     expect(m.clipped, `${width}px 이름 말줄임`).toEqual([true, true]);
   }
 });
+
+test("자료실 1안 D2: OS 다크에서도 활성 분류 탭 글자가 배경과 다르고, 탭·카드 이름은 링크색이 아니다", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await loginWithWorkspace(page);
+  await page.goto("/assets");
+  const cats = page.getByRole("navigation", { name: "자료 분류" });
+  const active = cats.getByRole("link", { name: "전체" });
+  await expect(active).toHaveAttribute("aria-current", "page");
+  const c = await active.evaluate((a) => ({ fg: getComputedStyle(a).color, bg: getComputedStyle(a).backgroundColor }));
+  expect(c.fg, "활성 탭 글자·배경").not.toBe(c.bg);
+  // 전역 다크 링크색(globals.css a)에 덮이지 않는다: 비활성 탭·카드 이름은 본문 글자색
+  const body = await page.evaluate(() => getComputedStyle(document.querySelector("main")!).color);
+  const link = await page.evaluate(() => { const a = document.createElement("a"); a.href = "#"; document.body.append(a); const v = getComputedStyle(a).color; a.remove(); return v; });
+  expect(link).not.toBe(body);
+  expect(await cats.getByRole("link", { name: "이미지" }).evaluate((a) => getComputedStyle(a).color)).not.toBe(link);
+  const name = page.getByRole("list", { name: "자료실 목록" }).locator("strong").first();
+  if (await name.count()) expect(await name.evaluate((s) => getComputedStyle(s).color)).not.toBe(link);
+  await axe(page, "/assets OS 다크");
+});

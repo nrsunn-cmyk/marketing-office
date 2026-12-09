@@ -68,7 +68,9 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.cat {
+/* 탭·카드는 링크라 전역 다크 링크색(globals.css :root:not([data-theme=light]) a, 0-2-1)에 덮인다(AGY D2).
+ * a·[href] 를 붙여 0-3-1 이상으로 올려 토큰 색이 이기게 한다 */
+.catBar a.cat[href] {
   min-height: 44px;
   min-width: 44px;
   padding: 0 var(--space-3);
@@ -83,15 +85,16 @@
   font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
-.cat:hover {
+/* 위 0-3-1 규칙과 같은 우선순위로 */
+.catBar a.cat[href]:hover {
   background: var(--bg-hover);
 }
-.cat[aria-current="page"] {
+.catBar a.cat[href][aria-current="page"] {
   background: var(--primary-600);
   border-color: var(--primary-600);
   color: var(--text-on-primary);
 }
-.trashTab[aria-current="page"] {
+.catBar a.trashTab[href][aria-current="page"] {
   background: var(--danger-bg);
   border-color: var(--danger-border);
   color: var(--danger-text);
@@ -171,7 +174,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.card {
+.grid a.card[href] {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -183,11 +186,11 @@
   color: var(--text-main);
   text-decoration: none;
 }
-.card:hover,
-.card[aria-current="true"] {
+.grid a.card[href]:hover,
+.grid a.card[href][aria-current="true"] {
   border-color: var(--primary-600);
 }
-.card[aria-current="true"] {
+.grid a.card[href][aria-current="true"] {
   box-shadow: 0 0 0 1px var(--primary-600);
 }
 .name {
