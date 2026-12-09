@@ -6,8 +6,9 @@ import { adminClient, loginWithWorkspace, ownerSupabase, unique } from "./helper
  * 결과 내용이 옛 형식이거나 깨져 있어도 작업 상세 전체가 오류 화면이 되지 않고, 결과 영역만 안내로 바뀌며
  * 입력·다시 만들기·저장·승인 흐름은 그대로 쓴다.
  *
- * 고정 데이터: 결과는 정상 경로(RPC·화면 저장)로 만든 뒤, 로컬 시험 DB 에서만 관리자 키로 그 버전 내용을 옛 형식으로 덮어쓴다
- * (RPC 형식 검사가 들어와도 시험이 유지되도록).
+ * 고정 데이터: 결과는 정상 경로(RPC·화면 저장)로 1번 버전을 만든 뒤, 로컬 시험 DB 에서만 관리자 키로 옛 형식의 다음 버전을
+ * insert 하고 현재 초안으로 가리킨다. artifact_versions 는 reject_mutation 트리거로 update 가 막히고(Backend msg_e86b6c75bdd3),
+ * RPC 형식 검사는 본문 안에서만 하므로 관리 연결 insert 는 그대로 된다.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -24,10 +25,24 @@ function localAdmin() {
   return adminClient();
 }
 
-async function seedLegacyContent(versionId: string, content: unknown) {
-  const r = await localAdmin().from("artifact_versions").update({ content }).eq("id", versionId).select("id");
-  expect(r.error).toBeNull();
-  expect(r.data).toHaveLength(1);
+/** 옛 형식 내용을 다음 버전으로 넣고 현재 초안으로 지정한다. 새 버전 번호를 돌려준다 */
+async function seedLegacyVersion(artifactId: string, content: unknown) {
+  const admin = localAdmin();
+  const art = await admin.from("artifacts").select("workspace_id").eq("id", artifactId).single();
+  expect(art.error).toBeNull();
+  const last = await admin.from("artifact_versions").select("version").eq("artifact_id", artifactId).order("version", { ascending: false }).limit(1).single();
+  expect(last.error).toBeNull();
+  const version = last.data!.version + 1;
+  const ins = await admin
+    .from("artifact_versions")
+    .insert({ workspace_id: art.data!.workspace_id, artifact_id: artifactId, version, content, generator: "template" })
+    .select("id")
+    .single();
+  expect(ins.error).toBeNull();
+  const cur = await admin.from("artifacts").update({ current_draft_version_id: ins.data!.id }).eq("id", artifactId).select("id");
+  expect(cur.error).toBeNull();
+  expect(cur.data).toHaveLength(1);
+  return version;
 }
 
 async function newProject(label: string) {
@@ -70,10 +85,10 @@ test("옛 형식 로고 결과: 결과 영역만 안내, 입력으로 다시 만
     .single<{ artifact_id: string; version_id: string }>();
   expect(gen.error).toBeNull();
   // Tester 재현과 같은 두 모양: 결과 필드 빠짐 + 입력이 빈 객체(배열 아님)
-  await seedLegacyContent(gen.data!.version_id, { brief: "api", input: {} });
+  expect(await seedLegacyVersion(gen.data!.artifact_id, { brief: "api", input: {} })).toBe(2);
 
   await page.goto(`/tasks/${task.data!.id}`);
-  await expect(page.getByRole("heading", { name: "결과 1번 버전" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "결과 2번 버전" })).toBeVisible();
   await expect(page.getByText("화면을 불러오지 못했습니다")).toHaveCount(0);
   await expect(result(page).getByRole("note")).toContainText(LOGO_UNREADABLE);
   // 읽을 수 없는 결과에는 복사·고치기·승인을 보이지 않는다
@@ -86,7 +101,7 @@ test("옛 형식 로고 결과: 결과 영역만 안내, 입력으로 다시 만
   await expect(company).toBeVisible();
   await company.fill("형식 복구 꽃집");
   await logo(page).getByRole("button", { name: "브리프 만들기" }).click();
-  await expect(page.getByRole("heading", { name: "결과 2번 버전" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "결과 3번 버전" })).toBeVisible();
   await expect(result(page).getByRole("button", { name: "브리프 복사" })).toBeVisible();
   await expect(page.locator("#result-brief")).toContainText("형식 복구 꽃집");
   await expect(result(page).getByText(LOGO_UNREADABLE)).toHaveCount(0);
@@ -97,8 +112,8 @@ test("옛 형식 로고 결과: 결과 영역만 안내, 입력으로 다시 만
   await expect(result(page).getByText("승인본")).toBeVisible();
 
   // 이전(옛 형식) 버전을 열어도 화면은 살아 있다
-  await page.goto(`/tasks/${task.data!.id}?v=1`);
-  await expect(page.getByRole("heading", { name: "결과 1번 버전" })).toBeVisible();
+  await page.goto(`/tasks/${task.data!.id}?v=2`);
+  await expect(page.getByRole("heading", { name: "결과 2번 버전" })).toBeVisible();
   await expect(result(page).getByRole("note")).toContainText(LOGO_UNREADABLE);
   await expect(logo(page).getByRole("button", { name: "브리프 만들기" })).toBeVisible();
 });
@@ -118,10 +133,10 @@ test("옛 형식 견적 초안: 빈 양식과 안내, 확정은 막고 다시 �
   await expect(page.getByRole("status").filter({ hasText: "견적 초안 1번 버전을 저장했습니다" })).toBeVisible();
   const taskId = new URL(page.url()).pathname.split("/").pop()!;
 
-  const art = await sb.from("artifacts").select("current_draft_version_id").eq("task_id", taskId).single();
+  const art = await sb.from("artifacts").select("id").eq("task_id", taskId).single();
   expect(art.error).toBeNull();
   // 옛 형식: 초안 필드가 빠지고 합계가 글자
-  await seedLegacyContent(art.data!.current_draft_version_id!, { form: { items: "없음" }, totals: { totalWon: "만원" } });
+  expect(await seedLegacyVersion(art.data!.id, { form: { items: "없음" }, totals: { totalWon: "만원" } })).toBe(2);
 
   await page.goto(`/tasks/${taskId}`);
   await expect(page.getByText("화면을 불러오지 못했습니다")).toHaveCount(0);
@@ -135,7 +150,7 @@ test("옛 형식 견적 초안: 빈 양식과 안내, 확정은 막고 다시 �
   await editor.getByLabel("1번째 줄 수량", { exact: true }).fill("2");
   await editor.getByLabel("1번째 줄 단가", { exact: true }).fill("5,000");
   await editor.getByRole("button", { name: "초안 저장" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "견적 초안 2번 버전을 저장했습니다" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "견적 초안 3번 버전을 저장했습니다" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("note").filter({ hasText: QUOTE_FORM_UNREADABLE })).toHaveCount(0);
   await expect(editor.getByLabel("1번째 줄 항목명", { exact: true })).toHaveValue("다시 쓴 항목");
