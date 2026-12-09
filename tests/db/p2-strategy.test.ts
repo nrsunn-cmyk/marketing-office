@@ -401,6 +401,42 @@ describe("R1 검수: 정의자 RPC 직접 호출로 계약 보장을 우회할 �
     await expectDbError(save({ ...d.content, facts: [{ ...firstFact(d.content), sources: [] }] }), /VALIDATION/);
     await expectDbError(save({ ...d.content, facts: [{ ...firstFact(d.content), sources: [{ kind: "profile", profileId: a.profileB1, version: 1 }] }] }), /SOURCE_MISMATCH/);
   });
+  it("R1-g 직접 고치기 형식 검사(STRATEGY-SHAPE-DB-01): 틀린 사실·추정·목록 → VALIDATION, 버전 늘지 않음, 맞는 형식은 저장", async () => {
+    const d = draft(strategyInput());
+    const g = await asA(async (tx) => generate(tx, await newStrategyTask(tx), a.profileA1, d));
+    const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [g.artifact_id])).revision;
+    const save = (c: unknown) => asA((tx) => tx.query("select * from save_strategy_manual_version($1, $2, $3)", [g.artifact_id, rev, JSON.stringify(c)]));
+    const noSection = { ...firstFact(d.content), section: undefined };
+    const inf = { section: "goals", text: "추정", rationale: null };
+    const bad: Array<[string, unknown, RegExp]> = [
+      ["facts 배열 아님", { ...d.content, facts: "x" }, /VALIDATION: 사실·추정 목록/],
+      ["inferences 배열 아님", { ...d.content, inferences: {} }, /VALIDATION: 사실·추정 목록/],
+      ["사실 section 없음", { ...d.content, facts: [noSection] }, /VALIDATION: 알 수 없는 영역/],
+      ["사실 text 숫자", { ...d.content, facts: [{ ...firstFact(d.content), text: 5 }] }, /VALIDATION: 사실 문장/],
+      ["추정 원소 숫자", { ...d.content, inferences: [1] }, /VALIDATION: 추정 형식/],
+      ["추정 section 없음", { ...d.content, inferences: [{ text: "t" }] }, /VALIDATION: 추정 형식/],
+      ["추정 영역 틀림", { ...d.content, inferences: [{ ...inf, section: "x" }] }, /VALIDATION: 추정 형식/],
+      ["추정 text 숫자", { ...d.content, inferences: [{ ...inf, text: 5 }] }, /VALIDATION: 추정 형식/],
+      ["추정 text 빈칸", { ...d.content, inferences: [{ ...inf, text: "  " }] }, /VALIDATION: 추정 형식/],
+      ["추정 text 501자", { ...d.content, inferences: [{ ...inf, text: "가".repeat(501) }] }, /VALIDATION: 추정 형식/],
+      ["추정 rationale 숫자", { ...d.content, inferences: [{ ...inf, rationale: 1 }] }, /VALIDATION: 추정 형식/],
+    ];
+    for (const [, c, re] of bad) await expectDbError(save(c), re);
+    expect((await one<{ n: number }>(db, "select count(*)::int as n from artifact_versions where artifact_id = $1", [g.artifact_id])).n).toBe(1);
+    // 맞는 형식(rationale 없음, null, 문자열 모두)은 그대로 저장된다
+    const ok = await asA((tx) => one<{ version: number }>(tx, "select * from save_strategy_manual_version($1, $2, $3)", [g.artifact_id, rev, JSON.stringify({ ...d.content, inferences: [{ section: "goals", text: "t" }, inf, { ...inf, rationale: "근거" }] })]));
+    expect(ok.version).toBe(2);
+  });
+
+  it("R1-h 전략이 아닌 결과물에 save_strategy_manual_version → VALIDATION", async () => {
+    const r = await asA(async (tx) => {
+      const t = await one<{ id: string }>(tx, "insert into tasks (workspace_id, project_id, type, template_id, idempotency_key) values ($1, $2, 'logo_brief', $3, $4) returning id", [a.workspaceId, a.projectA, a.logoTemplateId, newKey()]);
+      return one<{ artifact_id: string }>(tx, `select * from record_generation($1, $2, 'h', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`, [t.id, newKey()]);
+    });
+    const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [r.artifact_id])).revision;
+    await expectDbError(asA((tx) => tx.query("select * from save_strategy_manual_version($1, $2, '{}')", [r.artifact_id, rev])), /VALIDATION: 전략 결과물이 아닙니다/);
+  });
+
   it("R1-f 결과의 템플릿 버전·생성 방식 위조 → CONTENT_MISMATCH", async () => {
     const d = draft(strategyInput());
     const forged = { ...d, content: { ...d.content, generator: { mode: "ai", templateVersion: "strategy-template@1" } } };
