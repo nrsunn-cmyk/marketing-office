@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { calculateQuote, type TaxMode } from "@/domain/quote";
-import { asUser, createDb, createTask, createUser, type Db, expectDbError, type Fixture, one, seedOwner, DENIED } from "./harness";
+import { asUser, createDb, createTask, createUser, type Db, expectDbError, type Fixture, one, QUOTE_CONTENT, QUOTE_SQL, seedOwner, DENIED } from "./harness";
 
 let db: Db;
 let f: Fixture;
@@ -35,7 +35,7 @@ function priced(mode: TaxMode, bp: number, rows: Array<[number, number]>) {
   return { mode, bp, items, sub: calc.subtotalWon, tax: calc.taxWon, total: calc.totalWon };
 }
 
-async function draft(content: object = { form: {} }) {
+async function draft(content: object = QUOTE_CONTENT) {
   return asOwner(async (tx) => {
     const task = await createTask(tx, f, f.projectB, "quote");
     const r = await one<{ artifact_id: string; version_id: string; version: number }>(
@@ -82,7 +82,7 @@ describe("save_draft_version", () => {
   it("이미 결과물이 있는데 revision 없이 저장하면 충돌 (두 번 누른 첫 저장)", async () => {
     const d = await draft();
     await expectDbError(
-      asOwner((tx) => tx.query("select * from save_draft_version($1, null, 'h', '{}', '{}')", [d.task])),
+      asOwner((tx) => tx.query(`select * from save_draft_version($1, null, 'h', '{}', ${QUOTE_SQL})`, [d.task])),
       /CONFLICT/,
     );
   });
@@ -91,7 +91,7 @@ describe("save_draft_version", () => {
     const d = await draft();
     const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [d.artifact_id])).revision;
     const save = (r: number) =>
-      asOwner((tx) => one<{ version: number }>(tx, "select * from save_draft_version($1, $2, 'h', '{}', '{}')", [d.task, r]));
+      asOwner((tx) => one<{ version: number }>(tx, `select * from save_draft_version($1, $2, 'h', '{}', ${QUOTE_SQL})`, [d.task, r]));
     expect((await save(rev)).version).toBe(2);
     await expectDbError(save(rev), /CONFLICT/);
   });
@@ -157,7 +157,7 @@ describe("finalize_quote (T08·R04·C08)", () => {
   it("최신 초안이 아니면 확정 불가", async () => {
     const d = await draft();
     const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [d.artifact_id])).revision;
-    await asOwner((tx) => tx.query("select * from save_draft_version($1, $2, 'h', '{}', '{}')", [d.task, rev]));
+    await asOwner((tx) => tx.query(`select * from save_draft_version($1, $2, 'h', '{}', ${QUOTE_SQL})`, [d.task, rev]));
     await expectDbError(finalize(d, priced("EXCLUSIVE", 1000, [[100, 1_000]])), /CONFLICT/);
   });
 
@@ -172,7 +172,7 @@ describe("finalize_quote (T08·R04·C08)", () => {
     const first = await finalize(d, priced("EXCLUSIVE", 1000, [[100, 1_000]]));
     const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [d.artifact_id])).revision;
     const v2 = await asOwner((tx) =>
-      one<{ version_id: string }>(tx, "select * from save_draft_version($1, $2, 'h', '{}', '{}')", [d.task, rev]),
+      one<{ version_id: string }>(tx, `select * from save_draft_version($1, $2, 'h', '{}', ${QUOTE_SQL})`, [d.task, rev]),
     );
     const second = await finalize({ artifact_id: d.artifact_id, version_id: v2.version_id }, priced("EXCLUSIVE", 1000, [[100, 2_000]]));
     expect(second.quote_number).toBe(first.quote_number);

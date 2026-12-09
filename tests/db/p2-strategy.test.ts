@@ -7,7 +7,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { STRATEGY_TEMPLATE_VERSION } from "@/contracts/p2-strategy";
 import { buildStrategyDraft, type StrategyDraft } from "@/domain/strategy";
-import { asUser, createDb, expectDbError, newKey, one, seedOwner, type Db, type Fixture, type Tx, DENIED } from "./harness";
+import { asUser, createDb, expectDbError, LOGO_SQL, newKey, one, seedOwner, type Db, type Fixture, type Tx, DENIED } from "./harness";
 
 let db: Db;
 let a: Fixture;
@@ -290,7 +290,7 @@ describe("직접 쓰기 차단 (T16) — 전략 유형만, P1은 그대로", () 
   it("P1 로고 경로는 그대로 동작한다(직접 쓰기 차단은 전략에만)", async () => {
     const r = await asA(async (tx) => {
       const t = await one<{ id: string }>(tx, "insert into tasks (workspace_id, project_id, type, template_id, idempotency_key) values ($1, $2, 'logo_brief', $3, $4) returning id", [a.workspaceId, a.projectA, a.logoTemplateId, newKey()]);
-      return one<{ version: number }>(tx, "select * from record_generation($1, $2, 'h', '{}', '{}', '[]', '{\"brief\":\"b\"}', 'template')", [t.id, newKey()]);
+      return one<{ version: number }>(tx, `select * from record_generation($1, $2, 'h', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`, [t.id, newKey()]);
     });
     expect(r.version).toBe(1);
   });

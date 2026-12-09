@@ -167,7 +167,12 @@ test("CR07 결과물이 200개를 넘어도 쪽을 넘겨 모두 볼 수 있다(
   for (const t of tasks) {
     const made = await sb.rpc("record_generation", {
       p_task_id: t.id, p_idempotency_key: crypto.randomUUID(), p_input_hash: t.id, p_profile_snapshot: {},
-      p_extra_inputs: {}, p_source_refs: [], p_content: { brief: "페이지 시험" }, p_mode: "template",
+      p_extra_inputs: {}, p_source_refs: [], p_mode: "template",
+      // 20261209003000 부터 결과 RPC 는 로고 최소 형식만 받는다(예전 { brief } 만 넣던 것이 D-RS1 화면 오류 202건의 출처)
+      p_content: {
+        brief: "페이지 시험", imagePrompt: "p", constraints: [], missingInformation: [], generator: { mode: "template", templateVersion: "logo-template@1" },
+        input: { companyName: "페이지", industry: null, description: null, mainCustomers: null, strengths: [], preferredStyles: [], colors: [], references: [], forbidden: [], extraNotes: null },
+      },
     });
     expect(made.error).toBeNull();
   }

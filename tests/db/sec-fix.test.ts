@@ -4,7 +4,7 @@
  * 정상 흐름은 앱과 같은 RPC(record_generation → decide_version → record_delivery)로 만든다.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { asUser, createDb, createTask, newKey, one, seedOwner, type Db, type Fixture, type Tx } from "./harness";
+import { asUser, createDb, createTask, LOGO_SQL, newKey, one, seedOwner, type Db, type Fixture, type Tx } from "./harness";
 
 let db: Db;
 let a: Fixture;
@@ -46,7 +46,7 @@ async function generated(): Promise<{ taskId: string; artifactId: string; versio
     const taskId = await createTask(tx, a, a.projectA);
     const r = await one<{ artifact_id: string; version_id: string }>(
       tx,
-      "select * from record_generation($1, $2, 'hash-1', '{}', '{}', '[]', '{\"brief\":\"b\"}', 'template')",
+      `select * from record_generation($1, $2, 'hash-1', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`,
       [taskId, newKey()],
     );
     return { taskId, artifactId: r.artifact_id, versionId: r.version_id };
@@ -76,7 +76,7 @@ describe("decide_version 정상 경로·상태·감사 일관성", () => {
     expect(await status(g.taskId)).toBe("changes_requested");
     expect((await one<{ v: string | null }>(db, "select approved_version_id as v from artifacts where id = $1", [g.artifactId])).v).toBeNull();
     const v2 = await asA(async (tx) =>
-      (await one<{ version_id: string }>(tx, "select * from record_generation($1, $2, 'hash-2', '{}', '{}', '[]', '{\"brief\":\"b2\"}', 'template')", [g.taskId, newKey()])).version_id,
+      (await one<{ version_id: string }>(tx, `select * from record_generation($1, $2, 'hash-2', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`, [g.taskId, newKey()])).version_id,
     );
     expect(await status(g.taskId)).toBe("review");
     await asA((tx) => tx.query("select decide_version($1, $2, 'approved')", [g.artifactId, v2]));
@@ -96,7 +96,7 @@ describe("decide_version 정상 경로·상태·감사 일관성", () => {
   it("현재 초안이 아닌 버전은 여전히 CONFLICT(P0001)", async () => {
     const g = await generated();
     const v2 = await asA(async (tx) =>
-      (await one<{ version_id: string }>(tx, "select * from record_generation($1, $2, 'hash-3', '{}', '{}', '[]', '{\"brief\":\"x\"}', 'template')", [g.taskId, newKey()])).version_id,
+      (await one<{ version_id: string }>(tx, `select * from record_generation($1, $2, 'hash-3', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`, [g.taskId, newKey()])).version_id,
     );
     expect(v2).not.toBe(g.versionId);
     const r = await codeOf(asA((tx) => tx.query("select decide_version($1, $2, 'approved')", [g.artifactId, g.versionId])));

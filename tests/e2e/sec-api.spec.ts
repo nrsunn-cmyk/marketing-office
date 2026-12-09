@@ -65,7 +65,11 @@ test("준비: 본인 업무실·작업·초안(실제 로그인 세션), 다른 
       p_profile_snapshot: {},
       p_extra_inputs: {},
       p_source_refs: [],
-      p_content: { brief: "api" },
+      // 20261209003000 부터 결과 RPC 는 로고 최소 형식만 받는다
+      p_content: {
+        brief: "api", imagePrompt: "p", constraints: [], missingInformation: [], generator: { mode: "template", templateVersion: "logo-template@1" },
+        input: { companyName: "API", industry: null, description: null, mainCustomers: null, strengths: [], preferredStyles: [], colors: [], references: [], forbidden: [], extraNotes: null },
+      },
       p_mode: "template",
     })
     .single<{ artifact_id: string; version_id: string }>();

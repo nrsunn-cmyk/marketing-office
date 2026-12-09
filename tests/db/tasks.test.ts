@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { asUser, createDb, createTask, createUser, type Db, expectDbError, type Fixture, newKey, one, seedOwner } from "./harness";
+import { asUser, createDb, createTask, createUser, type Db, expectDbError, type Fixture, logoContent, newKey, one, seedOwner } from "./harness";
 
 let db: Db;
 let f: Fixture;
@@ -18,7 +18,7 @@ interface GenResult {
   reused: boolean;
 }
 
-function generate(taskId: string, key: string, hash = "h1", content: object = { brief: "b" }, uid = f.userId) {
+function generate(taskId: string, key: string, hash = "h1", content: object = logoContent(), uid = f.userId) {
   return asUser(db, uid, async (tx) =>
     one<GenResult>(
       tx,
@@ -117,7 +117,7 @@ describe("save_manual_version (T13)", () => {
       one<{ version: number; version_id: string }>(tx, "select * from save_manual_version($1, $2, $3)", [
         g.artifact_id,
         rev,
-        JSON.stringify({ brief: "고친 브리프" }),
+        JSON.stringify(logoContent("고친 브리프")),
       ]),
     );
     expect(r.version).toBe(2);
@@ -135,7 +135,7 @@ describe("save_manual_version (T13)", () => {
     const g = await generate(task, newKey());
     const rev = (await artifact(g.artifact_id)).revision;
     const save = (r: number) =>
-      asOwner((tx) => tx.query("select * from save_manual_version($1, $2, '{}')", [g.artifact_id, r]));
+      asOwner((tx) => tx.query("select * from save_manual_version($1, $2, $3)", [g.artifact_id, r, JSON.stringify(logoContent())]));
     await save(rev);
     await expectDbError(save(rev), /CONFLICT/);
     const n = await one<{ n: number }>(db, "select count(*)::int as n from artifact_versions where artifact_id = $1", [g.artifact_id]);

@@ -5,7 +5,7 @@
  * 흐름은 앱과 같은 RPC 로 본인 권한(authenticated)에서 만든다.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { asUser, createDb, createTask, newKey, one, seedOwner, type Db, type Fixture, type Tx } from "./harness";
+import { asUser, createDb, createTask, LOGO_SQL, logoContent, newKey, one, seedOwner, type Db, type Fixture, type Tx } from "./harness";
 
 let db: Db;
 let f: Fixture;
@@ -21,7 +21,7 @@ async function generated() {
     const taskId = await createTask(tx, f, f.projectA);
     const r = await one<{ artifact_id: string; version_id: string }>(
       tx,
-      "select * from record_generation($1, $2, 'h', '{}', '{}', '[]', '{\"brief\":\"b\"}', 'template')",
+      `select * from record_generation($1, $2, 'h', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`,
       [taskId, newKey()],
     );
     return { taskId, artifactId: r.artifact_id, versionId: r.version_id };
@@ -32,7 +32,7 @@ const decide = (artifactId: string, versionId: string, decision: string) =>
 const revisionOf = async (artifactId: string) => (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [artifactId])).revision;
 const manualEdit = (artifactId: string, revision: number) =>
   asOwner(async (tx) =>
-    one<{ version_id: string }>(tx, "select * from save_manual_version($1, $2, '{\"brief\":\"직접 고침\"}')", [artifactId, revision]),
+    one<{ version_id: string }>(tx, "select * from save_manual_version($1, $2, $3)", [artifactId, revision, JSON.stringify(logoContent("직접 고침"))]),
   );
 const status = async (taskId: string) => (await one<{ status: string }>(db, "select status from tasks where id = $1", [taskId])).status;
 /** 현황 화면과 같은 기준(본인 권한, 업무실, status = 'review')으로 센다 */
@@ -85,7 +85,7 @@ describe("직접 고치기 뒤 작업 상태", () => {
   it("다른 새 버전 경로와 같은 규칙: 수정 요청 → 다시 만들기도 검토 중", async () => {
     const g = await generated();
     await decide(g.artifactId, g.versionId, "changes_requested");
-    await asOwner((tx) => tx.query("select * from record_generation($1, $2, 'h2', '{}', '{}', '[]', '{\"brief\":\"b2\"}', 'template')", [g.taskId, newKey()]));
+    await asOwner((tx) => tx.query(`select * from record_generation($1, $2, 'h2', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`, [g.taskId, newKey()]));
     expect(await status(g.taskId)).toBe("review");
   });
 });
