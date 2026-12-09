@@ -1,20 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { draftToForm, emptyQuoteForm } from "@/domain/quote/form";
 import { formatWon } from "@/domain/quote/parse";
-import { listFinalQuotes, todayIn, type QuoteContent } from "@/features/quotes/server";
+import { listFinalQuotes, todayIn } from "@/features/quotes/server";
 import type { TaskDetail } from "@/features/tasks/server";
 import { requireWorkspace } from "@/server/auth/session";
 import styles from "../../ui.module.css";
 import { QuoteEditor } from "./quote-editor";
 import { QuoteFinalizeForm } from "./quote-finalize";
+import { QUOTE_RESULT_COPY, readQuoteResult } from "./quote-result-model";
 import { UnsavedProvider } from "./unsaved-changes";
 
 /** 견적 작업 화면 (S08·S09): 작성 → 초안 저장 → 확정(번호·금액 고정) → PDF */
 export async function QuoteSection({ detail }: { detail: TaskDetail }) {
   const { workspace } = await requireWorkspace();
   const current = detail.versions.find((v) => v.id === detail.artifact?.current_draft_version_id) ?? null;
-  const content = current?.content as unknown as QuoteContent | undefined;
-  const initial = content?.form ? draftToForm(content.form) : emptyQuoteForm(todayIn(workspace.timezone), randomUUID);
+  // 형식이 다른 초안은 읽지 않는다(오류 화면 대신 빈 양식 + 안내, 확정 구역도 안내만)
+  const content = current ? readQuoteResult(current.content) : null;
+  const unreadable = Boolean(current) && !content;
+  const initial = content ? draftToForm(content.form) : emptyQuoteForm(todayIn(workspace.timezone), randomUUID);
   const finals = detail.artifact ? await listFinalQuotes(detail.artifact.id) : [];
   const currentFinal = finals.find((q) => q.artifact_version_id === current?.id);
 
@@ -28,8 +31,24 @@ export async function QuoteSection({ detail }: { detail: TaskDetail }) {
           받는 분: {detail.client?.name ?? detail.project.title}. 금액은 입력하는 동안 바로 계산되고, 저장·확정할 때 서버와 DB가 다시
           계산합니다.
         </p>
+        {unreadable && (
+          <p className={styles.notice} role="note">
+            {QUOTE_RESULT_COPY.unreadableForm}
+          </p>
+        )}
         <QuoteEditor taskId={detail.task.id} revision={detail.artifact?.revision ?? null} initial={initial} />
       </section>
+
+      {current && unreadable && (
+        <section className={styles.section} aria-labelledby="quote-final">
+          <h2 id="quote-final" className={styles.subtitle}>
+            확정
+          </h2>
+          <p className={styles.notice} role="note">
+            {QUOTE_RESULT_COPY.unreadableFinal}
+          </p>
+        </section>
+      )}
 
       {current && content && (
         <section className={styles.section} aria-labelledby="quote-final">
