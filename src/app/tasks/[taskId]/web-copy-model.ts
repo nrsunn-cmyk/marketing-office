@@ -238,7 +238,7 @@ export const WC_COPY = {
   include: "다시 포함",
   citationLegend: "근거·출처 연결 (리서치 출처 · 선택)",
   citationHint: "수치나 주장을 쓸 때는 연결된 출처에 있는 내용만 사용합니다.",
-  noSources: "연결할 수 있는 리서치 출처가 없습니다. 자료실에서 출처를 먼저 등록해 주세요.",
+  noSources: "연결할 수 있는 외부 출처가 없습니다. 프로젝트 상세의 ‘외부 출처 관리’에서 먼저 등록해 주세요.",
   save: "문구·구조 저장",
   archive: "이 문서 보관",
   versionsTitle: "버전 이력 (이전 판으로 되돌리기)",
