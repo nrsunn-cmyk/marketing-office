@@ -212,6 +212,8 @@ describe("P3-b 홈페이지 구조·문구 화면 모델(인계표 P3B-HANDOFF.m
     expect(restoreMissingCitationsText(2)).toBe("되돌리려는 판에 지금은 없는 근거 출처가 2개 있어 되돌릴 수 없습니다. 출처를 먼저 확인해 주세요.");
     expect(WC_COPY.rebase).toBe("최신 제작 브리프 기준으로 맞추기");
     expect(WC_COPY.copyFromArchived).toBe("보관한 문서 내용을 복사해 새로 만들기");
+    // MENU-P2-CITATION-01(AGY): 사용자 문구에 내부 단계 약어 P2 를 쓰지 않는다
+    expect(WC_COPY.citationLegend).toBe("근거·출처 연결 (리서치 출처 · 선택)");
     expect(WC_COPY.copyFromArchivedHint).toBe("보관한 문서나 판이 가득 찬 문서의 내용을 복사해 새 홈페이지 문서로 이어서 작업할 수 있습니다.");
     expect(WC_COPY.versionLimitReached).toBe("판 이력이 100개에 도달해 더 저장하거나 되돌릴 수 없습니다. 보관한 뒤 내용을 복사해 새 문서로 만들어 주세요.");
     expect(archivedDocOption({ currentVersionNo: 100, archivedAt: "2026-11-19T18:20:00Z" })).toBe("v100 · 2026-11-20 03:20 KST 보관");

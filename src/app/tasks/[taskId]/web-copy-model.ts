@@ -236,7 +236,7 @@ export const WC_COPY = {
   down: "아래로",
   exclude: "제외",
   include: "다시 포함",
-  citationLegend: "근거·출처 연결 (P2 리서치 출처 패턴 · 선택)",
+  citationLegend: "근거·출처 연결 (리서치 출처 · 선택)",
   citationHint: "수치나 주장을 쓸 때는 연결된 출처에 있는 내용만 사용합니다.",
   noSources: "연결할 수 있는 리서치 출처가 없습니다. 자료실에서 출처를 먼저 등록해 주세요.",
   save: "문구·구조 저장",
