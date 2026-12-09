@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatTag, libraryHref, thumbMode, trashDaysLeft, uploadOwnerOf, usagePct } from "./library-model";
+import { formatBytes, formatTag, libraryHref, thumbMode, trashDayLabel, trashDaysLeft, uploadOwnerOf, usagePct } from "./library-model";
 
 const base = { cat: null, kind: null, q: "", sort: null, trash: false };
 
@@ -16,6 +16,12 @@ describe("자료실 1안 화면 계산", () => {
     expect(trashDaysLeft("2026-12-09T00:00:00Z", 30, now)).toBe(30);
     expect(trashDaysLeft("2026-12-07T23:00:00Z", 30, now)).toBe(29);
     expect(trashDaysLeft("2026-11-01T00:00:00Z", 30, now)).toBe(0);
+  });
+
+  it("휴지통 배지: 남은 날은 D-n, 0일(곧 자동 정리)은 「삭제 대기」", () => {
+    expect(trashDayLabel(12)).toBe("D-12");
+    expect(trashDayLabel(1)).toBe("D-1");
+    expect(trashDayLabel(0)).toBe("삭제 대기");
   });
 
   it("크기와 용량 비율", () => {

@@ -31,7 +31,7 @@ import styles from "../ui.module.css";
 import { AssetThumb } from "./asset-thumb";
 import s from "./assets.module.css";
 import { LIBRARY_TEXT_COPY, textAssetHref } from "./library-text-copy";
-import { QUOTA_HELP, formatBytes, formatTag, libraryHref, thumbMode, trashDaysLeft, usagePct, type LibraryView } from "./library-model";
+import { QUOTA_HELP, formatBytes, formatTag, libraryHref, thumbMode, TRASH_PENDING_HELP, TRASH_PENDING_LABEL, trashDayLabel, trashDaysLeft, usagePct, type LibraryView } from "./library-model";
 import { UploadDialog } from "./upload-dialog";
 
 export const metadata: Metadata = { title: "자료실 · 마케팅 업무실" };
@@ -208,7 +208,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/assets">["s
                       </strong>
                       <span className={s.meta}>
                         <span>{meta}</span>
-                        {a.deleted_at && <span className={s.dday}>D-{trashDaysLeft(a.deleted_at, TRASH_KEEP_DAYS)}</span>}
+                        {a.deleted_at && <span className={s.dday}>{trashDayLabel(trashDaysLeft(a.deleted_at, TRASH_KEEP_DAYS))}</span>}
                       </span>
                     </Link>
                   </li>
@@ -344,7 +344,9 @@ function Inspector({ item: a, timezone }: { item: LibraryItem; timezone: string 
           <div>
             <dt>자동 영구 삭제</dt>
             <dd className={s.dday}>
-              D-{trashDaysLeft(a.deleted_at, TRASH_KEEP_DAYS)} ({TRASH_KEEP_DAYS}일 보관)
+              {trashDaysLeft(a.deleted_at, TRASH_KEEP_DAYS) === 0
+                ? `${TRASH_PENDING_LABEL} · ${TRASH_PENDING_HELP}`
+                : `${trashDayLabel(trashDaysLeft(a.deleted_at, TRASH_KEEP_DAYS))} (${TRASH_KEEP_DAYS}일 보관)`}
             </dd>
           </div>
         )}

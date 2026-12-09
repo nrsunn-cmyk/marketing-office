@@ -35,6 +35,15 @@ export function trashDaysLeft(deletedAt: string, keepDays: number, now: number =
   return Math.max(0, keepDays - passed);
 }
 
+// 0일 = 보관 기간이 지나 이 요청 뒤 자동 정리될 자료(TRASH-SWEEP-01 after 정리). 화면에 한 번 남아 보일 수 있다
+export const TRASH_PENDING_LABEL = "삭제 대기";
+export const TRASH_PENDING_HELP = "곧 자동으로 영구 삭제됩니다. 되살리기가 안 될 수 있습니다.";
+
+/** 휴지통 배지: "D-12" · 남은 0일이면 "삭제 대기" */
+export function trashDayLabel(daysLeft: number): string {
+  return daysLeft === 0 ? TRASH_PENDING_LABEL : `D-${daysLeft}`;
+}
+
 /** "512B" · "12.0KB" · "3.4MB" · "1.2GB" */
 export function formatBytes(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n) || n < 0) return "";
