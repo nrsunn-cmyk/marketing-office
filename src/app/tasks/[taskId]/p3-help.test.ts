@@ -12,10 +12,15 @@ import { HELP_COPY, helpSteps, P3_CONNECTED_STEPS, P3_STEPS } from "./p3-help-mo
 describe("P3 사용 안내", () => {
   it("HELP_COPY 는 인계표 26키 그대로(글자 수 대조)", () => {
     expect(Object.keys(HELP_COPY)).toHaveLength(26);
-    expect(HELP_COPY.toggleSummary.length).toBe(31);
-    expect(HELP_COPY.intro.length).toBe(80);
-    expect(HELP_COPY.stepBriefDesc.length).toBe(87);
+    // MENU-STAGE-COPY-02(AGY MENU-P3P4-COPY-REVIEW-01): 제목·소개·1단계 설명에서 P2/P3 약어를 기능명으로
+    expect(HELP_COPY.toggleSummary.length).toBe(32);
+    expect(HELP_COPY.intro.length).toBe(77);
+    expect(HELP_COPY.stepBriefDesc.length).toBe(85);
     expect(HELP_COPY.termRestoreDesc.length).toBe(83);
+  });
+
+  it("사용자 문구에 내부 단계 약어(P2·P3·P4)가 없다", () => {
+    for (const v of Object.values(HELP_COPY)) expect(v).not.toMatch(/\bP[234]\b/);
   });
 
   it("연결 단계는 상수 한 곳: 이 브랜치(P3FG 연결)는 7단계 모두 사용 가능", () => {

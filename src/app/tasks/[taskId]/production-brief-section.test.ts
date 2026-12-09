@@ -100,7 +100,7 @@ describe("공통 제작 브리프 영역(작업 상세)", () => {
   it("진행 중: n / 10개, 1단계 요약, 만들기 접기, 카드 2개(확정·작성 중+이전 전략), 보관 접기 1개", () => {
     const h = render("진행중");
     expect(text(h)).toContain("2 / 10개");
-    expect(text(h)).toContain("P3 1단계(공통 제작 브리프): 작성 중 1개 · 확정 1개.");
+    expect(text(h)).toContain("콘텐츠 제작 1단계(공통 제작 브리프): 작성 중 1개 · 확정 1개.");
     expect(text(h)).toContain("+ 새 제작 브리프 만들기");
     expect(h).toContain(`name="projectId" value="${PROJECT}"`);
     // 승인 전략이 둘이라 고르는 칸, 이 작업의 전략이 기본(Tester I2)
@@ -163,7 +163,7 @@ describe("공통 제작 브리프 영역(작업 상세)", () => {
 
   it("P2 미승인: 고를 승인 전략이 없으면 차단 안내, 만들기 없음", () => {
     const h = render("P2미승인");
-    expect(text(h)).toContain("새 제작 브리프를 만들 수 없습니다: P2에서 승인된 전략이 아직 없습니다. 먼저 위 전략 구역에서 승인본을 확정해 주세요.");
+    expect(text(h)).toContain("새 제작 브리프를 만들 수 없습니다: 승인된 전략이 아직 없습니다. 먼저 위 전략 구역에서 승인본을 확정해 주세요.");
     expect(count(h, /<form/g)).toBe(0);
     expect(text(h)).not.toContain("바로 제작 브리프를 만들 수 있습니다");
   });
