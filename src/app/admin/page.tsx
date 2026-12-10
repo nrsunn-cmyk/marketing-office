@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { listAdminAccounts, listPendingAllowlist, type AdminCursor } from "@/features/admin/server";
+import { getAdminTodaySummary } from "@/features/admin/today";
+import { AdminTodaySection } from "./admin-today";
 import { AppNav } from "../_components/app-nav";
 import { ActionForm } from "../_components/action-form";
 import { ALLOWLIST_NOTE_MAX } from "@/features/admin/batch1";
@@ -55,12 +57,15 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
   await requireAdminOr404();
   const sp = await searchParams;
   const before = parseCursor(sp.before);
-  const [res, pending, suspended] = await Promise.all([listAdminAccounts({ limit: PAGE, before }), listPendingAllowlist(), listSuspensions()]);
+  // ADMIN-HOME-TODAY-01: 오늘 할 일 요약(감사 기록 1줄, 개수만)을 같이 읽는다. 못 읽으면 안내 한 줄(가짜 0건 아님)
+  const [res, pending, suspended, today] = await Promise.all([listAdminAccounts({ limit: PAGE, before }), listPendingAllowlist(), listSuspensions(), getAdminTodaySummary()]);
   if (!res.ok && res.code === "NOT_FOUND") notFound();
 
   return (
     <>
       <AdminHeader current="/admin" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." notice={ACCOUNTS_NOTICE} />
+
+      <AdminTodaySection today={today.ok ? today.data : null} />
 
       <section className={styles.section} aria-labelledby="admin-accounts">
         <h2 id="admin-accounts" className={styles.subtitle}>

@@ -1,13 +1,14 @@
 /* ADMIN-HOME-TODAY-01 관리자 첫 화면 '오늘 할 일'(AGY admin-home-today 1안: 3열 긴급 카드 + 통합 큐) */
 .wrap { display: grid; gap: 16px; margin: 0 0 28px; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.cards > li { display: grid; }
 .card {
   display: grid; gap: 6px; min-height: 44px; padding: 16px 18px; border-radius: 16px; text-decoration: none; color: inherit;
   border: 1px solid var(--border-subtle); background: rgba(255, 255, 255, 0.03);
 }
 .card:hover { border-color: var(--border-hover); }
 .card:focus-visible, .go:focus-visible { outline: 2px solid #f5d0fe; outline-offset: 2px; }
-.cardTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+.cardTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; font-weight: 700; word-break: keep-all; }
 .num { font-size: 32px; font-weight: 800; line-height: 1.1; }
 .badge { padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; border: 1px solid currentColor; }
 .purple { color: #c084fc; }
