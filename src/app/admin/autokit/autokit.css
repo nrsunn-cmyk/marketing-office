@@ -99,3 +99,104 @@
   & .text-slate-600, & .text-slate-500 { color: #94a3b8 !important; }
   & .text-violet-700, & .text-violet-800 { color: #c4b5fd !important; }
 }
+
+/* 음악 분석: 원본 globals.css 의 네온 어두운 톤 */
+.ak-audio {
+  --brand: #00f0ff;
+  --brand-glow: rgba(0, 240, 255, 0.25);
+  background: #060911;
+  color: #f1f5f9;
+  color-scheme: dark;
+  & .neon-border {
+    border-color: var(--brand);
+    box-shadow: 0 0 15px var(--brand-glow);
+  }
+
+  & .neon-text {
+    color: var(--brand);
+    text-shadow: 0 0 8px var(--brand-glow);
+  }
+
+  & .studio-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    background: linear-gradient(135deg, #0d1627 0%, #080d1a 50%, #050811 100%);
+    box-shadow: 0 0 35px rgba(0, 240, 255, 0.12);
+  }
+
+  & .studio-hero::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  & .kpi-card {
+    border-radius: 0.75rem;
+    border: 1px solid #1a2333;
+    background-color: #0d121f;
+    padding: 1rem;
+    transition: all 0.2s ease-in-out;
+  }
+
+  & .kpi-card:hover {
+    border-color: rgba(0, 240, 255, 0.4);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.1);
+  }
+
+  & .console-card {
+    border-radius: 1rem;
+    border: 1px solid #1a2333;
+    background-color: #0d121f;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar-track {
+    background: #060911;
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #1e293b;
+    border-radius: 20px;
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #334155;
+  }
+
+
+  & .animate-fadeIn {
+    animation: akFadeIn 0.25s ease-out forwards;
+  }
+
+  /* FAQ 아코디언 스타일 */
+  & .gd-faq[open] summary {
+    border-bottom: 1px solid #1a2333;
+    color: #00f0ff;
+  }
+
+  & .gd-faq summary::-webkit-details-marker {
+    display: none;
+  }
+}
+@keyframes akFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
