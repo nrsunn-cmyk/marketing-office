@@ -93,6 +93,24 @@ describe("고객 가입 동의", () => {
       await expectDbError(asUser(db, me, (tx) => tx.query(`select ${f}`)), /permission denied/);
   });
 
+  it("이미 고객인 계정도 새 초대는 그 초대에 동의해야 연결되고, 거절되면 앞 연결은 그대로다", async () => {
+    await version("terms", "t1");
+    await version("privacy", "p1");
+    await agree(token, "t1", "p1");
+    expect(await accept()).toMatchObject({ ok: true });
+    const links = async () => (await one<{ n: number }>(db, "select count(*)::int as n from app.client_account_inquiries where user_id = $1 and unlinked_at is null", [me])).n;
+    const q2 = (await one<{ id: string }>(db,
+      `insert into public.public_inquiries (ref_code, company_name, contact_name, phone, phone_digits, services, message, consent_version, privacy_consent_at, client_hash)
+       values ('ND-261211-00AB02', '합성 상회', '한합성', '010-7600-0002', '01076000002', '{logo}', '내용', 'privacy-v2-20261130', now(), repeat('b', 64)) returning id`)).id;
+    token = newToken();
+    await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [q2, "cc@example.test", token]);
+    expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
+    expect(await links()).toBe(1);
+    expect(await agree(token, "t1", "p1", me)).toEqual({ ok: true });
+    expect(await accept()).toMatchObject({ ok: true, inquiry_id: q2 });
+    expect(await links()).toBe(2);
+  });
+
   it("닫힌 초대(취소·기한 지남·새 초대로 바뀜)는 동의도 수락도 되지 않는다", async () => {
     await version("terms", "t1");
     await version("privacy", "p1");
