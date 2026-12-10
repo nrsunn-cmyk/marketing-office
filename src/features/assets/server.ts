@@ -12,7 +12,7 @@ import {
   type SourceUploadError,
   type SourceUploadErrorCode,
 } from "@/domain/assets/direct-upload";
-import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, checkUploadFile, detectMime, displayFileName, extensionOf, type AllowedMime } from "@/domain/assets/file-check";
+import { MAX_UPLOAD_BYTES, checkUploadFile, contentMatches, displayFileName, mimeOfFileName, type AllowedMime } from "@/domain/assets/file-check";
 import { requireWorkspace } from "@/server/auth/session";
 import { fail, fromDbError, ok, type Result } from "@/server/result";
 import { withDownloadName } from "@/server/storage/download-name";
@@ -63,6 +63,7 @@ export async function listAssets(owner: AssetOwner): Promise<AssetSummary[]> {
     .from("source_assets")
     .select("id, kind, file_name, url, text_content, mime, bytes, upload_status, extraction_status, review_status, created_at, project_id")
     .eq("workspace_id", workspace.id)
+    .is("deleted_at", null) // ASSET-LIB-02: 휴지통 자료는 고객·프로젝트 자료 칸에 보이지 않는다
     .order("created_at", { ascending: false });
   if (owner.projectId) query = query.eq("project_id", owner.projectId);
   else if (owner.clientId) query = query.eq("client_id", owner.clientId);
@@ -162,8 +163,7 @@ export interface SourceUploadTicket {
 export async function prepareSourceUpload(owner: AssetOwner, file: { name: string; size: number }): Promise<Result<SourceUploadTicket, UploadErrors>> {
   if (!sourceUploadEnabled()) return fail("ERROR", SOURCE_UPLOAD_DISABLED_MESSAGE);
   const fileName = displayFileName(file.name);
-  const ext = extensionOf(fileName);
-  const mime = (Object.keys(ALLOWED_TYPES) as AllowedMime[]).find((m) => (ALLOWED_TYPES[m].extensions as readonly string[]).includes(ext));
+  const mime = mimeOfFileName(fileName);
   if (!mime) return uploadFail(uploadCodeOf("UNSUPPORTED_TYPE"));
   if (!Number.isInteger(file.size) || file.size < 1) return uploadFail(uploadCodeOf("EMPTY"));
   if (file.size > MAX_UPLOAD_BYTES) return uploadFail(uploadCodeOf("TOO_LARGE"));
@@ -203,7 +203,7 @@ export async function confirmSourceUpload(uploadId: string, path: string): Promi
   const d = await sb.storage.from(ASSET_BUCKET).download(path);
   if (d.error || !d.data) return uploadFail(uploadCodeOf("UPLOAD_MISSING"));
   const bytes = new Uint8Array(await d.data.arrayBuffer());
-  const problem = bytes.length === 0 ? "EMPTY" : bytes.length > MAX_UPLOAD_BYTES ? "TOO_LARGE" : detectMime(bytes) !== mime ? "TYPE_MISMATCH" : null;
+  const problem = bytes.length === 0 ? "EMPTY" : bytes.length > MAX_UPLOAD_BYTES ? "TOO_LARGE" : !contentMatches(mime, bytes) ? "TYPE_MISMATCH" : null;
   if (problem) {
     const g = signSource("source_reject", sourceRejectMessage(uploadId, problem));
     const rj = await sb.rpc("reject_source_upload", { p_upload_id: uploadId, p_reason: problem, p_signed_at: g.at, p_signature: g.sig });
@@ -282,12 +282,12 @@ export async function getAssetDownloadUrl(assetId: string): Promise<Result<{ url
   const sb = await createSupabaseServerClient();
   const { data, error } = await sb
     .from("source_assets")
-    .select("object_key, file_name, upload_status, kind")
+    .select("object_key, file_name, upload_status, kind, purged_at")
     .eq("workspace_id", workspace.id)
     .eq("id", assetId)
     .maybeSingle();
   if (error) return fromDbError("getAssetDownloadUrl", error);
-  if (!data || data.kind !== "file" || !data.object_key) return fail("NOT_FOUND", "파일을 찾을 수 없습니다.");
+  if (!data || data.kind !== "file" || !data.object_key || data.purged_at) return fail("NOT_FOUND", "파일을 찾을 수 없습니다.");
   if (data.upload_status !== "stored") return fail("NOT_FOUND", "저장이 끝나지 않은 파일입니다.");
   // download=true 로 서명하고 이름은 한 번만 인코딩해 붙인다. supabase-js 의 { download: 이름 } 은 한글 이름을 두 번 인코딩한다(P3C 실측, F2)
   const signed = await sb.storage.from(ASSET_BUCKET).createSignedUrl(data.object_key, 60, { download: true });
@@ -296,4 +296,100 @@ export async function getAssetDownloadUrl(assetId: string): Promise<Result<{ url
     return fail("NOT_FOUND", "파일을 찾을 수 없습니다.");
   }
   return ok({ url: data.file_name ? withDownloadName(signed.data.signedUrl, data.file_name) : signed.data.signedUrl });
+}
+
+// ─────────────────────────────────────────────
+// ASSET-LIB-02: 이름 바꾸기·휴지통·되살리기·영구 삭제(migration 20261209001000). 모두 내 업무실 자료만(DB 가 확인).
+// 휴지통 30일이 지나면 purgeExpiredTrash 가 영구 삭제한다(자료실을 열 때 서버가 부른다, 예약 실행기 없음).
+// ─────────────────────────────────────────────
+export const TRASH_KEEP_DAYS = 30;
+
+/** RPC 오류 → 화면 안내. DB 가 준 한글 안내(예: "이미 휴지통에 있습니다")를 살린다 */
+function lifecycleFail(where: string, error: { code?: string; message: string }): Result<never> {
+  const m = /^\s*([A-Z_]+):\s*(.*)$/s.exec(error.message ?? "");
+  const head = m?.[1] ?? "";
+  const detail = m?.[2]?.trim() ?? "";
+  const text = /[가-힣]/.test(detail) && detail.length <= 200 ? (/[.다요]$/.test(detail) ? detail : `${detail}.`) : null;
+  if (head === "NOT_FOUND") return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
+  if (head === "VALIDATION") return fail("VALIDATION", text ?? "입력값이 규칙에 맞지 않습니다.");
+  if (head === "INVALID_TRANSITION") return fail("INVALID_TRANSITION", text ?? "지금 상태에서는 할 수 없습니다.");
+  console.error(`[${where}]`, error.code, error.message);
+  return fail("ERROR", "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+}
+
+const ASSET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 이름 바꾸기. 돌려주는 값 = 새 표시 이름(파일은 확장자가 빠지면 DB 가 원래 확장자를 붙인다) */
+export async function renameAsset(id: string, name: string): Promise<Result<{ displayName: string | null }>> {
+  if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
+  const clean = name.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (clean.length > 200) return fail("VALIDATION", "이름은 200자까지 쓸 수 있습니다.");
+  const sb = await createSupabaseServerClient();
+  const r = await sb.rpc("rename_source_asset", { p_id: id, p_name: clean });
+  if (r.error) return lifecycleFail("renameAsset", r.error);
+  return ok({ displayName: r.data ?? null });
+}
+
+export async function trashAsset(id: string): Promise<Result<null>> {
+  if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
+  const sb = await createSupabaseServerClient();
+  const r = await sb.rpc("trash_source_asset", { p_id: id });
+  return r.error ? lifecycleFail("trashAsset", r.error) : ok(null);
+}
+
+export async function restoreAsset(id: string): Promise<Result<null>> {
+  if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
+  const sb = await createSupabaseServerClient();
+  const r = await sb.rpc("restore_source_asset", { p_id: id });
+  return r.error ? lifecycleFail("restoreAsset", r.error) : ok(null);
+}
+
+/**
+ * 영구 삭제(휴지통에 있는 것만). 파일은 저장소에서 먼저 지우고 기록을 닫는다.
+ * 순서 이유: 기록을 먼저 닫으면 저장소 지우기가 실패했을 때 아무도 지울 수 없는 파일이 남는다.
+ * 저장소는 지웠는데 기록 닫기가 실패하면 휴지통에 그대로 남아 다시 누르면 된다(없는 파일 지우기는 오류가 아니다).
+ */
+export async function purgeAsset(id: string): Promise<Result<null>> {
+  if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  const { data, error } = await sb
+    .from("source_assets")
+    .select("id, kind, object_key, deleted_at, purged_at")
+    .eq("workspace_id", workspace.id)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return lifecycleFail("purgeAsset.read", error);
+  if (!data) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
+  if (!data.deleted_at || data.purged_at) return fail("INVALID_TRANSITION", "휴지통에 있는 자료만 영구 삭제할 수 있습니다.");
+  if (data.kind === "file" && data.object_key) {
+    const rm = await sb.storage.from(ASSET_BUCKET).remove([data.object_key]);
+    if (rm.error) {
+      console.error("[purgeAsset.storage]", rm.error.message);
+      return fail("ERROR", "파일을 지우지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+  }
+  const r = await sb.rpc("purge_source_asset", { p_id: id });
+  return r.error ? lifecycleFail("purgeAsset", r.error) : ok(null);
+}
+
+/** 휴지통에 30일 넘게 있던 자료를 영구 삭제한다(한 번에 20개). 실패는 기록만 하고 다음에 다시 한다. 지운 개수를 돌려준다 */
+export async function purgeExpiredTrash(): Promise<number> {
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  const before = new Date(Date.now() - TRASH_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await sb
+    .from("source_assets")
+    .select("id")
+    .eq("workspace_id", workspace.id)
+    .lt("deleted_at", before)
+    .is("purged_at", null)
+    .limit(20);
+  if (error) {
+    console.error("[purgeExpiredTrash]", error.code, error.message);
+    return 0;
+  }
+  let n = 0;
+  for (const { id } of data ?? []) if ((await purgeAsset(id)).ok) n++;
+  return n;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UX_COUNT_COPY } from "../../../_components/production-overview";
 import styles from "../../../ui.module.css";
 import s from "./execution.module.css";
 import { EX_LABELS, type executionCounts } from "./execution-model";
@@ -8,7 +9,8 @@ export function ProjectJumpBar() {
   const items = [
     ["#project-info", "프로젝트 정보"],
     ["#tasks", "작업"],
-    ["#p3-production", "P3 제작·납품"],
+    // 아래 P3 카드 제목과 같은 이름(Tester D1)
+    ["#p3-production", UX_COUNT_COPY.p3Title],
     ["#p4-execution", EX_LABELS.entryHeading],
     ["#project-assets", "프로젝트 자료"],
     ["#project-sources", "외부 출처"],

@@ -9,7 +9,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { STRATEGY_TEMPLATE_VERSION } from "@/contracts/p2-strategy";
-import { asUser, createDb, createTask, createUser, newKey, one, seedOwner, type Db, type Fixture, type Tx } from "./harness";
+import { asUser, createDb, createTask, createUser, LOGO_SQL, newKey, one, QUOTE_SQL, seedOwner, type Db, type Fixture, type Tx } from "./harness";
 
 let db: Db;
 let a: Fixture;
@@ -49,7 +49,7 @@ async function codeOf(p: Promise<unknown>): Promise<{ code: string | null; messa
 const count = async (sql: string, p: unknown[]) => (await one<{ n: number }>(db, `select count(*)::int as n from (${sql}) x`, p)).n;
 const status = async (taskId: string) => (await one<{ status: string }>(db, "select status from tasks where id = $1", [taskId])).status;
 const gen = (taskId: string, hash = "h-1") =>
-  `select * from record_generation('${taskId}', '${newKey()}', '${hash}', '{}', '{}', '[]', '{"brief":"b"}', 'template')`;
+  `select * from record_generation('${taskId}', '${newKey()}', '${hash}', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`;
 
 async function generated(): Promise<{ taskId: string; artifactId: string; versionId: string }> {
   return asA(async (tx) => {
@@ -91,7 +91,7 @@ describe("정상 경로: 4개 RPC 동작과 감사 기록 행위자", () => {
   it("record_generation: 버전·작업 review·감사(generate, 행위자·created_by = 본인), 같은 키 재요청은 재사용", async () => {
     const taskId = await asA((tx) => createTask(tx, a, a.projectA));
     const key = newKey();
-    const sql = `select * from record_generation($1, $2, 'h', '{}', '{}', '[]', '{"brief":"b"}', 'template')`;
+    const sql = `select * from record_generation($1, $2, 'h', '{}', '{}', '[]', ${LOGO_SQL}, 'template')`;
     const r1 = await asA((tx) => one<{ version_id: string; reused: boolean; artifact_id: string }>(tx, sql, [taskId, key]));
     const r2 = await asA((tx) => one<{ version_id: string; reused: boolean }>(tx, sql, [taskId, key]));
     expect(r1.reused).toBe(false);
@@ -105,10 +105,10 @@ describe("정상 경로: 4개 RPC 동작과 감사 기록 행위자", () => {
   it("save_manual_version: 새 버전·감사(edit, 행위자 = 본인), 오래된 revision 은 CONFLICT", async () => {
     const g = await generated();
     const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [g.artifactId])).revision;
-    const r = await asA((tx) => one<{ version: number }>(tx, "select * from save_manual_version($1, $2, '{\"brief\":\"고침\"}')", [g.artifactId, rev]));
+    const r = await asA((tx) => one<{ version: number }>(tx, `select * from save_manual_version($1, $2, ${LOGO_SQL})`, [g.artifactId, rev]));
     expect(r.version).toBe(2);
     expect(await count("select 1 from audit_events where entity_id = $1 and action = 'edit' and actor_id = $2", [g.artifactId, a.userId])).toBe(1);
-    const c = await codeOf(asA((tx) => tx.query("select * from save_manual_version($1, $2, '{}')", [g.artifactId, rev])));
+    const c = await codeOf(asA((tx) => tx.query(`select * from save_manual_version($1, $2, ${LOGO_SQL})`, [g.artifactId, rev])));
     expect(c.code).toBe("P0001");
     expect(c.message).toMatch(/CONFLICT/);
   });
@@ -116,13 +116,13 @@ describe("정상 경로: 4개 RPC 동작과 감사 기록 행위자", () => {
   it("save_draft_version: 견적 초안 저장·감사(save_draft, 행위자 = 본인), revision 규칙 유지", async () => {
     const taskId = await asA((tx) => createTask(tx, a, a.projectB, "quote"));
     const r = await asA((tx) =>
-      one<{ artifact_id: string; version: number }>(tx, "select * from save_draft_version($1, null, 'h', '{}', '{\"items\":[]}')", [taskId]),
+      one<{ artifact_id: string; version: number }>(tx, `select * from save_draft_version($1, null, 'h', '{}', ${QUOTE_SQL})`, [taskId]),
     );
     expect(r.version).toBe(1);
     expect(await status(taskId)).toBe("review");
     expect(await count("select 1 from audit_events where entity_id = $1 and action = 'save_draft' and actor_id = $2", [r.artifact_id, a.userId])).toBe(1);
     // 이미 결과물이 있는데 revision 없이 → CONFLICT
-    const c = await codeOf(asA((tx) => tx.query("select * from save_draft_version($1, null, 'h', '{}', '{}')", [taskId])));
+    const c = await codeOf(asA((tx) => tx.query(`select * from save_draft_version($1, null, 'h', '{}', ${QUOTE_SQL})`, [taskId])));
     expect(c.code).toBe("P0001");
   });
 });
@@ -265,7 +265,7 @@ describe("SEC-AUDIT-FIX-02 S1: 소유 확인 전에 남의 행을 잠그지 않�
       expect(c.message).toMatch(/^NOT_FOUND/);
     }
     const rev = (await one<{ revision: number }>(db, "select revision from artifacts where id = $1", [g.artifactId])).revision;
-    const r = await asA((tx) => one<{ version: number }>(tx, "select * from save_manual_version($1, $2, '{}')", [g.artifactId, rev]));
+    const r = await asA((tx) => one<{ version: number }>(tx, `select * from save_manual_version($1, $2, ${LOGO_SQL})`, [g.artifactId, rev]));
     expect(r.version).toBe(2);
   });
 });

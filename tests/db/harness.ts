@@ -148,6 +148,24 @@ export async function seedOwner(db: Db, email = "owner@example.test"): Promise<F
 let keySeq = 0;
 export const newKey = () => `idem-key-${Date.now()}-${++keySeq}`;
 
+/** 결과 RPC 가 받는 최소 형식(20261209003000). brief 만 바꿔 쓸 수 있다 */
+export const logoContent = (brief = "b") => ({
+  brief,
+  imagePrompt: "p",
+  constraints: [] as string[],
+  missingInformation: [] as Array<{ field: string; label: string }>,
+  input: {},
+  generator: { mode: "template" },
+});
+export const QUOTE_CONTENT = {
+  form: { items: [] as unknown[] },
+  totals: { subtotalWon: 0, taxWon: 0, totalWon: 0, isFinalizable: false },
+  customer: { name: "고객" },
+};
+/** SQL 문자열 안에 바로 넣는 jsonb 리터럴(JSON 에는 작은따옴표가 없다) */
+export const LOGO_SQL = `'${JSON.stringify(logoContent())}'`;
+export const QUOTE_SQL = `'${JSON.stringify(QUOTE_CONTENT)}'`;
+
 export async function createTask(
   tx: Tx,
   f: Fixture,

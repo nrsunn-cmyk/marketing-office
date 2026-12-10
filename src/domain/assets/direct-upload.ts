@@ -1,23 +1,20 @@
 /**
  * SOURCE-UPLOAD-FIX-01: 자료 파일 직접 업로드(브라우저 → 저장소)의 순수 규칙. DB migration 20261121001500(원래 32번, 운영 순서에 맞춰 이름만 바꿈) 과 같은 값이다.
- * 운영 Vercel 함수 요청 본문은 4.5MB 까지라 10MB 파일은 서버 액션으로 받을 수 없다. 그래서 브라우저가 서명 업로드 URL 로 직접 올리고,
+ * 운영 Vercel 함수 요청 본문은 4.5MB 까지라 큰 파일은 서버 액션으로 받을 수 없다. 그래서 브라우저가 서명 업로드 URL 로 직접 올리고,
  * 예약·확정·닫기는 서버 서명 RPC 로 묶는다(P3C 디자인 자산과 같은 방식).
  */
-import { ALLOWED_TYPES, type AllowedMime } from "./file-check";
+import { ALLOWED_TYPES, ALLOWED_TYPES_TEXT, type AllowedMime } from "./file-check";
 
-/** 저장 경로 확장자(DB app.source_mime_ext 와 같음, jpeg 는 jpg) */
-export const SOURCE_MIME_EXT: Record<AllowedMime, string> = {
-  "application/pdf": "pdf",
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "text/plain": "txt",
-};
+/** 저장 경로 확장자(DB app.source_mime_ext 와 같음, 형식 목록의 첫 확장자. jpeg 는 jpg) */
+export const SOURCE_MIME_EXT = Object.fromEntries(
+  (Object.keys(ALLOWED_TYPES) as AllowedMime[]).map((m) => [m, ALLOWED_TYPES[m].extensions[0]]),
+) as Record<AllowedMime, string>;
 
 export const isAllowedMime = (m: string): m is AllowedMime => m in ALLOWED_TYPES;
 
 /** 경로(<업무실>/<예약id>/original.<확장자>)에서 형식을 읽는다. 모르는 확장자면 null */
 export function sourceMimeOfKey(key: string): AllowedMime | null {
-  const ext = /\/original\.([a-z]+)$/.exec(key)?.[1];
+  const ext = /\/original\.([a-z0-9]+)$/.exec(key)?.[1];
   const hit = (Object.entries(SOURCE_MIME_EXT) as [AllowedMime, string][]).find(([, e]) => e === ext);
   return hit ? hit[0] : null;
 }
@@ -33,8 +30,10 @@ export const SOURCE_UPLOAD_DISABLED_MESSAGE = "파일 올리기가 아직 켜져
 /** 업로드 실패 코드 → 안내(기존 file-check 문구와 같은 글) */
 export const SOURCE_UPLOAD_ERROR_MESSAGES = {
   EMPTY: "빈 파일은 올릴 수 없습니다.",
-  TOO_LARGE: "파일은 10MB까지 올릴 수 있습니다.",
-  UNSUPPORTED_TYPE: "PDF, PNG, JPEG, TXT 파일만 올릴 수 있습니다.",
+  TOO_LARGE: "파일은 50MB까지 올릴 수 있습니다.",
+  UNSUPPORTED_TYPE: `올릴 수 있는 형식: ${ALLOWED_TYPES_TEXT}`,
+  // 업무실 자료 전체 500MB(DB QUOTA_EXCEEDED). 무료 요금제 전체 1GB 를 디자인 자산·영상 기획과 나눠 쓴다
+  QUOTA_EXCEEDED: "자료실 용량(500MB)이 가득 찼습니다. 휴지통 자료도 용량에 들어가니, 필요 없는 자료를 휴지통에서 영구 삭제한 뒤 올려 주세요.",
   TYPE_MISMATCH: "파일 이름과 내용의 형식이 다릅니다. 확장자를 확인해 주세요.",
   UPLOAD_MISSING: "파일 올리기를 마치지 못했습니다. 연결을 확인한 뒤 다시 올려 주세요.",
   UPLOAD_EXPIRED: "올리기 유효 시간이 지났습니다. 파일을 다시 올려 주세요.",

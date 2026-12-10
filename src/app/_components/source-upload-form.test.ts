@@ -25,7 +25,7 @@ describe("자료 파일 올리기 폼", () => {
   it("대기: 기존 라벨·accept·휴대폰 안내·'파일 올리기' 단추(파일 본문을 서버 폼으로 보내지 않음 — form·name=file 전송 없음)", () => {
     const h = render("대기");
     expect(h).toContain('<label for="asset-file">파일</label>');
-    expect(h).toContain('accept=".pdf,.png,.jpg,.jpeg,.txt"');
+    expect(h).toContain('accept=".png,.jpg,.jpeg,.gif,.webp,.mp3,.wav,.m4a,.mp4,.mov,.webm,.pdf,.txt,.docx,.xlsx,.pptx,.hwp,.hwpx,.zip"');
     expect(text(h)).toContain("휴대폰에서는 파일 고르기 창에서 사진 찍기도 고를 수 있습니다.");
     expect(h).toMatch(/<button type="button" class="button">파일 올리기<\/button>/);
     expect(h).not.toContain("<form");
@@ -50,5 +50,5 @@ describe("자료 파일 올리기 폼", () => {
 it.runIf(Boolean(process.env.SRC_HARNESS))("화면 점검용 HTML 쓰기", () => {
   const out = process.env.SRC_HARNESS!;
   mkdirSync(out, { recursive: true });
-  for (const k of Object.keys(STATES)) writeFileSync(join(out, `${k}.html`), `<section class="section"><details open><summary>파일 올리기 (PDF·PNG·JPEG·TXT, 10MB까지)</summary>${render(k)}</details></section>`);
+  for (const k of Object.keys(STATES)) writeFileSync(join(out, `${k}.html`), `<section class="section"><details open><summary>파일 올리기 (이미지·음악·영상·문서·ZIP, 50MB까지)</summary>${render(k)}</details></section>`);
 });

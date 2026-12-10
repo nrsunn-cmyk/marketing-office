@@ -14,8 +14,8 @@ export const SOURCE_UPLOAD_COPY = {
   uploadRetry: "다시 시도",
   uploadCancel: "올리기 취소",
   uploadErrEmpty: "빈 파일은 올릴 수 없습니다. 내용이 있는 파일을 골라 주세요.",
-  uploadErrTooLarge: "파일 크기가 한도(10MB)를 넘어 올릴 수 없습니다.",
-  uploadErrUnsupportedType: "허용되지 않는 파일 형식입니다. PDF·PNG·JPEG·TXT 파일만 올려 주세요.",
+  uploadErrTooLarge: "파일 크기가 한도(50MB)를 넘어 올릴 수 없습니다.",
+  uploadErrUnsupportedType: "허용되지 않는 파일 형식입니다. 이미지·음악·영상·문서·ZIP 파일만 올려 주세요.",
   uploadErrMismatch: "파일 실제 내용이 확장자·크기와 달라 올릴 수 없습니다.",
   uploadErrMissing: "올린 파일을 저장소에서 찾지 못했습니다. 다시 시도를 눌러 주세요.",
   uploadErrNetwork: "네트워크 연결이 끊겨 올리기를 마칠 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -23,6 +23,12 @@ export const SOURCE_UPLOAD_COPY = {
   uploadErrConcurrentLimit: "동시에 올릴 수 있는 작업 수(20개)가 가득 찼습니다. 잠시 후 다시 시도해 주세요.",
   uploadDone: "자료 파일을 올리고 저장을 확인했습니다.",
 } as const;
+
+/** 파일 고르기 창 accept(".png,.jpg,…"). 서버 허용 형식 목록(ALLOWED_TYPES)에서 만든다 */
+export const SOURCE_FILE_ACCEPT = Object.values(ALLOWED_TYPES)
+  .flatMap((t) => t.extensions)
+  .map((e) => `.${e}`)
+  .join(",");
 
 /** "1.2 MB" · "12.0 KB" · "512 B" */
 export function formatUploadBytes(n: number): string {
@@ -56,7 +62,7 @@ export function sourceUploadErrorText(r: { message: string; uploadCode?: string 
   }
 }
 
-/** 고르기 단계에서 미리 막기(빈 파일·10MB 초과·형식). 서버가 다시 막는다. 통과면 null */
+/** 고르기 단계에서 미리 막기(빈 파일·50MB 초과·형식). 서버가 다시 막는다. 통과면 null */
 export function precheckSourceFile(f: { name: string; size: number }): string | null {
   const ext = extensionOf(f.name);
   const ok = (Object.keys(ALLOWED_TYPES) as AllowedMime[]).some((m) => (ALLOWED_TYPES[m].extensions as readonly string[]).includes(ext));

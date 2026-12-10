@@ -157,14 +157,14 @@ describe("uploadFileAsset (서버 액션 경로, 기존 화면 호환)", () => {
 describe("브라우저 직접 업로드(준비·확정)", () => {
   beforeEach(reset);
 
-  it("준비: 이름·크기만으로 예약, 10MB 초과·빈 파일·형식은 RPC 없이 거절", async () => {
+  it("준비: 이름·크기만으로 예약, 50MB 초과·빈 파일·형식은 RPC 없이 거절", async () => {
     expect(await prepareSourceUpload({ projectId: "p" }, { name: "큰 파일.pdf", size: 9_000_000 })).toEqual({
       ok: true,
       data: { uploadId: ID, path: PATH, token: "tok", mime: "application/pdf", expiresAt: "2026-11-20T01:00:00Z" },
     });
     expect(fake.rpc[0].args).toMatchObject({ p_client_id: null, p_project_id: "p", p_size: 9_000_000, p_mime: "application/pdf", p_file_name: "큰 파일.pdf" });
     fake.rpc.length = 0;
-    expect(await prepareSourceUpload({ projectId: "p" }, { name: "a.pdf", size: 10 * 1024 * 1024 + 1 })).toMatchObject({ errors: { uploadCode: "TOO_LARGE" } });
+    expect(await prepareSourceUpload({ projectId: "p" }, { name: "a.pdf", size: 50 * 1024 * 1024 + 1 })).toMatchObject({ errors: { uploadCode: "TOO_LARGE" } });
     expect(await prepareSourceUpload({ projectId: "p" }, { name: "a.pdf", size: 0 })).toMatchObject({ errors: { uploadCode: "EMPTY" } });
     expect(await prepareSourceUpload({ projectId: "p" }, { name: "a.exe", size: 10 })).toMatchObject({ errors: { uploadCode: "UNSUPPORTED_TYPE" } });
     expect(fake.rpc).toEqual([]);

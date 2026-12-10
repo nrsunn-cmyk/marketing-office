@@ -88,7 +88,7 @@ export function ProductionBriefSection({
   return (
     <Shell count={`${board.activeCount} / ${board.limit}개`}>
       <p className={`${styles.muted} ${f.keep}`} role="note">
-        {`P3 1단계(공통 제작 브리프): 작성 중 ${active.length - readyCount}개 · 확정 ${readyCount}개. `}
+        {`콘텐츠 제작 1단계(공통 제작 브리프): 작성 중 ${active.length - readyCount}개 · 확정 ${readyCount}개. `}
         {readyCount > 0 ? "확정한 브리프가 다음 제작 단계(홈페이지 구조·문구 등)의 기준본이 됩니다." : "제작 브리프를 확정하면 다음 제작 단계의 기준본으로 쓸 수 있습니다."}
       </p>
 

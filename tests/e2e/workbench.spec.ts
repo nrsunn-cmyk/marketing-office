@@ -31,7 +31,7 @@ async function createProject(page: Page, title: string) {
 }
 
 async function upload(page: Page, name: string, mimeType: string, buffer: Buffer) {
-  await page.getByText("파일 올리기 (PDF·PNG·JPEG·TXT, 10MB까지)").click();
+  await page.getByText("파일 올리기 (이미지·음악·영상·문서·ZIP, 50MB까지)").click();
   await page.getByLabel("파일", { exact: true }).setInputFiles({ name, mimeType, buffer });
   await page.getByRole("button", { name: "파일 올리기" }).click();
 }
@@ -131,7 +131,7 @@ test("T04·T05 파일 올리기: 정상 PDF는 보관, 내용은 '읽기 전'으
   expect(readFileSync(path).equals(PDF)).toBe(true);
 });
 
-test("T04 위장 파일·10MB 초과·빈 파일은 거절하고 성공처럼 보이지 않는다", async ({ page }) => {
+test("T04 위장 파일·50MB 초과·빈 파일은 거절하고 성공처럼 보이지 않는다", async ({ page }, testInfo) => {
   await loginWithWorkspace(page);
   await page.goto(projectAUrl);
   // 자료 목록(또는 빈 안내)이 그려진 뒤에 센다(스트리밍 전에 세면 0 이 되어 뒤에서 틀림)
@@ -141,15 +141,19 @@ test("T04 위장 파일·10MB 초과·빈 파일은 거절하고 성공처럼 �
   await upload(page, "견적서.pdf", "application/pdf", EXE);
   await expect(page.getByRole("alert").filter({ hasText: "파일 실제 내용이 확장자·크기와 달라" })).toBeVisible();
 
-  const big = Buffer.alloc(10 * 1024 * 1024 + 1);
+  const big = Buffer.alloc(50 * 1024 * 1024 + 1);
   PDF.copy(big);
-  await page.getByLabel("파일", { exact: true }).setInputFiles({ name: "큰파일.pdf", mimeType: "application/pdf", buffer: big });
+  // Playwright 는 50MB 넘는 버퍼를 직접 받지 않아 파일로 써서 경로로 넘긴다(QA-ASSET-LIB-02 D2)
+  const bigPath = testInfo.outputPath("큰파일.pdf");
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(bigPath, big);
+  await page.getByLabel("파일", { exact: true }).setInputFiles(bigPath);
   await page.getByRole("button", { name: "파일 올리기" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "한도(10MB)" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "한도(50MB)" })).toBeVisible();
 
   await page.getByLabel("파일", { exact: true }).setInputFiles({ name: "setup.exe", mimeType: "application/octet-stream", buffer: EXE });
   await page.getByRole("button", { name: "파일 올리기" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "PDF·PNG·JPEG·TXT 파일만" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "이미지·음악·영상·문서·ZIP 파일만" })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("listitem").filter({ hasText: "보관됨" })).toHaveCount(before);
@@ -182,7 +186,7 @@ test("4.5MB 넘는 8MB·10MB PDF 도 올라가고 내려받으면 같은 파일"
   ] as const) {
     const buf = Buffer.alloc(size, 0x20);
     PDF.copy(buf);
-    if (!(await page.getByLabel("파일", { exact: true }).isVisible())) await page.getByText("파일 올리기 (PDF·PNG·JPEG·TXT, 10MB까지)").click();
+    if (!(await page.getByLabel("파일", { exact: true }).isVisible())) await page.getByText("파일 올리기 (이미지·음악·영상·문서·ZIP, 50MB까지)").click();
     await page.getByLabel("파일", { exact: true }).setInputFiles({ name, mimeType: "application/pdf", buffer: buf });
     await page.getByRole("button", { name: "파일 올리기" }).click();
     await expect(page.getByRole("status").filter({ hasText: "자료 파일을 올리고 저장을 확인했습니다" })).toBeVisible({ timeout: 60_000 });

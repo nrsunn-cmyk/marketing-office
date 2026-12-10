@@ -330,7 +330,7 @@ describe("홈페이지 구조·문구 상태별 화면", () => {
     expect(text(h)).toContain("2,100 / 2,000자");
     expect(text(h)).toContain("CTA 이동 대상은 /경로 또는 https:// 주소로 적어 주세요.");
     expect(h).toContain(`value="//evil.com"`);
-    expect(text(h)).toContain("연결할 수 있는 리서치 출처가 없습니다.");
+    expect(text(h)).toContain("연결할 수 있는 외부 출처가 없습니다. 프로젝트 상세의 ‘외부 출처 관리’에서 먼저 등록해 주세요.");
     expect(count(h, /type="checkbox"/g)).toBe(0);
     expect(h).toContain('aria-invalid="true"');
   });

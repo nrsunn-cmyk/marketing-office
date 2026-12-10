@@ -33,7 +33,7 @@ describe("관리자 나다움 테마", () => {
   });
 
   it("관리자 머리: 나다움 로고(alt NADAUM)와 '관리자 콘솔' 배지(AGY msg_ed6cda9e89ef), 탭 8개(공개 상담·접수 설정·운영 상태 포함)·제목·기존 읽기 전용 안내", () => {
-    const h = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "P4 실행 현황", lead: "설명" }));
+    const h = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 관리", lead: "설명" }));
     expect(h).toMatch(/<img[^>]*alt="NADAUM"[^>]*src="\/brand\/nadaum\/nadaum-logo\.svg"|src="\/brand\/nadaum\/nadaum-logo\.svg"[^>]*alt="NADAUM"/);
     expect(h).toContain("관리자 콘솔");
     expect(h).not.toContain("관리자 · 읽기 전용");

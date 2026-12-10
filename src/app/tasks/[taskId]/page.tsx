@@ -16,6 +16,7 @@ import { formatDateTimeIn } from "../../_components/format-time";
 import styles from "../../ui.module.css";
 import { DeliveryPanel } from "./delivery-panel";
 import { FunnelSection } from "./funnel-section";
+import { LOGO_RESULT_COPY, readLastLogoInput, readLogoResult } from "./logo-result-model";
 import { ProductionBriefArea } from "./production-brief-section";
 import { WebCopyArea } from "./web-copy-section";
 import { DesignAssetArea } from "./design-assets-section";
@@ -242,7 +243,9 @@ function EmptyResult() {
 }
 
 function LogoInput({ detail }: { detail: TaskDetail }) {
-  const d = logoDefaults(detail);
+  // 지난 입력은 형식이 맞을 때만 쓴다(아니면 프로필 기본값). 형식이 달라도 폼은 열려 다시 만들 수 있다
+  const last = readLastLogoInput(detail.versions[0]?.content);
+  const d = last ?? logoDefaults({ ...detail, versions: [] });
   const list = (v: string[]) => v.join("\n");
   return (
     <section className={styles.section} aria-labelledby="logo-input">
@@ -250,7 +253,7 @@ function LogoInput({ detail }: { detail: TaskDetail }) {
         로고 입력
       </h2>
       {/* UX-SCENARIO-AUDIT-05 C1: 실제로 무엇에서 채웠는지(logoDefaults 순서)에 맞춰 안내한다 */}
-      <p className={styles.muted}>{logoPrefillNote({ hasLastInput: Boolean(detail.versions[0]?.content?.input), hasProfile: Boolean(detail.profile) })}</p>
+      <p className={styles.muted}>{logoPrefillNote({ hasLastInput: Boolean(last), hasProfile: Boolean(detail.profile) })}</p>
       <fieldset className={styles.row} aria-label="생성 방식">
         <label>
           <input type="radio" name="mode-display" defaultChecked readOnly /> 입력 조합으로 만들기
@@ -302,7 +305,8 @@ function ResultView({
   timeZone: string;
 }) {
   const approved = detail.artifact?.approved_version_id === version.id;
-  const c = version.content;
+  // 형식이 다른 결과는 이 영역만 안내로 바꾼다(D-RS1). 복사·고치기·승인은 읽을 수 있는 결과에서만
+  const c = readLogoResult(version.content);
   return (
     <section className={styles.section} aria-labelledby="result">
       <div className={styles.header}>
@@ -318,26 +322,36 @@ function ResultView({
         {GENERATOR_LABELS[version.generator] ?? version.generator} · {formatDateTimeIn(version.created_at, timeZone)}
       </p>
 
-      {c.missingInformation.length > 0 && (
+      {!c && (
+        <p className={styles.notice} role="note">
+          {LOGO_RESULT_COPY.unreadable}
+        </p>
+      )}
+
+      {c && c.missingInformation.length > 0 && (
         <div className={styles.notice} role="note">
           <strong>확인이 필요한 정보:</strong> {c.missingInformation.map((m) => m.label).join(", ")}
         </div>
       )}
 
-      <h3>브리프</h3>
-      <pre id="result-brief" className={styles.pre}>
-        {c.brief}
-      </pre>
-      <CopyButton targetId="result-brief" label="브리프 복사" />
+      {c && (
+        <>
+          <h3>브리프</h3>
+          <pre id="result-brief" className={styles.pre}>
+            {c.brief}
+          </pre>
+          <CopyButton targetId="result-brief" label="브리프 복사" />
 
-      <h3>이미지 생성 프롬프트</h3>
-      <pre id="result-prompt" className={styles.pre}>
-        {c.imagePrompt}
-      </pre>
-      <CopyButton targetId="result-prompt" label="프롬프트 복사" />
-      <p className={styles.muted}>이 프롬프트를 이미지 생성 도구에 붙여 넣어 시안을 만듭니다. 이 앱은 이미지를 만들지 않습니다.</p>
+          <h3>이미지 생성 프롬프트</h3>
+          <pre id="result-prompt" className={styles.pre}>
+            {c.imagePrompt}
+          </pre>
+          <CopyButton targetId="result-prompt" label="프롬프트 복사" />
+          <p className={styles.muted}>이 프롬프트를 이미지 생성 도구에 붙여 넣어 시안을 만듭니다. 이 앱은 이미지를 만들지 않습니다.</p>
+        </>
+      )}
 
-      {isCurrent && detail.artifact && (
+      {c && isCurrent && detail.artifact && (
         <>
           <details>
             <summary>직접 고치기 (새 버전으로 저장)</summary>

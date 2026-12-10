@@ -1,5 +1,6 @@
 import "server-only";
 import { encodeCursor, PAGE_SIZE, type Cursor } from "@/domain/paging";
+import { purgeExpiredTrash } from "@/features/assets/server";
 import { requireWorkspace } from "@/server/auth/session";
 import { escapeLike, fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
@@ -15,6 +16,47 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 
 export const ASSET_KINDS = ["file", "url", "text"] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
+
+/** ASSET-LIB-02 분류(DB source_assets.category 자동 계산). 메모는 문서, 링크는 파일 */
+export const ASSET_CATEGORIES = ["image", "audio", "video", "document", "file"] as const;
+export type AssetCategory = (typeof ASSET_CATEGORIES)[number];
+export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = { image: "이미지", audio: "음악", video: "영상", document: "문서", file: "파일" };
+
+/** 정렬: 최신(기본, 이어 보기 기준값) · 오래된 · 이름 · 크기(큰 것부터) · 분류 */
+export const LIBRARY_SORTS = ["new", "old", "name", "size", "category"] as const;
+export type LibrarySort = (typeof LIBRARY_SORTS)[number];
+export const LIBRARY_SORT_LABELS: Record<LibrarySort, string> = { new: "최신순", old: "오래된순", name: "이름순", size: "크기순", category: "분류순" };
+
+/** 썸네일 서명 주소 유효 시간(초) */
+const THUMB_TTL = 600;
+
+/** 업무실 자료 파일 전체 상한(DB reserve_source_upload 의 QUOTA_EXCEEDED 와 같은 값) */
+export const LIBRARY_QUOTA_BYTES = 500 * 1024 * 1024;
+
+/**
+ * 용량 막대(AGY 1안 "사용 / 500MB"). DB 상한 계산과 같은 기준: 저장소에 남아 있는 파일(휴지통 포함, 영구 삭제 전).
+ * 진행 중 예약은 빼고 본다(올리는 중인 파일은 확정 전이라 화면 막대에는 넣지 않는다).
+ */
+export async function getLibraryUsage(): Promise<{ usedBytes: number; limitBytes: number }> {
+  const { workspace } = await requireWorkspace();
+  const sb = await createSupabaseServerClient();
+  // shortcut: 집계 RPC 없이 크기 칸만 1000줄씩 읽어 더한다(PostgREST 한 번 최대 1000줄). 파일이 수만 개가 되면 집계 RPC 로 바꾼다
+  let used = 0;
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb
+      .from("source_assets")
+      .select("bytes")
+      .eq("workspace_id", workspace.id)
+      .eq("kind", "file")
+      .is("purged_at", null)
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw new Error(`자료실 용량을 불러오지 못했습니다: ${error.message}`);
+    for (const r of data ?? []) used += Number(r.bytes ?? 0);
+    if ((data ?? []).length < 1000) break;
+  }
+  return { usedBytes: used, limitBytes: LIBRARY_QUOTA_BYTES };
+}
 
 export interface Page<T> {
   items: T[];
@@ -42,52 +84,106 @@ export interface LibraryItem {
   client_name: string | null;
   project_id: string | null;
   project_title: string | null;
+  /** ASSET-LIB-02 분류 */
+  category: AssetCategory;
+  /** 휴지통에 넣은 시각(휴지통 보기에서만 값이 있다). 영구 삭제까지 남은 날 = TRASH_KEEP_DAYS - 지난 날 */
+  deleted_at: string | null;
+  /** 썸네일·미리보기용 10분짜리 서명 주소. 이미지·영상·음악·PDF 이고 저장이 끝난 파일만, 그 밖은 null */
+  thumb_url: string | null;
 }
 
-export async function listLibrary(
-  opts: { kind?: AssetKind | null; q?: string | null; cursor?: Cursor | null } = {},
-): Promise<Page<LibraryItem>> {
+export interface LibraryOptions {
+  kind?: AssetKind | null;
+  category?: AssetCategory | null;
+  q?: string | null;
+  sort?: LibrarySort | null;
+  /** true 면 휴지통(영구 삭제 전) 목록 */
+  trash?: boolean;
+  /** 최신순에서만 쓰는 이어 보기 기준값 */
+  cursor?: Cursor | null;
+  /** 최신순이 아닐 때 쪽 번호(1부터) */
+  page?: number | null;
+}
+
+const thumbable = (r: { kind: string; mime: string | null; upload_status: string; category: string }) =>
+  r.kind === "file" && r.upload_status === "stored" && (r.category === "image" || r.category === "video" || r.category === "audio" || r.mime === "application/pdf");
+
+/**
+ * 자료실 목록. 영구 삭제한 자료는 어디에도 보이지 않는다. 휴지통은 trash: true 일 때만.
+ * 최신순은 기존처럼 (시각, 고유번호) 이어 보기(nextCursor), 다른 정렬은 쪽 번호(nextPage).
+ */
+export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<LibraryItem> & { nextPage: number | null }> {
   const { workspace } = await requireWorkspace();
+  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 한다). 실패해도 목록은 보여 준다
+  await purgeExpiredTrash().catch((e) => console.error("[listLibrary.purgeExpired]", e));
   const sb = await createSupabaseServerClient();
   const q = opts.q?.trim();
+  const sort: LibrarySort = opts.sort ?? "new";
 
-  const filter = <T extends { eq: (c: string, v: string) => T; ilike: (c: string, v: string) => T }>(query: T) => {
-    let out = query.eq("workspace_id", workspace.id);
+  type Q = { eq: (c: string, v: string) => Q; ilike: (c: string, v: string) => Q; is: (c: string, v: null) => Q; not: (c: string, op: string, v: null) => Q };
+  const filter = <T extends Q>(query: T): T => {
+    let out = query.eq("workspace_id", workspace.id).is("purged_at", null);
+    out = opts.trash ? out.not("deleted_at", "is", null) : out.is("deleted_at", null);
     if (opts.kind) out = out.eq("kind", opts.kind);
+    if (opts.category) out = out.eq("category", opts.category);
     // CR08: 화면에 보이는 이름(display_name)으로 찾는다. LIKE 특수문자(%, _, \)는 글자 그대로.
     if (q) out = out.ilike("display_name", `%${escapeLike(q)}%`);
-    return out;
+    return out as T;
   };
 
   let query = filter(
     sb
       .from("source_assets")
       .select(
-        "id, kind, display_name, url, mime, bytes, upload_status, extraction_status, created_at, client_id, project_id, clients!source_assets_workspace_id_client_id_fkey(name), projects!source_assets_workspace_id_project_id_fkey(title)",
+        "id, kind, display_name, url, mime, bytes, upload_status, extraction_status, created_at, client_id, project_id, category, deleted_at, object_key, clients!source_assets_workspace_id_client_id_fkey(name), projects!source_assets_workspace_id_project_id_fkey(title)",
       ),
   );
-  if (opts.cursor) query = query.or(afterCursor("created_at", opts.cursor));
+  const pageNo = Math.max(1, Math.floor(opts.page ?? 1));
+  if (sort === "new") {
+    if (opts.cursor) query = query.or(afterCursor("created_at", opts.cursor));
+    query = query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(PAGE_SIZE + 1);
+  } else {
+    if (sort === "old") query = query.order("created_at", { ascending: true });
+    if (sort === "name") query = query.order("display_name", { ascending: true, nullsFirst: false });
+    if (sort === "size") query = query.order("bytes", { ascending: false, nullsFirst: false });
+    if (sort === "category") query = query.order("category", { ascending: true }).order("created_at", { ascending: false });
+    query = query.order("id", { ascending: true }).range((pageNo - 1) * PAGE_SIZE, pageNo * PAGE_SIZE); // 한 개 더 읽어 다음 쪽 여부를 안다
+  }
   const [{ data, error }, { count, error: countError }] = await Promise.all([
-    query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(PAGE_SIZE + 1),
+    query,
     filter(sb.from("source_assets").select("id", { count: "exact", head: true })),
   ]);
   if (error || countError) throw new Error(`자료실을 불러오지 못했습니다: ${(error ?? countError)!.message}`);
 
-  type Row = Omit<LibraryItem, "client_name" | "project_title"> & {
+  type Row = Omit<LibraryItem, "client_name" | "project_title" | "thumb_url"> & {
+    object_key: string | null;
     clients: { name: string } | null;
     projects: { title: string } | null;
   };
   const rows = data as unknown as Row[];
   const page = rows.slice(0, PAGE_SIZE);
+  const more = rows.length > PAGE_SIZE;
   const last = page[page.length - 1];
+
+  // 썸네일 서명 주소는 한 번에 만든다(쪽당 최대 50개). 실패해도 목록은 보여 준다
+  const keys = page.filter(thumbable).map((r) => r.object_key!).filter(Boolean);
+  const thumbs = new Map<string, string>();
+  if (keys.length) {
+    const s = await sb.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL);
+    if (s.error) console.error("[listLibrary.thumbs]", s.error.message);
+    for (const x of s.data ?? []) if (x.path && x.signedUrl && !x.error) thumbs.set(x.path, x.signedUrl);
+  }
+
   return {
-    items: page.map(({ clients, projects, ...r }) => ({
+    items: page.map(({ clients, projects, object_key, ...r }) => ({
       ...r,
       client_name: clients?.name ?? null,
       project_title: projects?.title ?? null,
+      thumb_url: object_key && thumbable(r) ? (thumbs.get(object_key) ?? null) : null,
     })),
     total: count ?? 0,
-    nextCursor: rows.length > PAGE_SIZE && last ? encodeCursor({ at: last.created_at, id: last.id }) : null,
+    nextCursor: sort === "new" && more && last ? encodeCursor({ at: last.created_at, id: last.id }) : null,
+    nextPage: sort !== "new" && more ? pageNo + 1 : null,
   };
 }
 

@@ -84,6 +84,11 @@
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
+/* 날짜칸: Chromium 은 달력 아이콘 정지점에서 칸의 :focus-visible 을 끈다. 칸 안에 초점이 있는 동안 외곽선 유지(AGY ACCESSIBILITY-DATE-INPUT-REVIEW-01) */
+.theme input[type="date"]:focus-within {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
 
 /* 공용 머리글 메뉴 글자는 테마별 고정값(!important)이라 관리자 안에서 밝은 보조색으로 맞춘다(#B5ACC6 8:1+) */
 :root .theme.theme [class*="navLink"] {

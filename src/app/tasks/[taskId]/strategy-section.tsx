@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { emptyStrategyForm } from "@/contracts/p2-strategy-form";
 import { GENERATOR_LABELS } from "@/domain/state/labels";
-import { rebuildStrategyInput, strategyInputToForm, strategyViewFromContent, type SectionView, type StrategyView } from "@/domain/strategy";
+import { rebuildStrategyInput, strategyInputToForm, strategyProfileRef, strategyViewFromContent, type SectionView, type StrategyView } from "@/domain/strategy";
 import { generateStrategyAction, saveStrategyEditAction } from "@/features/strategy/actions";
 import { getStrategyContext, type AssetOption, type ProfileOption } from "@/features/strategy/server";
 import { decideAction } from "@/features/tasks/actions";
@@ -91,10 +91,11 @@ function StrategyResult({
 }) {
   // 저장된 상태·질문은 믿지 않고 사실·추정에서 다시 계산한다(N1)
   const view = strategyViewFromContent(version.content, project);
-  const ref = (version.content as unknown as { profileRef?: { id?: string; version?: number } }).profileRef;
+  // 프로필 참조는 검사를 거친 다시 세운 입력에서만(저장 content 가 JSON null 이어도 예외 없음)
+  const input = rebuildStrategyInput(version.content, project);
+  const ref = strategyProfileRef(input);
   const refProfile = profiles.find((p) => p.id === ref?.id);
   const approved = detail.artifact?.approved_version_id === version.id;
-  const input = rebuildStrategyInput(version.content, project);
 
   return (
     <section className={styles.section} aria-labelledby="strategy-result">

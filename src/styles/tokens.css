@@ -66,7 +66,8 @@
   --info-text: #0369a1;
 
   /* Accessibility Focus Ring (WCAG 2.1 AA) */
-  --focus-ring-color: #f59e0b;
+  /* FOCUS-RING-LIGHT-01(AGY msg_0d8f7f918bb3): 밝은 바탕 4곳 모두 3:1 이상(최저 머리 메뉴 #0f172a 3.56:1). 다크는 아래에서 #f59e0b */
+  --focus-ring-color: #b45309;
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
 
@@ -132,6 +133,7 @@
    5. Dark Theme Overrides (Attribute & Media Query)
    ========================================================================== */
 [data-theme="dark"] {
+  --focus-ring-color: #f59e0b; /* 다크 초점선은 기존 앰버 유지 */
   --bg-app: #040508;
   --bg-surface: #0e121c;
   --bg-subtle: #161d2e;
@@ -179,6 +181,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --focus-ring-color: #f59e0b;
     --bg-app: #040508;
     --bg-surface: #0e121c;
     --bg-subtle: #161d2e;
