@@ -32,6 +32,7 @@ const MSG = {
   unavailable: "지금은 온라인 상담 접수를 받을 수 없습니다. 잠시 후 다시 시도해 주세요.",
   error: "상담 신청을 저장하지 못했습니다. 입력하신 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.",
   tooFast: "잠시 후 다시 시도해 주세요.",
+  fillFast: "너무 빨리 보내셨습니다. 몇 초 뒤 다시 보내 주세요.",
   validation: "입력 내용을 확인해 주세요.",
   // ADMIN-BATCH1(20261129001000): 관리자가 접수를 끈 경우. 대체 연락처는 화면이 getPublicInquiryIntake() 로 읽어 함께 보여 준다
   closed: "지금은 온라인 상담 접수를 잠시 쉬고 있습니다. 안내된 연락처로 문의해 주세요.",
@@ -55,6 +56,12 @@ type RpcCaller = {
   rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
 };
 
+// QA-ADMIN-PURPOSE-01 P6: DB 의 「잠시 후」 거절에 기다릴 기준을 붙인다(창 크기는 submit_public_inquiry 의 10분·1시간 interval)
+const RATE_WAIT: Record<string, string> = {
+  "잠시 후 다시 시도해 주세요": "짧은 시간에 여러 번 보내셨습니다. 약 10분 뒤 다시 시도해 주세요.",
+  "지금 접수가 많습니다. 잠시 후 다시 시도해 주세요": "지금 접수가 많습니다. 약 1시간 뒤 다시 시도해 주세요.",
+};
+
 /** DB 오류 → 화면 결과. "VALIDATION: 칸: 문구" 는 그 칸에 단다 */
 export function submitErrorFromDb(error: { code?: string; message: string }): PublicInquirySubmitResult {
   const m = /^\s*([A-Z_]+):\s*(.*)$/s.exec(error.message ?? "");
@@ -67,6 +74,8 @@ export function submitErrorFromDb(error: { code?: string; message: string }): Pu
     return { ok: false, reason: "validation", message: MSG.validation, fieldErrors };
   }
   if (head === "RATE_LIMITED") {
+    const wait = RATE_WAIT[detail];
+    if (wait) return { ok: false, reason: "rate_limited", message: wait };
     return { ok: false, reason: "rate_limited", message: /[가-힣]/.test(detail) ? (/[.다요]$/.test(detail) ? detail : `${detail}.`) : MSG.tooFast };
   }
   if (head === "INTAKE_CLOSED") return { ok: false, reason: "unavailable", message: MSG.closed };
@@ -88,7 +97,7 @@ export async function submitPublicInquiry(
   const now = meta.now ?? Date.now();
   if ((meta.honeypot ?? "").trim() !== "") return { ok: false, reason: "rate_limited", message: MSG.tooFast };
   if (typeof meta.startedAt === "number" && Number.isFinite(meta.startedAt) && now - meta.startedAt < MIN_FILL_MS) {
-    return { ok: false, reason: "rate_limited", message: MSG.tooFast };
+    return { ok: false, reason: "rate_limited", message: MSG.fillFast };
   }
 
   const input = normalizePublicInquiryInput(raw);
