@@ -128,7 +128,7 @@ function NavTab({ item, current }: { item: NavItem; current: AdminHref }) {
   );
 }
 
-/** noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
+/** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   current,
   title,
@@ -195,9 +195,11 @@ export function AdminHeader({
         <strong className={ad.purposeLabel}>{current === DEV.href ? "개발자 도구" : "이 화면에서 하는 일"}</strong> {ADMIN_PURPOSE[current]}
       </p>
       <p className={styles.muted}>{lead}</p>
-      <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
-        {notice}
-      </p>
+      {notice && (
+        <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
+          {notice}
+        </p>
+      )}
     </>
   );
 }
