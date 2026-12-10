@@ -93,7 +93,7 @@ export async function uploadCaseImageAction(caseId: string, fd: FormData): Promi
   if (typeof caseId !== "string" || !UUID.test(caseId)) return { ok: false, message: "사례를 먼저 저장해 주세요." };
   if (!(file instanceof File) || !IMAGE_TYPES[file.type]) return { ok: false, message: "webp·jpg·png 사진만 올릴 수 있습니다." };
   if (file.size > 5 * 1024 * 1024) return { ok: false, message: "사진은 5MB까지 올릴 수 있습니다." };
-  const key = `${caseId}/${randomUUID().replaceAll("-", "")}.${IMAGE_TYPES[file.type]}`;
+  const key = `${caseId.toLowerCase()}/${randomUUID().replaceAll("-", "")}.${IMAGE_TYPES[file.type]}`;
   const sb = await createSupabaseServerClient();
   const { error } = await sb.storage.from("public-cases").upload(key, file, { contentType: file.type, upsert: false });
   if (error) {
