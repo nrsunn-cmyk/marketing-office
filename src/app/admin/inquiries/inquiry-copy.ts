@@ -77,6 +77,8 @@ export const INQ_COPY = {
   searchOn: "찾기 결과입니다. 상태 탭 건수는 전체 기준입니다.",
   // ADM-A2 업무실로 옮기기(주인님 결정 2026-11-30 업무실 하나, AGY 원안 확정 COPY-CONFIRM-BATCH-06)
   convertHeading: "업무실로 옮기기",
+  // QA-ADMIN-PURPOSE-01 P1(AGY HANDOFF-FRONT.md 3-2절): 옮기기는 고객 진행 조회와 무관
+  convertScope: "내부 제작팀이 작업할 업무실 고객·제작 프로젝트를 만듭니다. 고객 진행 조회(/progress)에는 영향이 없으며, 고객에게는 「② 의뢰 진행」 단계가 보입니다.",
   convertHint: "계약이 되면 이 상담으로 내 업무실에 고객과 고객 프로젝트를 만듭니다. 담당자·연락처·요청 내용은 고객 설명에 복사됩니다. 상담을 나중에 지워도 고객·프로젝트는 남습니다.",
   convertClientName: "고객 이름",
   convertProjectTitle: "프로젝트 제목",
@@ -86,7 +88,7 @@ export const INQ_COPY = {
   convertAlready: "이미 옮긴 상담입니다. 처음 만든 고객·프로젝트를 그대로 둡니다.",
   convertedAt: (at: string, by: string | null) => `${at}에 업무실로 옮겼습니다(${by ?? "관리자"}).`,
   convertClientLink: "고객 보기",
-  convertProjectLink: "프로젝트 보기",
+  convertProjectLink: "업무실 제작 프로젝트 보기",
   convertLoadError: "옮긴 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
   // CSV 내보내기(주인님 결정 2026-11-30, AGY 원안 확정 COPY-CONFIRM-BATCH-06)
   exportHeading: "CSV 내려받기",

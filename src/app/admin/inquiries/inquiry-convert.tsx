@@ -30,6 +30,8 @@ export function InquiryConvertPanel({
       <h3 id="inq-convert" className={ad.followupHeading}>
         {C.convertHeading}
       </h3>
+      {/* QA-ADMIN-PURPOSE-01 P1: 의뢰 진행(고객이 보는 것)과 업무실 제작 프로젝트가 다르다는 것을 늘 보인다 */}
+      <p className={styles.muted}>{C.convertScope}</p>
       {conversion === undefined ? (
         <p className={styles.error} role="alert">
           {C.convertLoadError}

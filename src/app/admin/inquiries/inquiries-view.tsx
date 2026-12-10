@@ -388,7 +388,7 @@ function Detail({
         <p className={styles.muted}>고른 서비스마다 의뢰 진행 건이 만들어져 있습니다. 단계·필요 문서·작업 결과물은 의뢰 진행에서 관리합니다.</p>
         <p>
           <Link href={`/admin/projects?inquiry=${r.id}`} className={styles.secondaryButton}>
-            이 상담의 의뢰 진행 보기
+            의뢰 진행 보기
           </Link>
         </p>
       </section>
