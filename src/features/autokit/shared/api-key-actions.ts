@@ -5,7 +5,6 @@ import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { ALL_PROVIDERS, deleteUserApiKey, saveUserApiKey, type ApiKeyProvider } from "@/features/autokit/shared/api-keys";
 import { attachSchedulers, detachSchedulers } from "@/features/autokit/shared/scheduler";
 
-const SETTINGS = "/admin/autokit/threads/settings";
 const CRON: ApiKeyProvider = "cronjob_org_api_key";
 
 export interface SaveApiKeyState {
@@ -32,7 +31,7 @@ export async function saveApiKeyAction(_prev: SaveApiKeyState, formData: FormDat
       return { error: `키는 저장했지만 예약 실행 작업을 켜지 못했습니다. ${e instanceof Error ? e.message : ""}`.trim() };
     }
   }
-  revalidatePath(SETTINGS);
+  revalidatePath("/admin/autokit", "layout");
   return { success: true };
 }
 
@@ -42,5 +41,5 @@ export async function deleteApiKeyAction(formData: FormData) {
   if (!ALL_PROVIDERS.includes(provider)) return;
   if (provider === CRON) await detachSchedulers(user.id);
   await deleteUserApiKey(user.id, provider);
-  revalidatePath(SETTINGS);
+  revalidatePath("/admin/autokit", "layout");
 }

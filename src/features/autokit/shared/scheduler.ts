@@ -11,6 +11,7 @@ import { createClient } from "./supabase";
  */
 const PROGRAMS = {
   threads: { posts: "autokit_threads_posts", title: "나다움 쓰레드 예약 발행(1분)" },
+  insta: { posts: "autokit_insta_posts", title: "나다움 인스타 예약 발행(1분)" },
 } as const;
 export type SchedulerProgram = keyof typeof PROGRAMS;
 const TABLE = "autokit_member_scheduler";

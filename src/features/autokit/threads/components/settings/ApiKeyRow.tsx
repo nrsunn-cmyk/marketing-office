@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/features/autokit/threads/components/ui/Button";
 import { Input } from "@/features/autokit/threads/components/ui/Input";
-import { saveApiKeyAction, deleteApiKeyAction, type SaveApiKeyState } from "@/features/autokit/threads/lib/actions/settings";
+import { saveApiKeyAction, deleteApiKeyAction, type SaveApiKeyState } from "@/features/autokit/shared/api-key-actions";
 import type { ApiKeyProvider } from "@/features/autokit/shared/api-keys";
 
 interface ApiKeyRowProps {

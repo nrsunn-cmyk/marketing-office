@@ -60,6 +60,27 @@ describe("쓰레드 예약 실행", () => {
   });
 });
 
+describe("인스타 예약 실행", () => {
+  const TOKEN = "ak_" + "c".repeat(64);
+  const anon = (sql: string, args: unknown[]) => asUser(db, null, (tx) => tx.query<{ r: never }>(`select ${sql} as r`, args)).then((x) => x.rows[0]!.r as unknown);
+
+  it("이미지를 순서대로 내주고, 다른 도구의 토큰·남의 글은 안 되고, 게시 시각을 적는다", async () => {
+    await asUser(db, admin, (tx) => tx.query("insert into public.autokit_member_scheduler (user_id, program, token_hash, active) values ($1, 'insta', encode(sha256(convert_to($2, 'UTF8')), 'hex'), true)", [admin, TOKEN]));
+    const id = (await asUser(db, admin, (tx) => tx.query<{ id: string }>("insert into public.autokit_insta_posts (user_id, caption, hashtags, status, scheduled_at) values ($1, '글', '{태그}', 'scheduled', now() - interval '1 minute') returning id", [admin]))).rows[0]!.id;
+    await asUser(db, admin, (tx) => tx.query("insert into public.autokit_insta_post_slides (post_id, user_id, slide_order, image_url) values ($1, $2, 2, 'u2'), ($1, $2, 1, 'u1')", [id, admin]));
+    await expect(asUser(db, admin2, (tx) => tx.query("insert into public.autokit_insta_post_slides (post_id, user_id, slide_order, image_url) values ($1, $2, 3, 'x')", [id, admin2]))).rejects.toThrow(/foreign key/);
+    expect(await anon("public.autokit_insta_claim($1)", ["ak_" + "a".repeat(64)])).toBeNull(); // 쓰레드 토큰
+    expect(await anon("public.autokit_insta_claim($1)", [TOKEN])).toMatchObject({ userId: admin, posts: [{ id, caption: "글", hashtags: ["태그"], image_urls: ["u1", "u2"] }] });
+    expect(await anon("public.autokit_insta_claim($1)", [TOKEN])).toMatchObject({ posts: [] });
+    await anon("public.autokit_insta_finish($1, $2, $3)", [TOKEN, id, JSON.stringify({ ok: true, mediaId: "m1", permalink: "p1" })]);
+    expect((await db.query("select status, ig_media_id, published_at is not null as at from public.autokit_insta_posts where id = $1", [id])).rows[0]).toEqual({ status: "published", ig_media_id: "m1", at: true });
+    expect(await anon("public.autokit_insta_idle($1)", [TOKEN])).toBe(true);
+  });
+  it("비관리자는 인스타 표에 못 쓴다", async () => {
+    await expect(asUser(db, member, (tx) => tx.query("insert into public.autokit_insta_posts (user_id, caption) values ($1, 'x')", [member]))).rejects.toThrow();
+  });
+});
+
 describe("자동화 도구 권한", () => {
   it("관리자는 본인 것을 저장하고 본인만 본다", async () => {
     await addKey(admin);

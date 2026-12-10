@@ -353,3 +353,15 @@
   & :is(input[type="checkbox"], input[type="radio"]) { color-scheme: light; }
   & button.bg-white { border: 1px solid #d4d4d4; }
 }
+
+/* 인스타(원본 globals.css 의 바탕·입체 단추) */
+.ak-insta {
+  background: #0d0f17;
+  color: #f1f5f9;
+  & .btn-3d-primary, & .btn-3d-insta-sunset { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: linear-gradient(135deg, #c9245d 0%, #d81414 100%); color: #ffffff !important; font-weight: 800; border-radius: 0.75rem; border-bottom: 4px solid #9e1045; box-shadow: 0 4px 15px rgba(225, 48, 108, 0.4); cursor: pointer; }
+  & :is(.btn-3d-primary, .btn-3d-insta-sunset):hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  & :is(.btn-3d-primary, .btn-3d-insta-sunset):disabled { opacity: 0.6; cursor: not-allowed; }
+  & :is(.btn-create-key, .btn-platform-signup) { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 8px; white-space: nowrap; color: #cbd5e1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); }
+  & .btn-create-key { color: #38bdf8; background: rgba(14, 165, 233, 0.12); border-color: rgba(56, 189, 248, 0.35); }
+  & :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { color-scheme: dark; }
+}

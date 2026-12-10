@@ -164,6 +164,11 @@ export const LATER_TABLES = [
   "autokit_threads_candidates",
   "autokit_newsblur_accounts",
   "autokit_member_scheduler",
+  // 20261211008000_autokit_insta(access_token 은 암호문)
+  "autokit_insta_accounts",
+  "autokit_insta_posts",
+  "autokit_insta_post_slides",
+  "autokit_insta_candidates",
 ] as const;
 
 export const TABLES = [
