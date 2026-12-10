@@ -306,6 +306,13 @@ describe.skipIf(!hasRollback)("되돌림", () => {
   it("rollback 파일을 적용하면 새 표·함수·트리거가 사라지고 접수는 그대로 된다", async () => {
     // P5(파일) 표가 자료 표에 걸려 있으므로 P5 되돌림을 먼저(저장소 파일은 서버가 먼저 지운다고 보고 비운다)
     // 007000(파일 보안 수정) → 006000(관리자 화면 보강) → 005000(파일) 순으로 먼저 되돌린다
+    // 20261210003000(공개 사례)이 의뢰 진행 표를 참조하므로 가장 먼저 되돌린다(파일이 없는 PC 에서는 건너뜀)
+    const flowB = join(import.meta.dirname, "..", "..", "..", "..", "..", "Plan", "Claude-Backend-20261210", "FLOW-B-IMPL-01", "rollback_20261210003000.sql");
+    try {
+      await db.exec(readFileSync(flowB, "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
     await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201004000", "rollback_20261201007000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
     await db.exec(readFileSync(ROLLBACK.replace("rollback_20261201004000", "rollback_20261201006000"), "utf8").replace(/^delete from supabase_migrations.*$/m, ""));
     await db.exec("delete from storage.objects where bucket_id = 'client-progress'");

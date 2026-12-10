@@ -38,3 +38,16 @@ export async function createSupabaseServerClient(opts: { snapshot?: boolean; tim
     },
   });
 }
+
+/**
+ * 쿠키를 읽지 않는 익명 클라이언트(FLOW-B 공개 사례 목록·상세). 쿠키를 안 읽으니 홈·/works 가 캐시(revalidate)될 수 있다.
+ * 익명 권한(publishable key)뿐이라 공개 RPC 만 부를 수 있다(C05 그대로).
+ */
+export async function createSupabaseAnonClient(opts: { timeoutMs?: number } = {}) {
+  const { url, publishableKey } = supabasePublicEnv();
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient<Database>(url, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    ...(opts.timeoutMs ? { global: { fetch: timeoutFetch(opts.timeoutMs) } } : {}),
+  });
+}
