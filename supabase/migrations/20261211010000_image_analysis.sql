@@ -155,7 +155,7 @@ begin
    where r.workspace_id = ws
      and r.created_at >= (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul');
   if n >= lim.daily_runs then
-    raise exception 'RATE_LIMITED: 오늘 AI 이미지 분석 횟수(%번)를 다 썼습니다. 내일 다시 쓸 수 있습니다', lim.daily_runs using errcode = 'P0001';
+    raise exception 'RATE_LIMITED: 오늘 이미지 설명 분석 횟수(%번)를 모두 사용했습니다. 내일 다시 이용할 수 있습니다', lim.daily_runs using errcode = 'P0001';
   end if;
   select l.monthly_cap_usd_micro into cap from app.brief_copy_limits() l;
   if app.workspace_ai_month_cost(ws) + est > cap then

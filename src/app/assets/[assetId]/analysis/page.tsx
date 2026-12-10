@@ -11,13 +11,13 @@ import { CopyButton } from "../../../_components/copy-button";
 import { formatDateTimeIn } from "../../../_components/format-time";
 import styles from "../../../ui.module.css";
 
-export const metadata: Metadata = { title: "AI 이미지 분석" };
+export const metadata: Metadata = { title: "이미지 설명 분석" };
 
 const STATUS_LABELS: Record<string, string> = {
   reserved: "분석 중",
   succeeded: "완료",
-  rejected: "형식 검사 탈락",
-  refused: "AI 거절",
+  rejected: "결과 형식 오류",
+  refused: "AI 분석 불가",
   failed: "실패",
 };
 
@@ -67,7 +67,7 @@ async function Body({ params }: { params: PageProps<"/assets/[assetId]/analysis"
     <>
       <section className={styles.section} aria-labelledby="img-analysis-title">
         <h1 id="img-analysis-title" className={`${styles.title} ${styles.titleWrap}`}>
-          AI 이미지 분석
+          이미지 설명 분석
         </h1>
         <p className={styles.muted}>{asset.name}</p>
         {blockReason ? (
@@ -130,7 +130,7 @@ function ResultView({ run, timezone }: { run: ImageAnalysisRunView; timezone: st
     <section className={styles.section} aria-labelledby="img-analysis-result" data-image-analysis-result="">
       <h2 id="img-analysis-result">분석 결과</h2>
       <p className={styles.muted}>
-        {formatDateTimeIn(run.createdAt, timezone)} · {run.model} · AI 초안이니 확인한 뒤 쓰세요.
+        {formatDateTimeIn(run.createdAt, timezone)} · {run.model} · AI 초안이므로 확인한 뒤 사용해 주세요.
       </p>
       <dl className={styles.facts}>
         <div>
@@ -138,9 +138,9 @@ function ResultView({ run, timezone }: { run: ImageAnalysisRunView; timezone: st
           <dd>{r.summary}</dd>
         </div>
         <div>
-          <dt>대체 텍스트</dt>
+          <dt>사진 설명 글(대체 텍스트)</dt>
           <dd>
-            <span id="img-alt-text">{r.altText}</span> <CopyButton targetId="img-alt-text" label="대체 텍스트 복사" />
+            <span id="img-alt-text">{r.altText}</span> <CopyButton targetId="img-alt-text" label="사진 설명 복사" />
           </dd>
         </div>
         <div>

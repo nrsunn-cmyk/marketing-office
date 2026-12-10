@@ -191,7 +191,7 @@ describe("한도", () => {
       await asA((tx) => reserve(tx, x, hash(100 + i)));
     }
     const last = await addImage(a);
-    await expectDbError(asA((tx) => reserve(tx, last, hash(99))), /RATE_LIMITED: 오늘 AI 이미지 분석 횟수\(20번\)/);
+    await expectDbError(asA((tx) => reserve(tx, last, hash(99))), /RATE_LIMITED: 오늘 이미지 설명 분석 횟수\(20번\)를 모두 사용했습니다/);
     // 다른 업무실은 영향 없음
     const bImg = await addImage(b);
     await expect(asB((tx) => reserve(tx, bImg, hash(99)))).resolves.toMatchObject({ reused: false });

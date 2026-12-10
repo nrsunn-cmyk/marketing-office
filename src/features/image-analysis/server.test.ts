@@ -130,7 +130,7 @@ describe("analyzeImage 흐름", () => {
 
   it("키·서명 키가 없으면 기능 꺼짐(호출기 없이)", async () => {
     vi.stubEnv("BRIEF_COPY_SIGNING_KEY", "");
-    expect(await analyzeImage("a1")).toMatchObject({ ok: false, message: expect.stringMatching(/아직 켜져 있지 않습니다/) });
+    expect(await analyzeImage("a1")).toMatchObject({ ok: false, message: expect.stringMatching(/아직 준비 중입니다/) });
     expect(st.rpc).toHaveLength(0);
   });
 
@@ -140,7 +140,7 @@ describe("analyzeImage 흐름", () => {
     vi.stubEnv("OPENAI_API_KEY", "synthetic-key");
     vi.stubEnv("GEMINI_API_KEY", "synthetic-key");
     expect(listImageAnalysisChoices()).toEqual([]);
-    expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" })).toMatchObject({ ok: false, message: expect.stringMatching(/아직 켜져 있지 않습니다/) });
+    expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" })).toMatchObject({ ok: false, message: expect.stringMatching(/아직 준비 중입니다/) });
     expect(st.rpc).toHaveLength(0);
   });
 

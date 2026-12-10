@@ -45,7 +45,7 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
  * - 순서: 자산 읽기(RLS) → 조건 검사(맞지 않으면 예약·호출 없이 거절) → 파일 읽기·형식 대조 → 예약 RPC(한도·재사용·공용 월 상한) → 호출 → 결과 검사 → 마감 RPC.
  */
 
-export const IMAGE_ANALYSIS_DISABLED_MESSAGE = "AI 이미지 분석은 아직 켜져 있지 않습니다. 준비가 끝나면 이 화면에서 쓸 수 있습니다.";
+export const IMAGE_ANALYSIS_DISABLED_MESSAGE = "이미지 설명 분석 기능은 아직 준비 중입니다. 준비가 끝나면 이 화면에서 바로 쓰실 수 있습니다.";
 
 /** 화면용 선택지: 운영 스위치(IMAGE_ANALYSIS_LIVE)가 꺼져 있으면 빈 배열 → 화면은 꺼진 안내만 보인다 */
 export function listImageAnalysisChoices(): BriefCopyChoice[] {
@@ -271,7 +271,7 @@ function rpcFail<T>(where: string, error: { code?: string; message: string }): R
   if (head === "NOT_FOUND") return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
   if (head === "VALIDATION" || head === "RATE_LIMITED" || head === "BUDGET_EXCEEDED") return fail("VALIDATION", detail ? `${detail}.` : "지금은 분석할 수 없습니다.");
   console.error(`[${where}]`, error.code, error.message);
-  if (head === "BAD_SIGNATURE" || head === "NOT_CONFIGURED") return fail("ERROR", "AI 이미지 분석 설정이 맞지 않습니다. 관리자에게 알려 주세요.");
+  if (head === "BAD_SIGNATURE" || head === "NOT_CONFIGURED") return fail("ERROR", "이미지 설명 분석 설정이 맞지 않습니다. 관리자에게 알려 주세요.");
   return fail("ERROR", "이미지를 분석하지 못했습니다. 잠시 후 다시 시도해 주세요.");
 }
 
@@ -363,7 +363,7 @@ export async function analyzeImage(
 
   if (res.kind === "refused") {
     await finish("refused", {});
-    return fail("VALIDATION", "AI 가 이 이미지는 분석하지 않았습니다. 다른 이미지로 시도해 주세요.");
+    return fail("VALIDATION", "AI가 이 이미지는 분석할 수 없습니다. 다른 이미지로 시도해 주세요.");
   }
   if (res.kind === "error") {
     await finish("failed", { error: res.code });
@@ -373,7 +373,7 @@ export async function analyzeImage(
   const checked = checkImageAnalysis(res.output);
   if (!checked.ok) {
     await finish("rejected", { problems: checked.problems });
-    return fail("VALIDATION", "AI 결과가 형식 검사를 통과하지 못했습니다. 다시 시도해 주세요.");
+    return fail("VALIDATION", "AI 응답 형식이 맞지 않아 저장하지 못했습니다. 다시 시도해 주세요.");
   }
   const fin = await finish("succeeded", { result: checked.data });
   if (fin.error) return rpcFail("analyzeImage.finish", fin.error);
