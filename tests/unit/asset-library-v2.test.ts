@@ -13,6 +13,7 @@ const S = vi.hoisted(() => ({
   left: [] as string[],
   afterCalls: 0,
   waited: [] as Array<Promise<unknown>>,
+  signHang: false,
 }));
 vi.mock("server-only", () => ({}));
 // after: 렌더 중 등록하면 같은 요청의 다른 cookies() 가 막힌다(TS-01). 불리면 세어 두고 던진다
@@ -59,6 +60,7 @@ vi.mock("@/server/supabase/server", () => ({
       from: () => ({
         createSignedUrls: async (keys: string[]) => {
           S.calls.push(`sign:${keys.join(",")}`);
+          if (S.signHang) return new Promise<never>(() => {});
           return { data: keys.map((k) => ({ path: k, signedUrl: `https://s/${k}`, error: null })), error: null };
         },
         remove: async (keys: string[]) => (S.calls.push(`remove:${keys.join(",")}`), { data: [], error: S.removeError }),
@@ -90,6 +92,7 @@ beforeEach(() => {
   S.removeError = null;
   S.afterCalls = 0;
   S.waited = [];
+  S.signHang = false;
 });
 
 describe("자료실 목록", () => {
@@ -111,6 +114,21 @@ describe("자료실 목록", () => {
     expect(r.items[0]).not.toHaveProperty("object_key");
     expect(r.nextPage).toBeNull();
     expect(S.calls).toContain("source_assets.order:created_at:desc");
+  });
+
+  it("저장소가 멈춰도 4초 뒤 썸네일 없이 목록을 보여 준다", async () => {
+    vi.useFakeTimers();
+    try {
+      S.signHang = true;
+      S.rows = [asset(1, { category: "image", mime: "image/png", object_key: "w1/1/original.png" }), asset(2)];
+      const p = listLibrary();
+      await vi.advanceTimersByTimeAsync(4000);
+      const r = await p;
+      expect(r.items.map((i) => i.thumb_url)).toEqual([null, null]);
+      expect(r.items).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("휴지통 보기·분류·검색 조건이 함께 걸린다", async () => {

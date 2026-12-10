@@ -29,6 +29,8 @@ export const LIBRARY_SORT_LABELS: Record<LibrarySort, string> = { new: "최신�
 
 /** 썸네일 서명 주소 유효 시간(초) */
 const THUMB_TTL = 600;
+// 저장소가 멈춰도 자료실은 뜨게, 썸네일 서명은 이만큼만 기다리고 없으면 빈 칸으로 보여 준다
+const THUMB_WAIT_MS = 4000;
 
 /** 업무실 자료 파일 전체 상한(DB reserve_source_upload 의 QUOTA_EXCEEDED 와 같은 값) */
 export const LIBRARY_QUOTA_BYTES = 500 * 1024 * 1024;
@@ -169,9 +171,14 @@ export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<Libra
   const keys = page.filter(thumbable).map((r) => r.object_key!).filter(Boolean);
   const thumbs = new Map<string, string>();
   if (keys.length) {
-    const s = await sb.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL);
-    if (s.error) console.error("[listLibrary.thumbs]", s.error.message);
-    for (const x of s.data ?? []) if (x.path && x.signedUrl && !x.error) thumbs.set(x.path, x.signedUrl);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const s = await Promise.race([
+      sb.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL),
+      new Promise<null>((r) => (timer = setTimeout(r, THUMB_WAIT_MS, null))),
+    ]).finally(() => clearTimeout(timer));
+    if (!s) console.error("[listLibrary.thumbs] 시간 초과, 썸네일 없이 보여 준다");
+    else if (s.error) console.error("[listLibrary.thumbs]", s.error.message);
+    for (const x of s?.data ?? []) if (x.path && x.signedUrl && !x.error) thumbs.set(x.path, x.signedUrl);
   }
 
   return {
