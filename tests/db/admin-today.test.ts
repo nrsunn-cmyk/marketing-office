@@ -1,4 +1,4 @@
-// ADMIN-HOME-TODAY-01: 관리자 첫 화면 「오늘 할 일」(20261211003000)
+// ADMIN-HOME-TODAY-01·02: 관리자 첫 화면 「오늘 할 일」(20261211003000, 중복 제거 20261211004000)
 import { randomUUID } from "node:crypto";
 import { beforeAll, expect, it, vi } from "vitest";
 import { asUser, createDb, expectDbError, one, seedOwner, type Db } from "./harness";
@@ -8,7 +8,7 @@ const { PUBLIC_INQUIRY_CONSENT_VERSION } = await import("@/features/public-inqui
 const { clientHashOf, signPublicInquiry } = await import("@/features/public-inquiries/server");
 
 type Item = { kind: string; id: string; companyName: string; title: string; at: string; stage?: string };
-type Summary = { counts: { newInquiries: number; overdueContacts: number; staleProjects: number }; items: Item[] };
+type Summary = { counts: { newInquiries: number; overdueContacts: number; staleProjects: number; total: number }; items: Item[] };
 let db: Db;
 let key: string;
 let adminId: string;
@@ -40,7 +40,7 @@ beforeAll(async () => {
 }, 60_000);
 
 it("연락일 오늘·지남(종료 제외) → 신규 → 3일 넘게 멈춘 작업, 개수는 전체, 목록은 10개까지, 기록은 개수만", async () => {
-  expect(await summary()).toEqual({ counts: { newInquiries: 0, overdueContacts: 0, staleProjects: 0 }, items: [] });
+  expect(await summary()).toEqual({ counts: { newInquiries: 0, overdueContacts: 0, staleProjects: 0, total: 0 }, items: [] });
 
   const due0 = await inquiry("오늘 연락 상회");
   const dueOld = await inquiry("지난 연락 상회");
@@ -61,7 +61,7 @@ it("연락일 오늘·지남(종료 제외) → 신규 → 3일 넘게 멈춘 �
   await db.query("update app.request_projects set stage_changed_at = now() - interval '2 days 23 hours' where id = $1", [pNot.id]);
 
   const s = await summary();
-  expect(s.counts).toEqual({ newInquiries: 1, overdueContacts: 2, staleProjects: 1 });
+  expect(s.counts).toEqual({ newInquiries: 1, overdueContacts: 2, staleProjects: 1, total: 4 });
   expect(s.items.map((x) => [x.kind, x.companyName])).toEqual([
     ["overdue", "지난 연락 상회"], ["overdue", "오늘 연락 상회"], ["new", "신규 상회"], ["stale", "내일 연락 상회"],
   ]);
@@ -81,6 +81,16 @@ it("연락일 오늘·지남(종료 제외) → 신규 → 3일 넘게 멈춘 �
   expect(many.items.slice(0, 2).map((x) => x.kind)).toEqual(["overdue", "overdue"]);
   expect(many.items.filter((x) => x.kind === "stale")).toEqual([]); // 10개가 차서 뒤 순위는 잘림(개수에는 있음)
   expect(many.counts.staleProjects).toBe(1);
+  expect(many.counts.total).toBe(13);
+
+  // 신규이면서 연락일이 지난 상담: 카드 숫자에는 둘 다, 통합 목록·total 에는 overdue 한 번만
+  const both = await inquiry("신규이자 연락 상회");
+  await followup(both, -1);
+  const d = await summary();
+  expect(d.counts).toEqual({ newInquiries: 11, overdueContacts: 3, staleProjects: 1, total: 14 });
+  expect(d.items.filter((x) => x.id === both).map((x) => x.kind)).toEqual(["overdue"]);
+  expect(d.items).toHaveLength(10);
+  expect(new Set(d.items.map((x) => x.id)).size).toBe(10);
 });
 
 it("관리자가 아니면 거절, 익명은 실행 권한 없음", async () => {

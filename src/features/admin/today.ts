@@ -16,8 +16,9 @@ export interface AdminTodayItem {
   stage?: string;
 }
 export interface AdminTodaySummary {
-  counts: { newInquiries: number; overdueContacts: number; staleProjects: number };
-  /** 최대 10, overdue → new → stale */
+  /** total = 통합 목록 건수(새 상담이면서 연락할 상담은 한 번만). 세 숫자는 카드별 */
+  counts: { newInquiries: number; overdueContacts: number; staleProjects: number; total: number };
+  /** 최대 10, overdue → new → stale, 같은 상담은 overdue 한 번만 */
   items: AdminTodayItem[];
 }
 
@@ -35,7 +36,7 @@ export async function getAdminTodaySummary(): Promise<Result<AdminTodaySummary>>
   const d = (data ?? {}) as { counts?: Record<string, unknown>; items?: unknown };
   const n = (v: unknown) => (typeof v === "number" ? v : 0);
   return ok({
-    counts: { newInquiries: n(d.counts?.newInquiries), overdueContacts: n(d.counts?.overdueContacts), staleProjects: n(d.counts?.staleProjects) },
+    counts: { newInquiries: n(d.counts?.newInquiries), overdueContacts: n(d.counts?.overdueContacts), staleProjects: n(d.counts?.staleProjects), total: n(d.counts?.total) },
     items: (Array.isArray(d.items) ? (d.items as Record<string, unknown>[]) : [])
       .filter((x) => KINDS.has(String(x.kind)))
       .map((x) => ({
