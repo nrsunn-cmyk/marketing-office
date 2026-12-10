@@ -1,4 +1,5 @@
-import type { ServiceOption } from "./brand-copy";
+import { SERVICE_OPTIONS, type ServiceOption } from "./brand-copy";
+import type { PublicCase } from "@/features/showcase/contract";
 
 /**
  * #works 사례 데이터 계약(AGY PORTFOLIO-WORKS-SPEC-01 4절 → MAIN-CINEMA-V3-HANDOFF 3절 4).
@@ -34,6 +35,8 @@ export type PortfolioItem = {
   presetServices: ServiceOption[];
   /** 폼에 같은 항목이 없는 서비스(AI 음악)는 '기타'를 고르고 그 한 줄 칸에 미리 적을 글자 */
   presetOther?: string;
+  /** 실제 사례 상세 주소(/works/<slug>). 콘셉트는 없음 */
+  href?: string;
 };
 
 const IMG = "/brand/nadaum/cinema";
@@ -159,6 +162,7 @@ export const PORTFOLIO_COPY = {
   deliverables: "제작 범위",
   period: "제작 기간",
   live: "새 창으로 사이트 보기 ↗",
+  detail: "사례 자세히 보기",
   cta: "이 서비스로 상담하기",
 } as const;
 
@@ -182,3 +186,51 @@ export function safeLiveUrl(url: string | undefined): string | null {
 
 /** 검색 노출(BRAND_INDEXABLE)을 켜려면 실제 사례가 1건 이상 있어야 한다(명세 1절 '0건일 때') */
 export const hasVerifiedWorks = (items: readonly PortfolioItem[]) => items.some((i) => i.kind === "verified");
+
+/** 분류별 카드 글자(콘셉트 7종과 같은 이름) */
+export const CATEGORY_CARD: Record<PortfolioCategory, { label: string; initials: string }> = {
+  website: { label: "홈페이지 제작", initials: "WEB" },
+  detail: { label: "상세페이지 제작", initials: "DTL" },
+  logo: { label: "로고 제작", initials: "LOG" },
+  image: { label: "광고·상품 이미지", initials: "IMG" },
+  sns: { label: "SNS 콘텐츠", initials: "SNS" },
+  video: { label: "쇼츠·릴스 영상", initials: "VID" },
+  music: { label: "AI 음악 · 사운드", initials: "MUS" },
+};
+
+const isService = (v: string): v is ServiceOption => (SERVICE_OPTIONS as readonly string[]).includes(v);
+
+/**
+ * FLOW-B-FE-01: DB 공개 사례(공개 + 유효 동의만 오는 public_list_cases 결과) → 레일 카드.
+ * 표지 사진이 없으면 카드로 그리지 않는다(사진 없는 실제 사례 카드는 만들지 않음).
+ */
+export function caseToPortfolioItem(c: PublicCase): PortfolioItem | null {
+  if (!c.coverUrl) return null;
+  const card = CATEGORY_CARD[c.category];
+  const live = safeLiveUrl(c.liveUrl ?? undefined);
+  return {
+    id: `case-${c.slug}`,
+    kind: "verified",
+    category: c.category,
+    categoryLabel: card.label,
+    initials: card.initials,
+    title: c.title,
+    tagline: c.tagline,
+    summary: c.summary,
+    thumbnailSrc: c.coverUrl,
+    thumbnailAlt: c.coverAlt || c.title,
+    ...(c.industry ? { industry: c.industry } : {}),
+    ...(c.period ? { period: c.period } : {}),
+    ...(c.deliverables.length ? { deliverables: c.deliverables } : {}),
+    ...(live ? { liveUrl: live } : {}),
+    presetServices: c.presetServices.filter(isService),
+    ...(c.presetOther ? { presetOther: c.presetOther } : {}),
+    href: `/works/${c.slug}`,
+  };
+}
+
+/** 레일 순서: 실제 사례(앞) + 콘셉트(뒤). 실제 사례가 없거나 못 읽으면 콘셉트만 */
+export const railItems = (cases: readonly PublicCase[] | null): PortfolioItem[] => [
+  ...(cases ?? []).flatMap((c) => caseToPortfolioItem(c) ?? []),
+  ...PORTFOLIO_ITEMS,
+];
