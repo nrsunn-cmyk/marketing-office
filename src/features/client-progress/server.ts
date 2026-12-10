@@ -90,6 +90,42 @@ export function normalizeLookupInput(refCode: unknown, last4: unknown): { refCod
 
 type RpcCaller = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }> };
 
+/** DB 진행 정보(projects) → 화면 형식. 접수번호 경로와 고객 계정 경로(FLOW-D)가 함께 쓴다 */
+export function toProgressProjects(projects: unknown): ProgressProject[] {
+  return arr(projects).map((p) => {
+    const dates: Partial<Record<Stage, string>> = {};
+    for (const [k, v] of Object.entries((p.stage_dates ?? {}) as Record<string, unknown>)) if (isStage(k) && typeof v === "string") dates[k] = v;
+    return {
+      id: String(p.id),
+      kind: isProjectKind(p.kind) ? p.kind : "other",
+      title: String(p.title ?? ""),
+      stage: isStage(p.stage) ? p.stage : "received",
+      stageChangedAt: String(p.stage_changed_at ?? ""),
+      stageDates: dates,
+      items: arr(p.items).map((i) => ({
+        id: String(i.id),
+        kind: isItemKind(i.kind) ? i.kind : "other",
+        title: String(i.title ?? ""),
+        description: str(i.description),
+        stage: isMainStage(i.stage) ? i.stage : null,
+        linkUrl: str(i.link_url),
+        hasFile: i.has_file === true,
+        fileName: str(i.file_name),
+        docStatus: isDocStatus(i.doc_status) ? i.doc_status : null,
+        updatedAt: String(i.updated_at ?? ""),
+      })),
+      updates: arr(p.updates).map((u) => ({
+        id: String(u.id),
+        stage: isMainStage(u.stage) ? u.stage : "received",
+        title: String(u.title ?? ""),
+        body: str(u.body),
+        createdAt: String(u.created_at ?? ""),
+        itemIds: (Array.isArray(u.item_ids) ? u.item_ids : []).map(String),
+      })),
+    };
+  });
+}
+
 export async function lookupProgress(refCode: unknown, last4: unknown, meta: { ip: string; now?: number }): Promise<ProgressLookupResult> {
   const key = signingKey();
   if (!key) return failed("unavailable");
@@ -123,38 +159,7 @@ export async function lookupProgress(refCode: unknown, last4: unknown, meta: { i
     refCode: String(d.ref_code ?? input.refCode),
     companyName: String(d.company_name ?? ""),
     receivedAt: String(d.received_at ?? ""),
-    projects: arr(d.projects).map((p) => {
-      const dates: Partial<Record<Stage, string>> = {};
-      for (const [k, v] of Object.entries((p.stage_dates ?? {}) as Record<string, unknown>)) if (isStage(k) && typeof v === "string") dates[k] = v;
-      return {
-        id: String(p.id),
-        kind: isProjectKind(p.kind) ? p.kind : "other",
-        title: String(p.title ?? ""),
-        stage: isStage(p.stage) ? p.stage : "received",
-        stageChangedAt: String(p.stage_changed_at ?? ""),
-        stageDates: dates,
-        items: arr(p.items).map((i) => ({
-          id: String(i.id),
-          kind: isItemKind(i.kind) ? i.kind : "other",
-          title: String(i.title ?? ""),
-          description: str(i.description),
-          stage: isMainStage(i.stage) ? i.stage : null,
-          linkUrl: str(i.link_url),
-          hasFile: i.has_file === true,
-          fileName: str(i.file_name),
-          docStatus: isDocStatus(i.doc_status) ? i.doc_status : null,
-          updatedAt: String(i.updated_at ?? ""),
-        })),
-        updates: arr(p.updates).map((u) => ({
-          id: String(u.id),
-          stage: isMainStage(u.stage) ? u.stage : "received",
-          title: String(u.title ?? ""),
-          body: str(u.body),
-          createdAt: String(u.created_at ?? ""),
-          itemIds: (Array.isArray(u.item_ids) ? u.item_ids : []).map(String),
-        })),
-      };
-    }),
+    projects: toProgressProjects(d.projects),
   };
 }
 

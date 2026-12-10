@@ -312,11 +312,18 @@ export async function caseRequestsFromRequest(refCode: unknown, last4: unknown):
   return {
     ok: true,
     textVersion: String(r.data.consent_text_version ?? ""),
-    requests: arr(r.data.requests).flatMap((q) => {
+    ...toCaseLists(r.data),
+  };
+}
+
+/** DB 동의 요청·내 동의 → 화면 형식. 접수번호 경로와 고객 계정 경로(FLOW-D)가 함께 쓴다 */
+export function toCaseLists(d: Record<string, unknown>): { requests: CaseConsentRequest[]; consents: MyCaseConsent[] } {
+  return {
+    requests: arr(d.requests).flatMap((q) => {
       const preview = toPublicCase((q.preview ?? {}) as Record<string, unknown>);
       return preview ? [{ id: String(q.id), requestedScope: q.requested_scope as CaseScope, expiresAt: String(q.expires_at), preview }] : [];
     }),
-    consents: arr(r.data.consents).map((k) => ({
+    consents: arr(d.consents).map((k) => ({
       id: String(k.id), caseTitle: String(k.case_title ?? ""), status: String(k.status) as CaseStatus, scope: k.scope as CaseScope, consentedAt: String(k.consented_at),
     })),
   };

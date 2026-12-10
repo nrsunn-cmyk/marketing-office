@@ -1,0 +1,254 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { fail, ok, type Result } from "@/server/result";
+import { createSupabaseServerClient } from "@/server/supabase/server";
+import { toProgressProjects, type ProgressProject } from "@/features/client-progress/server";
+import { FEEDBACK_MSG, FEEDBACK_TEXT_MAX, toClientFeedback, type ClientFeedbackProject, type FeedbackFailReason, type ReviewState } from "@/features/client-progress/feedback";
+import { CLIENT_CASE_MSG, toCaseLists, type CaseConsentRequest, type MyCaseConsent } from "@/features/showcase/server";
+import { isCaseScope } from "@/features/showcase/contract";
+
+/**
+ * FLOW-D-IMPL-01 고객 초대 가입·고객 계정 서버 함수(migration 20261211002000).
+ * - 초대 토큰: 이 서버가 32바이트 무작위(base64url)를 만들고 DB 에는 sha256 만 보낸다. 링크(/join/<토큰>)는 관리자 화면에 한 번만 보인다. 기록에 남기지 않는다.
+ * - 고객 계정 경로는 로그인 세션(auth.uid)으로 상담 소속을 DB 가 확인한다. 볼 수 있는 것·할 수 있는 일은 접수번호 경로와 같다(같은 DB 본문).
+ * - service role 을 쓰지 않는다. 고객 정지는 기존 관리자 정지(admin_suspend_account)를 그대로 쓴다.
+ */
+
+type DbError = { code?: string; message: string };
+type Rpc = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: DbError | null }> };
+const str = (v: unknown) => (typeof v === "string" ? v : null);
+const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+async function call(fn: string, args: Record<string, unknown> = {}) {
+  const sb = (await createSupabaseServerClient()) as unknown as Rpc;
+  return sb.rpc(fn, args);
+}
+
+export const newInviteToken = () => randomBytes(32).toString("base64url");
+export const inviteTokenHash = (token: string) => createHash("sha256").update(token, "utf8").digest("hex");
+export const CLIENT_JOIN_PATH = "/join/";
+
+// ─────────────── 초대 확인·수락 ───────────────
+
+/** /join/<토큰> 화면: 쓸 수 있는 링크인지(이유는 나누지 않는다) */
+export async function checkClientInvite(token: unknown): Promise<{ ok: true; emailMasked: string; companyName: string } | { ok: false }> {
+  if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false };
+  const { data, error } = await call("public_check_client_invite", { p_token_hash: inviteTokenHash(token) });
+  if (error) {
+    console.error("[checkClientInvite]", error.code ?? "UNKNOWN");
+    return { ok: false };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { ok: true, emailMasked: String(d.email_masked ?? ""), companyName: String(d.company_name ?? "") } : { ok: false };
+}
+
+export type AcceptFail = { ok: false; reason: "invalid" | "staff" | "limit" | "error"; message: string };
+export const ACCEPT_MSG: Record<AcceptFail["reason"], string> = {
+  invalid: "쓸 수 없는 초대 링크입니다. 초대받은 이메일로 가입·로그인했는지, 이메일 확인을 마쳤는지 확인해 주세요.",
+  staff: "업무용 계정으로는 고객 초대를 받을 수 없습니다. 다른 이메일로 가입해 주세요.",
+  limit: "이 의뢰에 연결할 수 있는 계정 수(5개)를 넘었습니다. 나다움에 문의해 주세요.",
+  error: "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+};
+/** 로그인(이메일 확인 마침) 뒤 초대 받기 → 고객 계정·상담 연결 */
+export async function acceptClientInvite(token: unknown): Promise<{ ok: true; inquiryId: string; refCode: string } | AcceptFail> {
+  const no = (reason: AcceptFail["reason"]): AcceptFail => ({ ok: false, reason, message: ACCEPT_MSG[reason] });
+  if (typeof token !== "string" || !TOKEN.test(token)) return no("invalid");
+  const { data, error } = await call("accept_client_invite", { p_token_hash: inviteTokenHash(token) });
+  if (error) {
+    console.error("[acceptClientInvite]", error.code ?? "UNKNOWN");
+    return no("error");
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  if (d.ok === true) return { ok: true, inquiryId: String(d.inquiry_id), refCode: String(d.ref_code ?? "") };
+  return no(d.error === "STAFF_ACCOUNT" ? "staff" : d.error === "LIMIT" ? "limit" : "invalid");
+}
+
+/** 지금 로그인한 사람이 고객 계정인가(업무 계정이면 client=false). 오류면 null */
+export async function myClientAccount(): Promise<{ client: boolean; displayName: string | null; suspended: boolean } | null> {
+  const { data, error } = await call("my_client_account");
+  if (error) {
+    console.error("[myClientAccount]", error.code ?? "UNKNOWN");
+    return null;
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return { client: d.client === true, displayName: str(d.display_name), suspended: d.suspended === true };
+}
+
+// ─────────────── 고객(/my) ───────────────
+
+export type ClientFailReason = FeedbackFailReason | "not_client" | "suspended" | "stale_text";
+export type ClientFail = { ok: false; reason: ClientFailReason; message: string };
+const MSG: Record<ClientFailReason, string> = {
+  ...FEEDBACK_MSG,
+  not_client: "고객 계정으로 로그인해 주세요.",
+  suspended: "이용이 멈춘 계정입니다. 나다움에 문의해 주세요.",
+  stale_text: CLIENT_CASE_MSG.stale_text,
+};
+const no = (reason: ClientFailReason): ClientFail => ({ ok: false, reason, message: MSG[reason] });
+const DB_REASON: Record<string, ClientFailReason> = {
+  NOT_CLIENT: "not_client", SUSPENDED: "suspended", INVALID: "invalid", RATE_LIMITED: "rate_limited", STALE: "stale", LOCKED: "locked",
+  ACKED: "acked", EXPIRED: "expired", STALE_TEXT: "stale_text",
+};
+
+async function clientRpc(fn: string, args: Record<string, unknown> = {}): Promise<{ data: Record<string, unknown> } | { fail: ClientFail }> {
+  const { data, error } = await call(fn, args);
+  if (error) {
+    const head = /^\s*([A-Z_]+):/.exec(error.message ?? "")?.[1] ?? "UNKNOWN";
+    console.error(`[client-accounts.${fn}]`, error.code, head);
+    return { fail: no(head === "ACCOUNT_SUSPENDED" ? "suspended" : "error") };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { data: d } : { fail: no(DB_REASON[String(d.error ?? "")] ?? "not_found") };
+}
+const badId = (...ids: unknown[]) => ids.some((x) => typeof x !== "string" || !UUID.test(x));
+const cleanText = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+export interface MyInquiry {
+  inquiryId: string;
+  refCode: string;
+  companyName: string;
+  receivedAt: string;
+  projects: ProgressProject[];
+}
+/** 연결된 의뢰들의 진행 정보(최근 접수 먼저) */
+export async function myProgress(): Promise<{ ok: true; inquiries: MyInquiry[] } | ClientFail> {
+  const r = await clientRpc("client_my_progress");
+  if ("fail" in r) return r.fail;
+  return {
+    ok: true,
+    inquiries: arr(r.data.inquiries).map((q) => ({
+      inquiryId: String(q.inquiry_id), refCode: String(q.ref_code ?? ""), companyName: String(q.company_name ?? ""), receivedAt: String(q.received_at ?? ""),
+      projects: toProgressProjects(q.projects),
+    })),
+  };
+}
+
+export async function myFeedback(): Promise<{ ok: true; inquiries: { inquiryId: string; projects: ClientFeedbackProject[] }[] } | ClientFail> {
+  const r = await clientRpc("client_my_feedback");
+  if ("fail" in r) return r.fail;
+  return { ok: true, inquiries: arr(r.data.inquiries).map((q) => ({ inquiryId: String(q.inquiry_id), projects: toClientFeedback(q) })) };
+}
+
+export async function myCaseRequests(): Promise<{ ok: true; textVersion: string; inquiries: { inquiryId: string; requests: CaseConsentRequest[]; consents: MyCaseConsent[] }[] } | ClientFail> {
+  const r = await clientRpc("client_case_requests");
+  if ("fail" in r) return r.fail;
+  return {
+    ok: true,
+    textVersion: String(r.data.consent_text_version ?? ""),
+    inquiries: arr(r.data.inquiries).map((q) => ({ inquiryId: String(q.inquiry_id), ...toCaseLists(q) })),
+  };
+}
+
+/** 확인했어요(approve)·수정 요청(revise). 승인은 계약 효력 없는 확인 표시(주인님 결정 12-10) */
+export async function myReview(inquiryId: unknown, itemId: unknown, itemRevision: unknown, action: unknown, note: unknown): Promise<{ ok: true; id: string; state: ReviewState } | ClientFail> {
+  const n = cleanText(note);
+  if (badId(inquiryId, itemId) || !Number.isInteger(itemRevision) || (itemRevision as number) < 1 || (action !== "approve" && action !== "revise")
+      || (action === "revise" && !n) || (n?.length ?? 0) > FEEDBACK_TEXT_MAX) return no("invalid");
+  const r = await clientRpc("client_review", { p_inquiry_id: inquiryId, p_item_id: itemId, p_item_revision: itemRevision, p_action: action, p_note: n });
+  if ("fail" in r) return r.fail;
+  const s = r.data.state;
+  return { ok: true, id: String(r.data.id), state: s === "approved" || s === "stale" || s === "revise" ? s : "none" };
+}
+
+export async function myCancelReview(inquiryId: unknown, reviewId: unknown): Promise<{ ok: true } | ClientFail> {
+  if (badId(inquiryId, reviewId)) return no("invalid");
+  const r = await clientRpc("client_review_cancel", { p_inquiry_id: inquiryId, p_review_id: reviewId });
+  return "fail" in r ? r.fail : { ok: true };
+}
+
+export async function myComment(inquiryId: unknown, projectId: unknown, itemId: unknown, body: unknown): Promise<{ ok: true; id: string } | ClientFail> {
+  const b = cleanText(body);
+  const item = itemId === null || itemId === undefined || itemId === "" ? null : itemId;
+  if (badId(inquiryId, projectId) || (item !== null && badId(item)) || !b || b.length > FEEDBACK_TEXT_MAX) return no("invalid");
+  const r = await clientRpc("client_comment", { p_inquiry_id: inquiryId, p_project_id: projectId, p_item_id: item, p_body: b });
+  return "fail" in r ? r.fail : { ok: true, id: String(r.data.id) };
+}
+
+export async function myDeleteComment(inquiryId: unknown, commentId: unknown): Promise<{ ok: true } | ClientFail> {
+  if (badId(inquiryId, commentId)) return no("invalid");
+  const r = await clientRpc("client_comment_delete", { p_inquiry_id: inquiryId, p_comment_id: commentId });
+  return "fail" in r ? r.fail : { ok: true };
+}
+
+export async function myCaseConsent(inquiryId: unknown, requestId: unknown, scope: unknown, textVersion: unknown): Promise<{ ok: true } | ClientFail> {
+  if (badId(inquiryId, requestId) || !isCaseScope(scope) || typeof textVersion !== "string" || textVersion.length > 60) return no("invalid");
+  const r = await clientRpc("client_case_consent", { p_inquiry_id: inquiryId, p_request_id: requestId, p_scope: scope, p_text_version: textVersion });
+  return "fail" in r ? r.fail : { ok: true };
+}
+
+/** 철회. 내려간 사진은 관리자 목록이 열릴 때 정리된다(고객은 저장소 지우기 권한이 없다) */
+export async function myCaseWithdraw(inquiryId: unknown, consentId: unknown): Promise<{ ok: true } | ClientFail> {
+  if (badId(inquiryId, consentId)) return no("invalid");
+  const r = await clientRpc("client_case_withdraw", { p_inquiry_id: inquiryId, p_consent_id: consentId });
+  return "fail" in r ? r.fail : { ok: true };
+}
+
+// ─────────────── 관리자 ───────────────
+
+function adminFail<T>(where: string, error: DbError): Result<T> {
+  const m = error.message ?? "";
+  if (error.code === "42501" || /FORBIDDEN|permission denied/.test(m)) return fail("NOT_FOUND", "페이지를 찾을 수 없습니다.");
+  const h = /^\s*VALIDATION:\s*(.+)$/s.exec(m);
+  if (h && /[가-힣]/.test(h[1]!)) return fail("VALIDATION", h[1]!.trim().replace(/([^.])$/, "$1."));
+  if (/^\s*NOT_FOUND:/.test(m)) return fail("NOT_FOUND", "찾을 수 없습니다. 이미 지워졌을 수 있습니다.");
+  console.error(`[${where}]`, error.code ?? "UNKNOWN");
+  return fail("ERROR", "관리자 작업을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+}
+const NOT_FOUND = () => fail<never>("NOT_FOUND", "찾을 수 없습니다. 이미 지워졌을 수 있습니다.");
+
+/** 초대 만들기. joinPath 는 이 응답에서만 받는다(다시 볼 수 없음 → 잃어버리면 새로 만든다. 앞 초대는 닫힌다) */
+export async function adminCreateClientInvite(inquiryId: string, email: string): Promise<Result<{ id: string; expiresAt: string; joinPath: string }>> {
+  if (!UUID.test(inquiryId)) return NOT_FOUND();
+  const token = newInviteToken();
+  const { data, error } = await call("admin_create_client_invite", { p_inquiry_id: inquiryId, p_email: email, p_token_hash: inviteTokenHash(token) });
+  if (error) return adminFail("adminCreateClientInvite", error);
+  const d = (data ?? {}) as Record<string, unknown>;
+  return ok({ id: String(d.id), expiresAt: String(d.expires_at ?? ""), joinPath: CLIENT_JOIN_PATH + token });
+}
+
+export async function adminRevokeClientInvite(id: string): Promise<Result<null>> {
+  if (!UUID.test(id)) return NOT_FOUND();
+  const { error } = await call("admin_revoke_client_invite", { p_id: id });
+  return error ? adminFail("adminRevokeClientInvite", error) : ok(null);
+}
+
+export interface ClientAccountRow {
+  userId: string;
+  emailMasked: string;
+  displayName: string;
+  linkedAt: string;
+  unlinkedAt: string | null;
+  suspended: boolean;
+}
+export interface ClientInviteRow {
+  id: string;
+  emailMasked: string;
+  status: "open" | "accepted" | "revoked" | "expired";
+  expiresAt: string;
+  createdAt: string;
+  acceptedAt: string | null;
+}
+export async function adminListClientAccounts(inquiryId: string): Promise<Result<{ accounts: ClientAccountRow[]; invites: ClientInviteRow[] }>> {
+  if (!UUID.test(inquiryId)) return NOT_FOUND();
+  const { data, error } = await call("admin_list_client_accounts", { p_inquiry_id: inquiryId });
+  if (error) return adminFail("adminListClientAccounts", error);
+  const d = (data ?? {}) as Record<string, unknown>;
+  const st = (v: unknown): ClientInviteRow["status"] => (v === "accepted" || v === "revoked" || v === "expired" ? v : "open");
+  return ok({
+    accounts: arr(d.accounts).map((a) => ({
+      userId: String(a.user_id), emailMasked: String(a.email_masked ?? ""), displayName: String(a.display_name ?? ""),
+      linkedAt: String(a.linked_at ?? ""), unlinkedAt: str(a.unlinked_at), suspended: a.suspended === true,
+    })),
+    invites: arr(d.invites).map((v) => ({
+      id: String(v.id), emailMasked: String(v.email_masked ?? ""), status: st(v.status), expiresAt: String(v.expires_at ?? ""),
+      createdAt: String(v.created_at ?? ""), acceptedAt: str(v.accepted_at),
+    })),
+  });
+}
+
+export async function adminUnlinkClientAccount(userId: string, inquiryId: string): Promise<Result<null>> {
+  if (!UUID.test(userId) || !UUID.test(inquiryId)) return NOT_FOUND();
+  const { error } = await call("admin_unlink_client_account", { p_user_id: userId, p_inquiry_id: inquiryId });
+  return error ? adminFail("adminUnlinkClientAccount", error) : ok(null);
+}

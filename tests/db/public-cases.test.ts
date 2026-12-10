@@ -103,7 +103,7 @@ describe("권한", () => {
     expect(fns.rows.filter((f) => f.anon).map((f) => f.name).sort()).toEqual([
       "public_get_case", "public_list_cases", "public_progress_case_consent", "public_progress_case_requests", "public_progress_case_withdraw",
     ]);
-    expect(fns.rows.length).toBe(14);
+    expect(fns.rows.length).toBe(15); // + client_case_consent(FLOW-D 계정 경로, 로그인만)
     for (const f of fns.rows) expect([f.name, f.definer, f.cfg]).toEqual([f.name, true, ['search_path=""']]);
   });
   it("관리자 RPC 는 일반 로그인 FORBIDDEN", async () => {
