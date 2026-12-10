@@ -1,0 +1,110 @@
+/**
+ * IMAGE-ANALYSIS-CONSENT-01(Codex-master msg_e7805150810e): 외부 AI로 보내기 전에 사진 속 부가 정보(촬영 위치·기기·작성자·주석)를 뺀다.
+ * 새 의존성 없이 파일 구조만 읽어 메타데이터 블록을 건너뛴다(그림 데이터는 그대로 복사, 다시 압축하지 않음).
+ * 구조를 끝까지 읽지 못하면 null — 부르는 쪽은 원본을 보내지 않고 거절한다(빼지 못한 채 보내는 것보다 안전).
+ */
+import type { ImageAnalysisMime } from ".";
+
+export function stripImageMetadata(mime: ImageAnalysisMime, bytes: Uint8Array): Uint8Array | null {
+  try {
+    if (mime === "image/jpeg") return stripJpeg(bytes);
+    if (mime === "image/png") return stripPng(bytes);
+    return stripWebp(bytes);
+  } catch {
+    return null;
+  }
+}
+
+const concat = (parts: Uint8Array[]) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+};
+const ascii = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));
+
+/**
+ * JPEG: SOS 전 머리 구간에서 APP1(EXIF·XMP)·APP13(IPTC)·COM(주석)·APP3~APP13·APP15 와 ICC 가 아닌 APP2(MPF 등)를 뺀다.
+ * APP0(JFIF)·ICC(APP2 "ICC_PROFILE")·APP14(Adobe 색 변환)는 그림을 올바르게 보이는 데 필요해 남긴다.
+ * 그림 데이터 뒤 EOI(FFD9)에서 끊어, 뒤에 붙은 내장 사진(MPF 미리보기 등, 그 안의 EXIF 포함)도 보내지 않는다.
+ */
+function stripJpeg(b: Uint8Array): Uint8Array | null {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const parts: Uint8Array[] = [b.subarray(0, 2)];
+  let i = 2;
+  for (;;) {
+    if (i + 4 > b.length || b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    if (m === 0xff) {
+      i += 1; // 채움 바이트
+      continue;
+    }
+    if (m === 0xda) break; // SOS: 여기부터 그림 데이터
+    if (m === 0xd9) return null; // 그림 없이 끝
+    const len = (b[i + 2] << 8) | b[i + 3];
+    if (len < 2 || i + 2 + len > b.length) return null;
+    const seg = b.subarray(i, i + 2 + len);
+    const keep = m === 0xe0 || m === 0xee || (m === 0xe2 && ascii(b, i + 4, 12) === "ICC_PROFILE\0") || (m < 0xe0 && m !== 0xfe) || (m > 0xef && m !== 0xfe);
+    if (keep) parts.push(seg);
+    i += 2 + len;
+  }
+  // SOS 부터 EOI 까지(데이터 안의 FF 는 FF00·RSTn·다른 표지라 FFD9 가 처음 나오는 곳이 끝)
+  let j = i + 2;
+  while (j + 1 < b.length && !(b[j] === 0xff && b[j + 1] === 0xd9)) j++;
+  if (j + 1 >= b.length) return null;
+  parts.push(b.subarray(i, j + 2));
+  return concat(parts);
+}
+
+/** PNG: eXIf·tEXt·zTXt·iTXt·tIME 조각을 뺀다(필수 조각과 그림 데이터는 그대로, CRC 는 조각마다 따로라 다시 계산할 필요 없음). IEND 에서 끊는다 */
+const PNG_DROP = new Set(["eXIf", "tEXt", "zTXt", "iTXt", "tIME"]);
+function stripPng(b: Uint8Array): Uint8Array | null {
+  const SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (SIG.some((v, k) => b[k] !== v)) return null;
+  const parts: Uint8Array[] = [b.subarray(0, 8)];
+  let i = 8;
+  for (;;) {
+    if (i + 12 > b.length) return null;
+    const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+    const type = ascii(b, i + 4, 4);
+    const end = i + 12 + len;
+    if (end > b.length) return null;
+    if (!PNG_DROP.has(type)) parts.push(b.subarray(i, end));
+    i = end;
+    if (type === "IEND") return concat(parts);
+  }
+}
+
+/** WebP(RIFF): EXIF·"XMP " 조각을 빼고, VP8X 머리의 EXIF(0x08)·XMP(0x04) 표시를 끄고, RIFF 전체 크기를 다시 쓴다 */
+function stripWebp(b: Uint8Array): Uint8Array | null {
+  if (ascii(b, 0, 4) !== "RIFF" || ascii(b, 8, 4) !== "WEBP") return null;
+  const riffEnd = 8 + (b[4] | (b[5] << 8) | (b[6] << 16) | ((b[7] << 24) >>> 0));
+  if (riffEnd > b.length) return null;
+  const parts: Uint8Array[] = [];
+  let i = 12;
+  while (i < riffEnd) {
+    if (i + 8 > riffEnd) return null;
+    const fourcc = ascii(b, i, 4);
+    const size = b[i + 4] | (b[i + 5] << 8) | (b[i + 6] << 16) | ((b[i + 7] << 24) >>> 0);
+    const end = i + 8 + size + (size & 1);
+    if (end > riffEnd) return null;
+    if (fourcc !== "EXIF" && fourcc !== "XMP ") {
+      const chunk = b.slice(i, end);
+      if (fourcc === "VP8X" && size >= 1) chunk[8] &= ~(0x08 | 0x04);
+      parts.push(chunk);
+    }
+    i = end;
+  }
+  const body = concat(parts);
+  const head = new Uint8Array(12);
+  head.set(b.subarray(0, 12));
+  const riffSize = 4 + body.length;
+  head[4] = riffSize & 0xff;
+  head[5] = (riffSize >>> 8) & 0xff;
+  head[6] = (riffSize >>> 16) & 0xff;
+  head[7] = (riffSize >>> 24) & 0xff;
+  return concat([head, body]);
+}

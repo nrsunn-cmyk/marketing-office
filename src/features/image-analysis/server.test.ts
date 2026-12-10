@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * AUTOKIT-IMG-IMPL-01 서버 흐름(가짜 호출기·가짜 fetch·흉내 DB). 실제 외부 호출은 하지 않는다.
  * DB 규칙(한도·서명·권한·공용 월 상한)은 tests/db/image-analysis.test.ts 가 맡는다.
  */
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+// 서명 + IHDR(13바이트) + IEND: 메타데이터 제거가 읽을 수 있는 최소 PNG 구조(부가 정보 없음 → 제거 뒤에도 같은 바이트)
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...new Array(13).fill(0), 1, 2, 3, 4, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 5, 6, 7, 8]);
 const ASSET = {
   id: "a1", kind: "file", display_name: "비밀 고객 사진.png", mime: "image/png", bytes: 1000, upload_status: "stored",
   deleted_at: null as string | null, purged_at: null as string | null, object_key: "k/a1/original", client_id: "c1",
@@ -104,6 +105,24 @@ describe("analyzeImage 흐름", () => {
       const r = await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5", consent }, okCaller, reader);
       expect(r).toEqual({ ok: false, code: "VALIDATION", message: "분석을 실행하려면 개인정보 미포함 또는 고객 동의 확인에 체크해 주세요." });
     }
+    expect(okCaller).not.toHaveBeenCalled();
+    expect(st.rpc).toHaveLength(0);
+  });
+
+  it("보내기 전에 사진 부가 정보(EXIF 위치)를 빼고, 빼지 못하는 파일은 예약·호출 전에 거절", async () => {
+    const t = (x: string) => [...Buffer.from(x, "latin1")];
+    const seg = (m: number, p: number[]) => [0xff, m, (p.length + 2) >> 8, (p.length + 2) & 0xff, ...p];
+    const jpeg = Uint8Array.from([0xff, 0xd8, ...seg(0xe0, t("JFIF\0")), ...seg(0xe1, t("Exif\0\0GPS-SECRET")), ...seg(0xda, [1, 1, 0, 0, 0x3f, 0]), 0x12, 0x34, 0xff, 0xd9]);
+    st.asset = { ...ASSET, mime: "image/jpeg" };
+    const r = await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, async () => jpeg);
+    expect(r.ok).toBe(true);
+    const sent = Buffer.from((okCaller.mock.calls[0] as unknown as [{ base64: string }])[0].base64, "base64");
+    expect(sent.includes(Buffer.from("GPS-SECRET"))).toBe(false);
+    expect(sent.includes(Buffer.from("JFIF"))).toBe(true);
+    okCaller.mockClear();
+    st.rpc = [];
+    const broken = Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, 0x7f, 0xff, 1, 2, 3]);
+    expect(await analyzeImage("a1", { consent: true }, okCaller, async () => broken)).toMatchObject({ ok: false, code: "VALIDATION", message: expect.stringMatching(/사진 정보를 정리하지 못해/) });
     expect(okCaller).not.toHaveBeenCalled();
     expect(st.rpc).toHaveLength(0);
   });

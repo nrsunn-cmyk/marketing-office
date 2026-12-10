@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IMAGE_ANALYSIS_CONSENT_HINT, IMAGE_ANALYSIS_CONSENT_LABEL, IMAGE_ANALYSIS_PRIVACY_NOTICE, IMAGE_ANALYSIS_SEND_NOTICE } from "@/domain/image-analysis";
+import { IMAGE_ANALYSIS_CONSENT_HINT, IMAGE_ANALYSIS_CONSENT_LABEL, IMAGE_ANALYSIS_PRIVACY_NOTICE, IMAGE_ANALYSIS_SEND_NOTICE } from "@/domain/image-analysis/copy";
 import { analyzeImageAction } from "@/features/image-analysis/actions";
 import { ActionForm } from "../../../_components/action-form";
 import styles from "../../../ui.module.css";

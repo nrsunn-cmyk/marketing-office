@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { contentMatches } from "@/domain/assets/file-check";
+import { stripImageMetadata } from "@/domain/image-analysis/strip-metadata";
 import { estimateCostUsdMicro } from "@/domain/brief/ai-copy";
 import { BRIEF_COPY_PROVIDERS, defaultBriefCopyModel, findBriefCopyModel, type BriefCopyProvider } from "@/domain/brief/ai-models";
 import {
@@ -330,6 +331,9 @@ export async function analyzeImage(
   if (!bytes) return fail("NOT_FOUND", "파일을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.");
   if (bytes.byteLength > IMAGE_ANALYSIS_LIMITS.maxBytes) return fail("VALIDATION", "5MB 이하 이미지만 분석할 수 있습니다.");
   if (!contentMatches(mime, bytes)) return fail("VALIDATION", "파일 내용이 이미지 형식과 맞지 않습니다.");
+  // 외부로는 촬영 위치·기기·주석 등 부가 정보를 뺀 바이트만 보낸다. 빼지 못하면 원본을 보내지 않고 거절
+  const clean = stripImageMetadata(mime, bytes);
+  if (!clean) return fail("VALIDATION", "사진 정보를 정리하지 못해 보내지 않았습니다. 다른 이미지로 시도해 주세요.");
 
   const userText = imageAnalysisUserText(await brandRulesOf(row.client_id));
   const fileHash = createHash("sha256").update(bytes).digest("hex");
@@ -354,7 +358,7 @@ export async function analyzeImage(
   }
 
   const call = caller ?? imageCallerFor(provider, model.id, keyOf(provider));
-  const res = await call({ mime, base64: Buffer.from(bytes).toString("base64"), userText });
+  const res = await call({ mime, base64: Buffer.from(clean).toString("base64"), userText });
   const usage = { model: res.model ?? model.id, inputTokens: res.inputTokens ?? 0, outputTokens: res.outputTokens ?? 0 };
   // 사용량을 모르는 실패는 업체가 처리분을 청구할 수 있어 예약 추정치로 기록한다(브리프 QA-FINAL-E-01 O1 과 같음)
   const unknownUsage = res.kind === "error" && res.inputTokens === undefined;
