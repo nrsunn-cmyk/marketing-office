@@ -1,0 +1,56 @@
+/* FLOW-B-FE-01 /works 목록·상세(AGY flow-b-works 1안 시네마틱 글래스). 색은 nadaum.module.css .root 변수를 쓴다 */
+.page { padding: 48px 0 96px; }
+.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; }
+.title { margin: 0; font-size: clamp(28px, 4vw, 44px); font-weight: 800; color: var(--nd-text-white); }
+.sub { margin: 8px 0 0; max-width: 640px; color: var(--nd-text-muted); line-height: 1.6; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+.chip {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--nd-border-strong);
+  background: transparent; color: var(--nd-text-white); font: inherit; cursor: pointer;
+}
+.chipOn { background: #ffffff; color: #07050e; border-color: #ffffff; }
+.chip:focus-visible, .card:focus-visible, .back:focus-visible { outline: 2px solid var(--nd-focus); outline-offset: 2px; }
+.secHead { margin: 40px 0 16px; font-size: 20px; font-weight: 700; color: var(--nd-text-white); }
+.note { margin: 0 0 8px; color: var(--nd-text-muted); }
+.grid2, .grid3 { display: grid; gap: 20px; list-style: none; margin: 0; padding: 0; }
+.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card {
+  display: block; height: 100%; text-align: left; border-radius: 18px; overflow: hidden; color: inherit; text-decoration: none;
+  background: rgba(25, 19, 42, 0.72); border: 1px solid var(--nd-border); backdrop-filter: blur(12px);
+}
+.card:hover { border-color: var(--nd-border-hover); }
+.media { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; }
+.img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.badge {
+  position: absolute; top: 12px; right: 12px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: rgba(7, 5, 14, 0.85);
+}
+.verified { color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.5); }
+.concept { color: #cbd5e1; border: 1px solid rgba(203, 213, 225, 0.45); }
+.meta { display: block; padding: 16px 18px 20px; }
+.cat { display: block; font-size: 13px; color: var(--nd-accent-text); }
+.cardTitle { display: block; margin-top: 4px; font-size: 18px; font-weight: 700; color: var(--nd-text-white); }
+.cardLine { display: block; margin-top: 4px; color: var(--nd-text-muted); font-size: 14px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--nd-text-muted); text-decoration: none; margin-bottom: 16px; }
+.split { display: grid; grid-template-columns: minmax(0, 1.5fr) 340px; gap: 32px; align-items: start; }
+.cover { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; border-radius: 18px; display: block; }
+.badgeInline { display: inline-block; margin: 20px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.tagline { margin: 8px 0 0; color: var(--nd-text-muted); font-size: 17px; }
+.panel { margin-top: 24px; padding: 20px 22px; border-radius: 18px; background: rgba(25, 19, 42, 0.72); border: 1px solid var(--nd-border); }
+.panel h2 { margin: 0 0 8px; font-size: 18px; color: var(--nd-text-white); }
+.panel p { margin: 0; color: #f8f6ff; line-height: 1.7; white-space: pre-line; }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 24px 0 0; padding: 0; }
+.gallery img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; display: block; }
+.spec { position: sticky; top: 96px; padding: 22px; border-radius: 18px; background: rgba(25, 19, 42, 0.86); border: 1px solid var(--nd-border); }
+.spec h2 { margin: 0 0 12px; font-size: 18px; color: var(--nd-text-white); }
+.spec dl { margin: 0 0 20px; display: grid; gap: 12px; }
+.spec dt { font-size: 13px; color: var(--nd-text-muted); }
+.spec dd { margin: 2px 0 0; color: #f8f6ff; }
+.actions { display: grid; gap: 10px; }
+.actions a { min-height: 44px; justify-content: center; }
+.pending { min-height: 60vh; }
+@media (max-width: 860px) {
+  .split, .grid2, .grid3, .gallery { grid-template-columns: minmax(0, 1fr); }
+  .spec { position: static; }
+}

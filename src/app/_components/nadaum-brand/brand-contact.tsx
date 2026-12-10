@@ -109,6 +109,9 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
       requestAnimationFrame(() => document.getElementById(FIELD_ID.company_name)?.focus({ preventScroll: true }));
     };
     window.addEventListener(PRESET_EVENT, onPreset);
+    // FLOW-B-FE-01: /works 상세의 '이 작업처럼 의뢰하기'는 /?service=…&other=…#contact 로 온다(다른 페이지라 신호 대신 주소)
+    const q = new URLSearchParams(window.location.search);
+    if (q.getAll("service").length) onPreset(new CustomEvent(PRESET_EVENT, { detail: { services: q.getAll("service"), other: q.get("other") ?? undefined } }));
     return () => window.removeEventListener(PRESET_EVENT, onPreset);
   }, []);
 

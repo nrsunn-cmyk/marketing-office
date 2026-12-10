@@ -234,3 +234,12 @@ export const railItems = (cases: readonly PublicCase[] | null): PortfolioItem[] 
   ...(cases ?? []).flatMap((c) => caseToPortfolioItem(c) ?? []),
   ...PORTFOLIO_ITEMS,
 ];
+
+/** 다른 페이지(/works)에서 홈 상담 폼으로: 서비스를 주소에 실어 보낸다(폼이 처음 열릴 때 읽음) */
+export function contactHref(services: readonly string[], other?: string | null): string {
+  const q = new URLSearchParams();
+  for (const v of services) q.append("service", v);
+  if (other) q.set("other", other);
+  const qs = q.toString();
+  return `/${qs ? `?${qs}` : ""}#contact`;
+}

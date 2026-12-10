@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PublicCase } from "@/features/showcase/contract";
-import { PORTFOLIO_ITEMS, caseToPortfolioItem, hasVerifiedWorks, railItems } from "./portfolio-data";
+import { PORTFOLIO_ITEMS, caseToPortfolioItem, contactHref, hasVerifiedWorks, railItems } from "./portfolio-data";
 
 const base: PublicCase = {
   slug: "acme-home", category: "website", title: "합성 사례", tagline: "한 줄", summary: "요약",
@@ -24,5 +24,9 @@ describe("FLOW-B-FE-01 레일: DB 공개 사례 + 콘셉트", () => {
     expect(r.slice(1)).toEqual([...PORTFOLIO_ITEMS]);
     expect(railItems(null)).toEqual([...PORTFOLIO_ITEMS]);
     expect(hasVerifiedWorks(railItems([]))).toBe(false);
+  });
+  it("상세 → 홈 상담 주소에 서비스를 싣는다(없으면 #contact 만)", () => {
+    expect(contactHref(["홈페이지 제작"], "AI 음악")).toBe("/?service=%ED%99%88%ED%8E%98%EC%9D%B4%EC%A7%80+%EC%A0%9C%EC%9E%91&other=AI+%EC%9D%8C%EC%95%85#contact");
+    expect(contactHref([])).toBe("/#contact");
   });
 });
