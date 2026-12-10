@@ -9,7 +9,7 @@
 .fields legend { margin-bottom: 6px; font-weight: 700; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-.thumb { width: 100%; max-width: 360px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; display: block; }
+.thumb { width: 100%; height: auto; max-width: 360px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; display: block; }
 .gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .upload { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .box { margin-top: 20px; padding: 16px; border-radius: 14px; border: 1px solid var(--border, rgba(127, 127, 127, 0.3)); display: grid; gap: 10px; }

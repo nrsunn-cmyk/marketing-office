@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SCOPE_KEYS, SCOPE_LABELS } from "@/features/showcase/contract";
+import { listRequestProjects } from "@/features/admin/request-projects";
 import { adminGetCase, adminListCases, publicCaseImageUrl, type AdminCaseDetail } from "@/features/showcase/server";
 import { ActionForm } from "../../_components/action-form";
 import { AppNav } from "../../_components/app-nav";
@@ -9,8 +10,8 @@ import { CATEGORY_CARD } from "../../_components/nadaum-brand/portfolio-data";
 import styles from "../../ui.module.css";
 import { ADMIN_PURPOSE, AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../admin-parts";
 import { publishCaseAction, requestConsentAction, saveCaseAction, uploadCaseImageAction, withdrawCaseAction, withdrawConsentAction } from "./actions";
-import { CaseEditor, type EditorCase } from "./case-editor";
-import { FILTERS, matchFilter, STATUS_LABEL, type FilterKey } from "./works-filter";
+import { CaseEditor, type EditorCase, type ProjectOption } from "./case-editor";
+import { FILTERS, matchFilter, projectOptions, STATUS_LABEL, type FilterKey } from "./works-filter";
 import w from "./works.module.css";
 
 export const generateMetadata = () => adminMetadata("결과물 공개");
@@ -54,7 +55,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/works">[
   const id = typeof sp.id === "string" ? sp.id : null;
   const r = await adminListCases();
   if (!r.ok && r.code === "NOT_FOUND") notFound();
-  const detail = id && id !== "new" ? await adminGetCase(id) : null;
+  const [detail, projectList] = await Promise.all([id && id !== "new" ? adminGetCase(id) : null, id ? listRequestProjects({ limit: 300 }) : null]);
+  const projects = projectList?.ok ? projectOptions(projectList.data.items) : [];
   const shown = r.ok ? r.data.filter((c) => matchFilter(c, f)) : [];
   return (
     <>
@@ -102,13 +104,13 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/works">[
           </section>
           <section aria-label="사례 편집·동의·공개">
             {id === "new" ? (
-              <CaseEditor key="new" value={EMPTY} imageBase={publicCaseImageUrl("")} save={saveCaseAction} upload={uploadCaseImageAction} />
+              <CaseEditor key="new" value={EMPTY} imageBase={publicCaseImageUrl("")} projects={projects} save={saveCaseAction} upload={uploadCaseImageAction} />
             ) : detail && !detail.ok ? (
               <p className={styles.error} role="alert">
                 {detail.message}
               </p>
             ) : detail?.ok ? (
-              <Inspector c={detail.data} />
+              <Inspector c={detail.data} projects={projects} />
             ) : (
               <p className={styles.muted}>왼쪽에서 사례를 고르거나 새 초안을 만드세요.</p>
             )}
@@ -124,7 +126,7 @@ const EMPTY: EditorCase = {
   deliverables: [], liveUrl: null, presetServices: [], presetOther: null, coverKey: null, coverAlt: null, galleryKeys: [], locked: false,
 };
 
-function Inspector({ c }: { c: AdminCaseDetail }) {
+function Inspector({ c, projects }: { c: AdminCaseDetail; projects: readonly ProjectOption[] }) {
   const value: EditorCase = {
     id: c.id, revision: c.revision, slug: c.slug, projectId: c.projectId, category: c.category, title: c.title, tagline: c.tagline, summary: c.summary,
     industry: c.industry, period: c.period, deliverables: c.deliverables, liveUrl: c.liveUrl, presetServices: c.presetServices, presetOther: c.presetOther,
@@ -146,7 +148,7 @@ function Inspector({ c }: { c: AdminCaseDetail }) {
           </>
         )}
       </p>
-      <CaseEditor key={`${c.id}-${c.revision}`} value={value} imageBase={publicCaseImageUrl("")} save={saveCaseAction} upload={uploadCaseImageAction} />
+      <CaseEditor key={`${c.id}-${c.revision}`} value={value} imageBase={publicCaseImageUrl("")} projects={projects} save={saveCaseAction} upload={uploadCaseImageAction} />
 
       <div className={w.box}>
         <h3>고객 공개 동의</h3>
@@ -165,8 +167,13 @@ function Inspector({ c }: { c: AdminCaseDetail }) {
           </ul>
         )}
         {c.status !== "published" && (
-          <ActionForm action={requestConsentAction} submitLabel="고객에게 공개 동의 요청 걸기" variant="secondary">
+          <ActionForm action={requestConsentAction} submitLabel="고객에게 공개 동의 요청 걸기" variant="secondary" blocked={!c.projectId} blockedReasonId={c.projectId ? undefined : "consent-why"}>
             <input type="hidden" name="id" value={c.id} />
+            {!c.projectId && (
+              <p id="consent-why" className={styles.muted}>
+                먼저 위 「연결할 의뢰」를 골라 초안을 저장해 주세요. 동의 요청은 그 의뢰의 고객에게 갑니다.
+              </p>
+            )}
             <fieldset className={w.fields}>
               <legend>고객에게 요청할 공개 범위(고객은 줄이기만 할 수 있습니다)</legend>
               <div className={w.checks}>

@@ -34,14 +34,14 @@
 .cardLine { display: block; margin-top: 4px; color: var(--nd-text-muted); font-size: 14px; }
 .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--nd-text-muted); text-decoration: none; margin-bottom: 16px; }
 .split { display: grid; grid-template-columns: minmax(0, 1.5fr) 340px; gap: 32px; align-items: start; }
-.cover { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; border-radius: 18px; display: block; }
+.cover { aspect-ratio: 16 / 9; width: 100%; height: auto; object-fit: cover; border-radius: 18px; display: block; }
 .badgeInline { display: inline-block; margin: 20px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .tagline { margin: 8px 0 0; color: var(--nd-text-muted); font-size: 17px; }
 .panel { margin-top: 24px; padding: 20px 22px; border-radius: 18px; background: rgba(25, 19, 42, 0.72); border: 1px solid var(--nd-border); }
 .panel h2 { margin: 0 0 8px; font-size: 18px; color: var(--nd-text-white); }
 .panel p { margin: 0; color: #f8f6ff; line-height: 1.7; white-space: pre-line; }
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 24px 0 0; padding: 0; }
-.gallery img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; display: block; }
+.gallery img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; display: block; }
 .spec { position: sticky; top: 96px; padding: 22px; border-radius: 18px; background: rgba(25, 19, 42, 0.86); border: 1px solid var(--nd-border); }
 .spec h2 { margin: 0 0 12px; font-size: 18px; color: var(--nd-text-white); }
 .spec dl { margin: 0 0 20px; display: grid; gap: 12px; }

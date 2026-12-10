@@ -35,6 +35,9 @@ export type EditorCase = {
 
 const MAX_SIDE = 2400;
 
+/** 연결할 수 있는 의뢰(관리자 「② 의뢰 진행」 프로젝트). 완료된 의뢰가 앞 */
+export type ProjectOption = { id: string; label: string };
+
 /**
  * 사진을 캔버스로 다시 그려 webp 로 저장한다: EXIF(촬영 위치·기기)가 빠지고 너무 큰 사진은 줄인다(Backend 인계: EXIF 제거는 화면 몫).
  * 브라우저가 webp 를 못 만들면 jpeg 로.
@@ -97,11 +100,13 @@ function Uploader({ caseId, upload, label, onDone }: { caseId: string; upload: (
 export function CaseEditor({
   value,
   imageBase,
+  projects,
   save,
   upload,
 }: {
   value: EditorCase;
   imageBase: string;
+  projects: readonly ProjectOption[];
   save: (prev: FormState, fd: FormData) => Promise<FormState>;
   upload: (id: string, fd: FormData) => Promise<UploadResult>;
 }) {
@@ -119,8 +124,19 @@ export function CaseEditor({
       )}
       {value.id && <input type="hidden" name="id" value={value.id} />}
       <input type="hidden" name="revision" value={value.revision} />
-      {value.projectId && <input type="hidden" name="project_id" value={value.projectId} />}
       <fieldset className={w.fields} disabled={ro}>
+        <label className={styles.field}>
+          연결할 의뢰(고객 공개 동의는 이 의뢰의 고객에게 갑니다)
+          <select name="project_id" defaultValue={value.projectId ?? ""}>
+            <option value="">의뢰 연결 안 함(동의 요청 불가)</option>
+            {value.projectId && !projects.some((o) => o.id === value.projectId) && <option value={value.projectId}>지금 연결된 의뢰</option>}
+            {projects.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className={styles.field}>
           주소 이름(slug) — /works/<b>…</b>
           <input name="slug" defaultValue={value.slug} required pattern="[a-z0-9][a-z0-9-]{1,58}[a-z0-9]" placeholder="예: acme-homepage" />
