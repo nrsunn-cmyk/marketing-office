@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatTag, libraryHref, thumbMode, trashDayLabel, trashDaysLeft, uploadOwnerOf, usagePct } from "./library-model";
+import { formatBytes, formatTag, libraryHref, thumbMode, trashDayLabel, videoPosterSrc, trashDaysLeft, uploadOwnerOf, usagePct } from "./library-model";
 
 const base = { cat: null, kind: null, q: "", sort: null, trash: false };
 
@@ -16,6 +16,11 @@ describe("자료실 1안 화면 계산", () => {
     expect(trashDaysLeft("2026-12-09T00:00:00Z", 30, now)).toBe(30);
     expect(trashDaysLeft("2026-12-07T23:00:00Z", 30, now)).toBe(29);
     expect(trashDaysLeft("2026-11-01T00:00:00Z", 30, now)).toBe(0);
+  });
+
+  it("영상 카드 첫 장면 주소: 서명 쿼리는 그대로, 0.1초 조각만 붙인다", () => {
+    expect(videoPosterSrc("https://s/v.mp4?token=a%2Bb")).toBe("https://s/v.mp4?token=a%2Bb#t=0.1");
+    expect(videoPosterSrc("https://s/v.mp4#t=5")).toBe("https://s/v.mp4#t=0.1");
   });
 
   it("휴지통 배지: 남은 날은 D-n, 0일(곧 자동 정리)은 「삭제 대기」", () => {
