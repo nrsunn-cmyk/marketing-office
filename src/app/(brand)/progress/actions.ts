@@ -1,5 +1,7 @@
 "use server";
 
+import type { CaseScope } from "@/features/showcase/contract";
+import { caseRequestsFromRequest, consentCaseFromRequest, withdrawCaseConsentFromRequest } from "@/features/showcase/server";
 import { lookupProgressFromRequest, progressFileLinkFromRequest, type ProgressFileLinkResult, type ProgressLookupResult } from "@/features/client-progress/server";
 
 /**
@@ -17,4 +19,17 @@ export async function lookupProgressAction(refCode: string, last4: string): Prom
 export async function progressFileAction(refCode: string, last4: string, itemId: string): Promise<ProgressFileLinkResult> {
   const s = (v: unknown) => (typeof v === "string" ? v : "");
   return progressFileLinkFromRequest(s(refCode), s(last4), s(itemId));
+}
+
+/**
+ * FLOW-B-FE-01 결과물 공개 동의(Backend FLOW-B-IMPL-01 defcb1f). 확인·서명·잠금은 계약 함수 안에서 한다. 입력값은 기록하지 않는다.
+ */
+export async function caseRequestsAction(refCode: string, last4: string) {
+  return caseRequestsFromRequest(refCode, last4);
+}
+export async function caseConsentAction(refCode: string, last4: string, requestId: string, scope: CaseScope, textVersion: string) {
+  return consentCaseFromRequest(refCode, last4, requestId, scope, textVersion);
+}
+export async function caseWithdrawAction(refCode: string, last4: string, consentId: string) {
+  return withdrawCaseConsentFromRequest(refCode, last4, consentId);
 }
