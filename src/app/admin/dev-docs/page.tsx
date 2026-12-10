@@ -151,7 +151,7 @@ async function ClientProjects() {
           {r.message}
         </p>
       ) : total === 0 ? (
-        <p className={styles.muted}>아직 고객 신청 프로젝트가 없습니다. 홈페이지 상담 신청이 들어오면 고른 서비스마다 자동으로 생깁니다.</p>
+        <p className={styles.muted}>아직 의뢰 진행 건이 없습니다. 홈페이지 상담 신청이 들어오면 고른 서비스마다 자동으로 생깁니다.</p>
       ) : (
         <>
           <ul className={ad.totals} aria-label="단계별 고객 프로젝트 수">
@@ -165,7 +165,7 @@ async function ClientProjects() {
           </ul>
           {r.data.stale > 0 ? (
             <p className={styles.warnNotice} role="note">
-              3일 넘게 단계가 그대로인 진행 중 프로젝트 {r.data.stale}개 — <Link href="/admin/projects">신청 프로젝트에서 보기</Link>
+              3일 넘게 단계가 그대로인 진행 중 의뢰 {r.data.stale}개 — <Link href="/admin/projects">의뢰 진행에서 보기</Link>
             </p>
           ) : null}
         </>

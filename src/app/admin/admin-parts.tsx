@@ -28,20 +28,40 @@ export async function adminMetadata(title: string): Promise<Metadata> {
   return (await isAdmin()) ? { title: `${title} · 관리자 · 마케팅 업무실`, robots } : { robots };
 }
 
-const TABS = [
-  { href: "/admin", label: "가입자·업무실" },
-  { href: "/admin/usage", label: "이용 현황" },
-  { href: "/admin/audit", label: "감사 기록" },
-  { href: "/admin/p3", label: "콘텐츠 제작 현황" },
-  { href: "/admin/p4", label: "게시·성과 관리" },
-  { href: "/admin/inquiries", label: "공개 상담" },
-  { href: "/admin/projects", label: "신청 프로젝트" }, // CLIENT-PROGRESS-01: 신청 1건 → 결과물별 프로젝트, 7단계·자료함
-  // ADMIN-BATCH1-UI-01: 접수 켜기·끄기, 운영 상태판
-  { href: "/admin/settings", label: "접수 설정" },
-  { href: "/admin/ops", label: "운영 상태" },
-  // DEV-DOCS-01(하위 7메뉴는 dev-docs/dev-parts.tsx). ADMIN-NAV-IDENTITY-01 주인님 지시(12-05): 맨 오른쪽
-  { href: "/admin/dev-docs", label: "개발 문서 관리" },
-] as const;
+/*
+ * ADMIN-IA-IMPL-01(주인님 확정 1안, AGY Design/admin-ia-20261210/HANDOFF-FRONT.md): 메뉴 묶음·표시 이름만 바꾼다. URL 은 그대로.
+ * 1층 고객 업무 흐름(① → ② → ③ 예정) / 2층 고객·설정 · 시스템 · 내부 업무실 바로가기 / 개발 문서 관리는 머리 오른쪽 칩.
+ */
+type NavItem = { href: string; label: string };
+const FLOW: readonly NavItem[] = [
+  { href: "/admin/inquiries", label: "① 공개 상담" },
+  { href: "/admin/projects", label: "② 의뢰 진행" }, // 예전 「신청 프로젝트」(CLIENT-PROGRESS-01). 업무실 /projects(제작 프로젝트)와 헷갈리지 않게
+];
+const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
+  { label: "고객 · 설정", items: [{ href: "/admin", label: "가입자·업무실" }, { href: "/admin/settings", label: "접수 설정" }] },
+  { label: "시스템", items: [{ href: "/admin/ops", label: "운영 상태" }, { href: "/admin/audit", label: "감사 기록" }, { href: "/admin/usage", label: "이용 현황" }] },
+  {
+    label: "내부 업무실 바로가기",
+    items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }, { href: "/workspace", label: "업무실 홈 열기 ↗" }],
+  },
+];
+const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
+
+export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs";
+
+/** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
+export const ADMIN_PURPOSE: Record<AdminHref, string> = {
+  "/admin/inquiries": "고객이 홈페이지에서 보낸 제작 의뢰를 확인하고, 상담 메모·다음 연락일을 기록한 뒤 의뢰 진행으로 전환합니다.",
+  "/admin/projects": "의뢰받은 건의 7단계 진행 상황을 관리하고, 고객에게 공유할 자료와 중간 결과물을 올립니다.",
+  "/admin": "가입한 계정과 업무실 현황을 확인하고, 가입 허용 이메일 명단 추가·계정 이용 정지 및 안전 삭제를 관리합니다.",
+  "/admin/settings": "공개 상담 접수 켜기/끄기, 대표 전화번호, 새 상담 도착 시 받을 알림 채널을 설정합니다.",
+  "/admin/ops": "운영 서버·데이터베이스·외부 연동의 정상 동작 여부와 최근 오류 상태를 한눈에 점검합니다.",
+  "/admin/audit": "관리자가 고객 정보·상담·계정을 열람하거나 변경·삭제한 모든 기록을 기간별로 추적합니다.",
+  "/admin/usage": "업무실별 AI 실행 횟수·실패율·예상 비용과 월 상한(80% 경고) 도달 여부를 기간별로 확인합니다.",
+  "/admin/p3": "내부 마케팅 업무실의 프로젝트별 제작 브리프·홈페이지 문구 작성 상태와 한도·경고 건수를 집계해 봅니다.",
+  "/admin/p4": "내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.",
+  "/admin/dev-docs": "AI 개발팀(CLI)의 작업 지침·진행 동기화·개발 승인을 관리하는 개발자 전용 도구입니다.",
+};
 
 /**
  * ADMIN-INQUIRY-BADGE-01(UX-SCENARIO-AUDIT-03 H2, AGY 배지 규격): 신규 건수를 한 요청에서 한 번만 읽는다.
@@ -63,7 +83,7 @@ export async function InquiryBadge({ active }: { active: boolean }) {
   return <span className={active ? `${ad.tabBadge} ${ad.tabBadgeActive}` : ad.tabBadge}>{text}</span>;
 }
 
-/** CLIENT-PROGRESS-01 「신청 프로젝트」 탭 배지: 진행 중(완료·진행 종료 제외) 수. 열람 기록 없음, 못 읽거나 0이면 숨김 */
+/** CLIENT-PROGRESS-01 「② 의뢰 진행」(예전 신청 프로젝트) 탭 배지: 진행 중(완료·진행 종료 제외) 수. 열람 기록 없음, 못 읽거나 0이면 숨김 */
 // 필요할 때만 불러온다(이 파일을 쓰는 시험들의 모의 구성에 서버 전용 모듈을 끌어들이지 않게)
 export const adminProjectOpenCount = cache(async () => (await import("@/features/admin/request-projects")).requestProjectOpenCount());
 export function projectBadgeText(n: number | null): string | null {
@@ -79,6 +99,32 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 /** 기존 관리자 화면 공통 안내(읽기 전용). 공개 상담 화면은 자기 안내를 넘긴다(AGY 확정 msg_ed6cda9e89ef) */
 const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
 
+/** 메뉴 링크 하나. 의뢰 진행·공개 상담에는 건수 배지(띄어쓰기는 화면 읽기 이름 「공개 상담 신규 3」용, 보이는 간격은 배지 여백 6px) */
+function NavTab({ item, current }: { item: NavItem; current: AdminHref }) {
+  const active = item.href === current;
+  return (
+    <Link href={item.href} className={`${ad.tab} ${active ? ad.tabActive : ""}`} aria-current={active ? "page" : undefined}>
+      {item.label}
+      {item.href === "/admin/projects" && (
+        <>
+          {" "}
+          <Suspense fallback={null}>
+            <ProjectBadge active={active} />
+          </Suspense>
+        </>
+      )}
+      {item.href === "/admin/inquiries" && (
+        <>
+          {" "}
+          <Suspense fallback={null}>
+            <InquiryBadge active={active} />
+          </Suspense>
+        </>
+      )}
+    </Link>
+  );
+}
+
 /** noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   current,
@@ -87,7 +133,7 @@ export function AdminHeader({
   notice = READONLY_NOTICE,
   noticeTone,
 }: {
-  current: (typeof TABS)[number]["href"];
+  current: AdminHref;
   title: string;
   lead: string;
   notice?: string;
@@ -98,40 +144,57 @@ export function AdminHeader({
       {/* ADMIN-CINEMA-V3-01: 로고·9탭을 바이올렛 오로라 콘솔 헤더 패널로 감싼다(문구·탭·링크 그대로, 스타일용 래퍼 하나) */}
       <div className={ad.console}>
         {/* NADAUM-BRAND-ADMIN-THEME-01: 관리자 머리에 나다움 로고(어두운 배경 전용 흰 로고) */}
-        <p className={`${ad.kicker} ${ad.brandBar}`}>
-          <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized className={ad.brandLogo} />
-          <span className={ad.adminPill}>관리자 콘솔</span>
-        </p>
-        <nav aria-label="관리자 화면">
-          <ul className={ad.tabs}>
-            {TABS.map((t) => (
-              <li key={t.href}>
-                <Link href={t.href} className={`${ad.tab} ${t.href === current ? ad.tabActive : ""}`} aria-current={t.href === current ? "page" : undefined}>
-                  {t.label}
-                  {/* 띄어쓰기는 화면 읽기 이름(「공개 상담 신규 3」)용. 눈에 보이는 간격은 배지 여백 6px */}
-                  {t.href === "/admin/projects" && (
-                    <>
-                      {" "}
-                      <Suspense fallback={null}>
-                        <ProjectBadge active={t.href === current} />
-                      </Suspense>
-                    </>
-                  )}
-                  {t.href === "/admin/inquiries" && (
-                    <>
-                      {" "}
-                      <Suspense fallback={null}>
-                        <InquiryBadge active={t.href === current} />
-                      </Suspense>
-                    </>
-                  )}
-                </Link>
+        {/* 개발 문서 칩도 이 nav 안에 둔다(활성 메뉴는 늘 nav 안에 하나, zz-admin-a11y) */}
+        <nav aria-label="관리자 화면" className={ad.navRows}>
+          <div className={ad.consoleTop}>
+            <p className={`${ad.kicker} ${ad.brandBar}`}>
+              <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized className={ad.brandLogo} />
+              <span className={ad.adminPill}>관리자 콘솔</span>
+            </p>
+            {/* 개발자 도구는 업무 메뉴와 떨어뜨린다(점선 칩) */}
+            <Link href={DEV.href} className={`${ad.devChip} ${current === DEV.href ? ad.devChipActive : ""}`} aria-current={current === DEV.href ? "page" : undefined}>
+              {DEV.label}
+            </Link>
+          </div>
+          <div className={ad.navRow}>
+            <span className={ad.navGroupLabel}>고객 업무 흐름</span>
+            <ul className={ad.tabs}>
+              {FLOW.map((t) => (
+                <li key={t.href} className={ad.flowItem}>
+                  <NavTab item={t} current={current} />
+                  <span className={ad.flowArrow} aria-hidden="true">
+                    →
+                  </span>
+                </li>
+              ))}
+              <li>
+                {/* 단계 B 전이라 이동할 화면이 없다: 링크가 아닌 자리만(404 방지) */}
+                <span className={`${ad.tab} ${ad.navPillSoon}`} aria-disabled="true" title="단계 B에서 완성 프로젝트의 고객 동의·공개 포트폴리오(/works) 전환 기능이 추가됩니다.">
+                  ③ 결과물 공개 <span className={ad.soonBadge}>예정</span>
+                </span>
               </li>
+            </ul>
+          </div>
+          <div className={ad.navRow}>
+            {GROUPS.map((g) => (
+              <div key={g.label} className={ad.navGroup}>
+                <span className={ad.navGroupLabel}>{g.label}</span>
+                <ul className={ad.tabs}>
+                  {g.items.map((t) => (
+                    <li key={t.href}>
+                      <NavTab item={t} current={current} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </nav>
       </div>
       <h1 className={styles.title}>{title}</h1>
+      <p className={`${ad.purpose} ${current === DEV.href ? ad.purposeDev : ""}`} role="note">
+        <strong className={ad.purposeLabel}>{current === DEV.href ? "개발자 도구" : "이 화면에서 하는 일"}</strong> {ADMIN_PURPOSE[current]}
+      </p>
       <p className={styles.muted}>{lead}</p>
       <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
         {notice}
