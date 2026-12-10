@@ -3,10 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CATEGORY_CARD, contactHref, safeLiveUrl } from "../../../_components/nadaum-brand/portfolio-data";
+import { CATEGORY_CARD, DETAIL_COPY, WORKS_COPY, contactHref, safeLiveUrl } from "../../../_components/nadaum-brand/portfolio-data";
 import { cachedPublicCase } from "../../../_components/nadaum-brand/works-data";
 import { WorksShell } from "../../../_components/nadaum-brand/works-shell";
-import { WORKS_COPY } from "../../../_components/nadaum-brand/works-view";
 import s from "../../../_components/nadaum-brand/nadaum.module.css";
 import w from "../../../_components/nadaum-brand/works.module.css";
 
@@ -16,20 +15,6 @@ import w from "../../../_components/nadaum-brand/works.module.css";
  * params 는 요청 때 정해지므로 Suspense 안에서 읽는다(cacheComponents).
  */
 export const metadata: Metadata = { title: `${WORKS_COPY.title} | NADAUM` };
-
-export const DETAIL_COPY = {
-  back: "← 작업물 목록",
-  summary: "작업 요약 · 제작 포인트",
-  overview: "프로젝트 개요",
-  kind: "사례 구분",
-  category: "분야",
-  industry: "업종",
-  period: "제작 기간",
-  deliverables: "납품 항목",
-  cta: "이 작업처럼 의뢰하기",
-  live: "실제 운영 사이트 보기 ↗",
-  error: "사례를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.",
-} as const;
 
 export default function WorkDetailPage({ params }: PageProps<"/works/[slug]">) {
   return (

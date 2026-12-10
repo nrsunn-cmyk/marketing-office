@@ -243,3 +243,29 @@ export function contactHref(services: readonly string[], other?: string | null):
   const qs = q.toString();
   return `/${qs ? `?${qs}` : ""}#contact`;
 }
+
+/** FLOW-B-FE-01 /works 목록 문구(AGY 인계서 화면 ①) */
+export const WORKS_COPY = {
+  title: "나다움 작업물",
+  sub: "고객의 공개 동의를 받은 실제 사례를 먼저 보여 드리고, 참고용 콘셉트 시안을 구분해 안내합니다.",
+  cta: "이 작업들처럼 의뢰하기",
+  verifiedHead: "확인된 실제 사례",
+  conceptHead: "참고용 콘셉트 시안",
+  empty: "아직 공개된 실제 사례가 없습니다. 참고용 콘셉트 시안을 먼저 둘러보세요.",
+  badge: { verified: "확인된 실제 사례", concept: "콘셉트 시안" },
+} as const;
+
+/** /works/[slug] 상세 문구(화면 ②) */
+export const DETAIL_COPY = {
+  back: "← 작업물 목록",
+  summary: "작업 요약 · 제작 포인트",
+  overview: "프로젝트 개요",
+  kind: "사례 구분",
+  category: "분야",
+  industry: "업종",
+  period: "제작 기간",
+  deliverables: "납품 항목",
+  cta: "이 작업처럼 의뢰하기",
+  live: "실제 운영 사이트 보기 ↗",
+  error: "사례를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.",
+} as const;

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PORTFOLIO_ITEMS, caseToPortfolioItem } from "../../_components/nadaum-brand/portfolio-data";
+import { PORTFOLIO_ITEMS, WORKS_COPY, caseToPortfolioItem } from "../../_components/nadaum-brand/portfolio-data";
 import { cachedPublicCases } from "../../_components/nadaum-brand/works-data";
 import { WorksShell } from "../../_components/nadaum-brand/works-shell";
-import { WORKS_COPY, WorksView } from "../../_components/nadaum-brand/works-view";
+import { WorksView } from "../../_components/nadaum-brand/works-view";
 import s from "../../_components/nadaum-brand/nadaum.module.css";
 import w from "../../_components/nadaum-brand/works.module.css";
 

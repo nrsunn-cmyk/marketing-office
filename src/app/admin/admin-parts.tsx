@@ -36,6 +36,7 @@ type NavItem = { href: string; label: string };
 const FLOW: readonly NavItem[] = [
   { href: "/admin/inquiries", label: "① 공개 상담" },
   { href: "/admin/projects", label: "② 의뢰 진행" }, // 예전 「신청 프로젝트」(CLIENT-PROGRESS-01). 업무실 /projects(제작 프로젝트)와 헷갈리지 않게
+  { href: "/admin/works", label: "③ 결과물 공개" }, // FLOW-B-FE-01: 예정 자리를 활성 링크로(AGY flow-b-works 인계서 화면 ③)
 ];
 const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
   { label: "고객 · 설정", items: [{ href: "/admin", label: "가입자·업무실" }, { href: "/admin/settings", label: "접수 설정" }] },
@@ -47,12 +48,13 @@ const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
 ];
 const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
 
-export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs";
+export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs";
 
 /** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
 export const ADMIN_PURPOSE: Record<AdminHref, string> = {
   "/admin/inquiries": "홈페이지 상담 폼으로 들어온 의뢰를 확인하고 상태·메모·다음 연락일을 관리합니다. 접수 시 의뢰 진행이 자동 생성되며, 필요하면 업무실 고객·제작 프로젝트로 옮길 수 있습니다.",
   "/admin/projects": "의뢰받은 건의 7단계 진행 상황을 관리하고, 고객에게 공유할 자료와 중간 결과물을 올립니다.",
+  "/admin/works": "완료된 의뢰에서 공개 사례 초안을 만들고, 고객 공개 동의를 받은 뒤 공개 포트폴리오(/works·홈)에 게시하거나 즉시 내립니다.",
   "/admin": "가입한 계정과 업무실 현황을 확인하고, 가입 허용 이메일 명단 추가·계정 이용 정지 및 안전 삭제를 관리합니다.",
   "/admin/settings": "공개 상담 접수 켜기/끄기, 대표 전화번호, 새 상담 도착 시 받을 알림 채널을 설정합니다.",
   "/admin/ops": "상담 접수(서명 키)·예약 작업·계정·DB 버전을 한눈에 점검하고, 대기 중인 알림을 즉시 발송할 수 있습니다.",
@@ -159,20 +161,16 @@ export function AdminHeader({
           <div className={ad.navRow}>
             <span className={ad.navGroupLabel}>고객 업무 흐름</span>
             <ul className={ad.tabs}>
-              {FLOW.map((t) => (
+              {FLOW.map((t, i) => (
                 <li key={t.href} className={ad.flowItem}>
                   <NavTab item={t} current={current} />
-                  <span className={ad.flowArrow} aria-hidden="true">
-                    →
-                  </span>
+                  {i < FLOW.length - 1 && (
+                    <span className={ad.flowArrow} aria-hidden="true">
+                      →
+                    </span>
+                  )}
                 </li>
               ))}
-              <li>
-                {/* 단계 B 전이라 이동할 화면이 없다: 링크가 아닌 자리만(404 방지) */}
-                <span className={`${ad.tab} ${ad.navPillSoon}`} aria-disabled="true" title="단계 B에서 완성 프로젝트의 고객 동의·공개 포트폴리오(/works) 전환 기능이 추가됩니다.">
-                  ③ 결과물 공개 <span className={ad.soonBadge}>예정</span>
-                </span>
-              </li>
             </ul>
           </div>
           <div className={ad.navRow}>

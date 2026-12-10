@@ -1,0 +1,18 @@
+/* FLOW-B-FE-01 관리자 「③ 결과물 공개」(AGY flow-b-works 1안 화면 ③): 왼쪽 목록 / 오른쪽 편집·동의·공개 */
+.split { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); gap: 20px; align-items: start; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.item { display: block; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border, rgba(127, 127, 127, 0.3)); text-decoration: none; color: inherit; min-height: 44px; }
+.itemOn { border-color: #c026d3; box-shadow: 0 0 0 1px #c026d3 inset; }
+.item:focus-visible { outline: 2px solid #f5d0fe; outline-offset: 2px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.fields { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fields legend { margin-bottom: 6px; font-weight: 700; }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.thumb { width: 100%; max-width: 360px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; display: block; }
+.gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.upload { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.box { margin-top: 20px; padding: 16px; border-radius: 14px; border: 1px solid var(--border, rgba(127, 127, 127, 0.3)); display: grid; gap: 10px; }
+.box h3 { margin: 0; font-size: 16px; }
+.danger { border-color: rgba(248, 113, 113, 0.55); }
+@media (max-width: 860px) { .split, .gallery { grid-template-columns: minmax(0, 1fr); } }

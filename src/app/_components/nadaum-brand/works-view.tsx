@@ -3,18 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { PORTFOLIO_COPY as P, filterItems, type PortfolioFilter, type PortfolioItem } from "./portfolio-data";
+import { PORTFOLIO_COPY as P, WORKS_COPY, filterItems, type PortfolioFilter, type PortfolioItem } from "./portfolio-data";
 import w from "./works.module.css";
-
-export const WORKS_COPY = {
-  title: "나다움 작업물",
-  sub: "고객의 공개 동의를 받은 실제 사례를 먼저 보여 드리고, 참고용 콘셉트 시안을 구분해 안내합니다.",
-  cta: "이 작업들처럼 의뢰하기",
-  verifiedHead: "확인된 실제 사례",
-  conceptHead: "참고용 콘셉트 시안",
-  empty: "아직 공개된 실제 사례가 없습니다. 참고용 콘셉트 시안을 먼저 둘러보세요.",
-  badge: { verified: "확인된 실제 사례", concept: "콘셉트 시안" },
-} as const;
 
 function Card({ item }: { item: PortfolioItem }) {
   const body = (
