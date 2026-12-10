@@ -534,7 +534,7 @@ export function PostForm({
                 autoComplete="off"
                 name="ai_topic_field"
               />
-              <select
+              <select aria-label="글 어조"
                 value={tone}
                 onChange={(e) => setTone(e.target.value as Tone)}
                 className="rounded-lg border bg-[#0d0f17] border-[#2f3650] px-3 py-2 text-sm text-slate-200"
@@ -647,7 +647,7 @@ export function PostForm({
           )}
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select
+            <select aria-label="이미지 생성 모델"
               value={imageModel}
               onChange={(e) => setImageModel(e.target.value as typeof imageModel)}
               className="rounded-lg border bg-[#0d0f17] border-[#2f3650] px-3 py-2 text-sm text-slate-200"

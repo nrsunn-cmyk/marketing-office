@@ -8,7 +8,7 @@ import { Button } from "@/features/autokit/insta/components/ui/Button";
 import { deletePostAction, publishNowAction } from "@/features/autokit/insta/lib/actions/posts";
 import { DeleteButton } from "@/features/autokit/insta/components/posts/DeleteButton";
 import { PublishButton } from "@/features/autokit/insta/components/posts/PublishButton";
-import { isPublishStuck } from "@/features/autokit/insta/lib/posts/publishStatus";
+import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
 
 // 캐러셀(카드뉴스, 최대 4장)은 이미지마다 컨테이너 생성+FINISHED 대기를 순차로 반복해서
 // 기본 실행 시간 제한(수십 초)을 넘길 수 있다. 넉넉하게 늘려 정상 처리 도중 강제 종료되지

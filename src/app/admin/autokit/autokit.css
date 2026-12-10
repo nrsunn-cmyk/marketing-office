@@ -78,7 +78,7 @@
   
   & .text-neutral-400,
   & .text-gray-400 {
-    color: #64748b !important;
+    color: #8b9ab0 !important;
   }
   
   /* 폼 요소 다크화 */
@@ -347,7 +347,8 @@
   background: #171717;
   color: #f5f5f5;
   & :is(.text-neutral-900, .text-neutral-700, .text-neutral-600):not(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-blue-50, .bg-amber-50), :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-blue-50, .bg-amber-50) *) { color: #e5e5e5 !important; }
-  & :is(.text-neutral-500, .text-neutral-400):not(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50) *) { color: #a3a3a3 !important; }
+  & :is(.text-neutral-500, .text-neutral-400):not(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50), :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50) *) { color: #a3a3a3 !important; }
+  & :is(.text-neutral-500, .text-neutral-400):is(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50), :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50) *) { color: #636363 !important; }
   & :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { background-color: #ffffff; color: #171717 !important; }
   & :is(.bg-neutral-900, .bg-black) { outline: 1px solid #a3a3a3; }
   & :is(input[type="checkbox"], input[type="radio"]) { color-scheme: light; }
@@ -789,4 +790,20 @@
   .ProseMirror blockquote { border-left: 3px solid var(--primary); padding-left: 14px; }
   .ProseMirror a, .post-content a { color: var(--primary); text-decoration: underline; }
   .ProseMirror td, .ProseMirror th, .post-content td, .post-content th { border: 1px solid #d0d5dd; padding: 6px 10px; }
+}
+
+/* 원본의 흐린 글자를 글자 대비 기준(4.5:1)에 맞춘다 */
+:is(.ak-blog, .ak-video) {
+  & :is(.text-slate-400, .text-slate-500):not(:is(.bg-black, [class*="bg-black/"], .bg-slate-900, .from-slate-900) *) { color: #55637a !important; }
+  & .text-emerald-600 { color: #00704e !important; }
+  & .text-red-600 { color: #c10007 !important; }
+  & .text-amber-600 { color: #973c00 !important; }
+}
+.ak-blog .bg-green-600 { background-color: #008236 !important; }
+.ak-image .bg-cyan-600 { background-color: #007595 !important; }
+:is(.ak-audio, .ak-insta) .text-slate-500 { color: #8b9ab0 !important; }
+.ak-insta .bg-white :is(.text-neutral-400, .text-neutral-500) { color: #636363 !important; }
+:is(.ak-threads, .ak-insta) {
+  & .text-red-600 { color: #ff8a8a !important; }
+  & .text-red-600:is(:is(.bg-white, .bg-red-50, .bg-neutral-50, .bg-neutral-100), :is(.bg-white, .bg-red-50, .bg-neutral-50, .bg-neutral-100) *) { color: #c10007 !important; }
 }

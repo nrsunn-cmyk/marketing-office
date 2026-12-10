@@ -41,7 +41,7 @@ export default function DashboardPage() {
 
   return (
     <div className="bg-slate-50 flex flex-col font-sans">
-      <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-10">
+      <div className="flex-1 max-w-3xl w-full mx-auto px-6 py-10">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">대시보드</h1>
           <div className="flex gap-2">
@@ -173,7 +173,7 @@ export default function DashboardPage() {
             </ul>
           )}
         </div>
-      </main>
+      </div>
     </div>
   )
 }

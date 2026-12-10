@@ -161,12 +161,12 @@ export function PromptsStep() {
             <Card className="border-rose-500/30">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-bold text-[#f0f6fc]">🎵 {result.bgmPrompt.title}</h2>
-                  <p className="mt-0.5 text-xs text-[#8b949e]">
+                  <h2 className="text-base font-bold text-slate-900">🎵 {result.bgmPrompt.title}</h2>
+                  <p className="mt-0.5 text-xs text-slate-600">
                     {result.bgmPrompt.genreAndMood} · {result.bgmPrompt.bpm}
                   </p>
                 </div>
-                <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-400">MASTER BGM</span>
+                <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700">MASTER BGM</span>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-[#30363d] bg-[#0d1117] p-3 text-xs text-[#c9d1d9]"><b className="text-rose-400">🥁 악기</b><br />{result.bgmPrompt.instrumentation}</div>
@@ -189,16 +189,16 @@ export function PromptsStep() {
                 </GhostButton>
               ) : null,
             )}
-            <span className="text-[11px] text-[#8b949e]">씬 번호 순서로 모아 복사합니다.</span>
+            <span className="text-[11px] text-slate-600">씬 번호 순서로 모아 복사합니다.</span>
           </div>
-          {shownCopy.error && <p role="alert" className="text-xs font-semibold text-amber-400">{shownCopy.error}</p>}
+          {shownCopy.error && <p role="alert" className="text-xs font-semibold text-amber-800">{shownCopy.error}</p>}
 
           <div className="space-y-3">
             {result.prompts.map((p) => (
               <Card key={p.sceneNumber}>
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-xs font-extrabold text-rose-400">SCENE {p.sceneNumber}</span>
-                  <span className="text-xs text-[#8b949e]">{p.sceneSummary}</span>
+                  <span className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-xs font-extrabold text-rose-700">SCENE {p.sceneNumber}</span>
+                  <span className="text-xs text-slate-600">{p.sceneSummary}</span>
                 </div>
                 <div className="space-y-3">
                   <CopyBox label="🖼️ IMAGE PROMPT (9:16)" text={p.imagePrompt} tone="dark" />
@@ -207,7 +207,7 @@ export function PromptsStep() {
               </Card>
             ))}
           </div>
-          <p className="pb-6 text-[11px] text-[#8b949e]">
+          <p className="pb-6 text-[11px] text-slate-600">
             이미지·영상 생성은 Midjourney, Kling, Runway 등 외부 서비스에서 각자 계정으로 진행합니다. 인물은 별도 지시가 없으면 한국인 외모로 작성됩니다.
           </p>
         </>

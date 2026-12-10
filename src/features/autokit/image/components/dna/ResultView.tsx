@@ -281,6 +281,7 @@ export function ResultView({ record, onMutateQuick }: ResultViewProps) {
               </div>
               <input
                 type="range"
+                aria-label="돌연변이 레벨"
                 min="0"
                 max="100"
                 value={quickLevel}

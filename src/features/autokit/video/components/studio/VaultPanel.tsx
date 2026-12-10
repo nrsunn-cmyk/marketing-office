@@ -70,8 +70,8 @@ export function VaultPanel() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#f0f6fc]">📚 프롬프트 보관함</h1>
-        <p className="mt-1 text-sm text-[#8b949e]">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">📚 프롬프트 보관함</h1>
+        <p className="mt-1 text-sm text-slate-600">
           6단계에서 <strong>보관함에 저장</strong>한 최종 이미지·영상·BGM 프롬프트를 모아 봅니다. 프로젝트와 달리 직접 삭제할 때까지 보관됩니다.
         </p>
       </div>
@@ -83,7 +83,7 @@ export function VaultPanel() {
           placeholder="제목·키워드·프롬프트 내용으로 검색"
           className="min-w-[240px] flex-1 rounded-xl border border-[#30363d] bg-[#0d1117] px-3 py-2 text-sm text-[#f0f6fc] placeholder-[#8b949e] focus:border-rose-500 focus:outline-none"
         />
-        <span className="text-xs text-[#8b949e]">
+        <span className="text-xs text-slate-600">
           {sets === null ? "" : `${filtered.length}세트${query ? ` / 전체 ${sets.length}세트` : ""}`}
         </span>
       </div>
@@ -92,13 +92,13 @@ export function VaultPanel() {
 
       {sets === null ? (
         <Card>
-          <p className="py-8 text-center text-sm text-[#8b949e]">불러오는 중…</p>
+          <p className="py-8 text-center text-sm text-slate-600">불러오는 중…</p>
         </Card>
       ) : sets.length === 0 ? (
         <Card>
-          <p className="py-8 text-center text-sm text-[#8b949e]">
+          <p className="py-8 text-center text-sm text-slate-600">
             아직 저장된 프롬프트가 없습니다.{" "}
-            <Link href="/admin/autokit/video/prompts" className="font-semibold text-rose-400 underline hover:text-rose-300">
+            <Link href="/admin/autokit/video/prompts" className="font-semibold text-rose-700 underline hover:text-rose-800">
               6단계 프롬프트
             </Link>
             에서 프롬프트를 만든 뒤 &lsquo;보관함에 저장&rsquo;을 눌러 보세요.
@@ -106,7 +106,7 @@ export function VaultPanel() {
         </Card>
       ) : filtered.length === 0 ? (
         <Card>
-          <p className="py-8 text-center text-sm text-[#8b949e]">검색 결과가 없습니다.</p>
+          <p className="py-8 text-center text-sm text-slate-600">검색 결과가 없습니다.</p>
         </Card>
       ) : (
         <div className="space-y-3">
@@ -116,14 +116,14 @@ export function VaultPanel() {
               <Card key={set.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-base font-bold text-[#f0f6fc]" title={set.title}>
+                    <div className="truncate text-base font-bold text-slate-900" title={set.title}>
                       {set.title}
                     </div>
-                    <div className="mt-1 text-[11px] text-[#8b949e]">
+                    <div className="mt-1 text-[11px] text-slate-600">
                       {set.keyword ? `키워드 ${set.keyword} · ` : ""}씬 {set.prompts.length}개
                       {set.bgmPrompt ? " · BGM 포함" : ""} · 저장 {new Date(set.createdAt).toLocaleString("ko-KR")}
                     </div>
-                    {set.hook && <div className="mt-1.5 text-xs text-[#c9d1d9]">⚡ &ldquo;{set.hook}&rdquo;</div>}
+                    {set.hook && <div className="mt-1.5 text-xs text-slate-700">⚡ &ldquo;{set.hook}&rdquo;</div>}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <GhostButton onClick={() => setOpenId(open ? null : set.id)} className="py-1.5 text-xs">

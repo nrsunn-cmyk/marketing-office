@@ -244,7 +244,7 @@ export default function CandidatesPage() {
 
   return (
     <div className="bg-slate-50 flex flex-col font-sans">
-      <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-10">
+      <div className="flex-1 max-w-3xl w-full mx-auto px-6 py-10">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">게시글 주제 수집</h1>
           <Link href={`${basePath}/write/ai-form`} className="text-sm font-semibold text-blue-600 hover:underline">
@@ -340,7 +340,7 @@ export default function CandidatesPage() {
 
           <div className="mb-4">
             <label className="mb-1 block text-xs font-bold text-slate-700">수집할 카테고리</label>
-            <select
+            <select aria-label="수집할 카테고리"
               value={collectCategoryId}
               onChange={(e) => setCollectCategoryId(e.target.value)}
               style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
@@ -443,7 +443,7 @@ export default function CandidatesPage() {
                   <form onSubmit={handleRssSubmit} className="space-y-3">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">구독 피드 선택</label>
-                      <select
+                      <select aria-label="구독 피드 선택"
                         value={selectedFeedId}
                         onChange={(e) => setSelectedFeedId(e.target.value)}
                         style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
@@ -510,7 +510,7 @@ export default function CandidatesPage() {
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
           <div className="flex items-center gap-2">
             <label className="text-xs font-bold text-slate-500">카테고리 필터</label>
-            <select
+            <select aria-label="카테고리 필터"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
@@ -548,7 +548,7 @@ export default function CandidatesPage() {
           </label>
           <span className="text-xs text-slate-500">{selectedIds.size}건 선택됨</span>
 
-          <select
+          <select aria-label="옮길 카테고리"
             value={moveCategoryId}
             onChange={(e) => setMoveCategoryId(e.target.value)}
             style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
@@ -652,7 +652,7 @@ export default function CandidatesPage() {
             })}
           </ul>
         )}
-      </main>
+      </div>
 
       <CategoryManagementModal
         isOpen={showCategoryModal}

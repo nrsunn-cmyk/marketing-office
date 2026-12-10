@@ -90,7 +90,7 @@ export function CandidateList({ candidates, categories }: CandidateListProps) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
         <div className="flex items-center gap-2">
           <label className="text-xs font-medium text-neutral-700">카테고리 필터</label>
-          <select
+          <select aria-label="카테고리 필터"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="rounded-lg border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900 outline-none focus:border-neutral-900"
@@ -116,7 +116,7 @@ export function CandidateList({ candidates, categories }: CandidateListProps) {
             전체 선택
           </label>
           <span className="text-xs text-neutral-600">{selected.size}건 선택됨</span>
-          <select
+          <select aria-label="옮길 카테고리"
             value={moveCategoryId}
             onChange={(e) => setMoveCategoryId(e.target.value)}
             className="rounded-lg border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900 outline-none focus:border-neutral-900"

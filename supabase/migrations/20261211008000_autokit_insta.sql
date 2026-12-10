@@ -57,9 +57,6 @@ create table public.autokit_insta_candidates (
 );
 create index autokit_insta_candidates_user on public.autokit_insta_candidates (user_id, created_at desc);
 
--- 「게시 중」에서 멈춘 글을 화면이 가려내려면 마지막 변경 시각이 필요하다
-create function app.autokit_touch() returns trigger language plpgsql set search_path = '' as $$
-begin new.updated_at := now(); return new; end $$;
 create trigger autokit_insta_posts_touch before update on public.autokit_insta_posts for each row execute function app.autokit_touch();
 
 do $$
@@ -80,6 +77,9 @@ declare s public.autokit_member_scheduler; posts jsonb := '[]';
 begin
   s := app.autokit_scheduler('insta', p_token);
   if s.user_id is null then return null; end if;
+  -- 발행하다 서버가 죽어 「게시 중」에 멈춘 글. 이미 올라갔을 수 있어 자동으로 다시 올리지 않는다
+  update public.autokit_insta_posts p set status = 'failed', error_message = '게시 결과를 확인하지 못했습니다. 실제로 올라갔는지 먼저 확인한 뒤 다시 게시해 주세요.'
+   where p.user_id = s.user_id and p.status = 'publishing' and p.updated_at < now() - interval '10 minutes';
   if not s.paused then
     update public.autokit_insta_posts p set status = 'failed', error_message = '예약 시각이 24시간 넘게 지나 자동으로 올리지 않았습니다. 내용을 확인하고 다시 예약하거나 직접 게시해 주세요.'
      where p.user_id = s.user_id and p.status = 'scheduled' and p.scheduled_at < now() - interval '24 hours';
@@ -120,11 +120,10 @@ declare s public.autokit_member_scheduler; idle boolean;
 begin
   s := app.autokit_scheduler('insta', p_token);
   if s.user_id is null then return null; end if;
-  idle := not exists (select 1 from public.autokit_insta_posts p where p.user_id = s.user_id and p.status = 'scheduled');
+  idle := not exists (select 1 from public.autokit_insta_posts p where p.user_id = s.user_id and p.status in ('scheduled', 'publishing'));
   update public.autokit_member_scheduler m set active = not idle where m.user_id = s.user_id and m.program = 'insta';
   return idle;
 end $$;
 
-revoke execute on function app.autokit_touch() from public, anon, authenticated;
 revoke execute on function public.autokit_insta_claim(text), public.autokit_insta_finish(text, uuid, jsonb), public.autokit_insta_idle(text) from public;
 grant execute on function public.autokit_insta_claim(text), public.autokit_insta_finish(text, uuid, jsonb), public.autokit_insta_idle(text) to anon, authenticated;

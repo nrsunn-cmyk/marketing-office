@@ -368,7 +368,7 @@ export function PostForm({
               autoComplete="off"
               name="ai_topic_field"
             />
-            <select
+            <select aria-label="글 어조"
               value={tone}
               onChange={(e) => setTone(e.target.value as Tone)}
               className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700"
@@ -529,7 +529,7 @@ export function PostForm({
             AI로 이미지 생성 (나노바나나, 선택)
           </label>
           <div className="flex flex-wrap gap-2">
-            <select
+            <select aria-label="이미지 생성 모델"
               value={imageModel}
               onChange={(e) => setImageModel(e.target.value as typeof imageModel)}
               className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700"
@@ -570,7 +570,7 @@ export function PostForm({
             {aiMultiCut && (
               <div className="inline-flex items-center gap-1">
                 <span>생성할 컷 수:</span>
-                <select
+                <select aria-label="생성할 컷 수"
                   value={aiCutCount}
                   onChange={(e) => setAiCutCount(Number(e.target.value))}
                   className="rounded border border-neutral-300 px-2 py-0.5 text-xs text-neutral-700"

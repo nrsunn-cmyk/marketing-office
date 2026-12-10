@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { getThreadsAccountForUser } from "@/features/autokit/threads/lib/threads/memberAccount";
+import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
 import { createClient } from "@/features/autokit/shared/supabase";
 import { StatusBadge } from "@/features/autokit/threads/components/posts/StatusBadge";
 import { Button } from "@/features/autokit/threads/components/ui/Button";
@@ -24,14 +25,13 @@ export default async function PostDetailPage({
 
   if (!post) notFound();
 
-  // "publishing"은 정상적으로는 몇 초 안에 published/failed로 넘어가지만,
-  // 서버가 처리 도중 죽는 등의 이유로 그 상태에 영영 멈춰 재시도할 방법이
-  // 없어지는 경우를 막기 위해 재시도 가능한 상태로 취급한다.
+  // 아직 올리는 중일 수 있는 "publishing"을 다시 올리면 중복 게시가 되므로, 오래 멈춘 것만 재시도를 허용한다.
+  const publishStuck = isPublishStuck(post.status, post.updated_at);
   const isEditable =
     post.status === "draft" ||
     post.status === "scheduled" ||
     post.status === "failed" ||
-    post.status === "publishing";
+    publishStuck;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -58,6 +58,14 @@ export default async function PostDetailPage({
           >
             {post.threads_permalink}
           </a>
+        </div>
+      )}
+
+      {post.status === "publishing" && (
+        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {publishStuck
+            ? "게시 결과를 확인하지 못했습니다. Threads에 실제로 올라갔는지 먼저 확인한 뒤 다시 게시해 주세요."
+            : "Threads에 게시하는 중입니다. 잠시 후 새로고침해서 확인해 주세요."}
         </div>
       )}
 

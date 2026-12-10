@@ -20,9 +20,15 @@ create table public.autokit_threads_posts (
   threads_post_id   text,
   threads_permalink text,
   error_message     text,
-  created_at        timestamptz not null default now()
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
 );
 create index autokit_threads_posts_user on public.autokit_threads_posts (user_id, status, created_at desc);
+-- 「게시 중」에서 멈춘 글을 가려내려면 마지막 변경 시각이 필요하다
+create function app.autokit_touch() returns trigger language plpgsql set search_path = '' as $$
+begin new.updated_at := now(); return new; end $$;
+revoke execute on function app.autokit_touch() from public, anon, authenticated;
+create trigger autokit_threads_posts_touch before update on public.autokit_threads_posts for each row execute function app.autokit_touch();
 create table public.autokit_threads_categories (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references auth.users (id) on delete cascade,
@@ -92,6 +98,9 @@ declare s public.autokit_member_scheduler; posts jsonb := '[]';
 begin
   s := app.autokit_scheduler('threads', p_token);
   if s.user_id is null then return null; end if;
+  -- 발행하다 서버가 죽어 「게시 중」에 멈춘 글. 이미 올라갔을 수 있어 자동으로 다시 올리지 않는다
+  update public.autokit_threads_posts p set status = 'failed', error_message = '게시 결과를 확인하지 못했습니다. 실제로 올라갔는지 먼저 확인한 뒤 다시 게시해 주세요.'
+   where p.user_id = s.user_id and p.status = 'publishing' and p.updated_at < now() - interval '10 minutes';
   if not s.paused then
     update public.autokit_threads_posts p set status = 'failed', error_message = '예약 시각이 24시간 넘게 지나 자동으로 올리지 않았습니다. 내용을 확인하고 다시 예약하거나 직접 게시해 주세요.'
      where p.user_id = s.user_id and p.status = 'scheduled' and p.scheduled_at < now() - interval '24 hours';
@@ -129,7 +138,7 @@ declare s public.autokit_member_scheduler; idle boolean;
 begin
   s := app.autokit_scheduler('threads', p_token);
   if s.user_id is null then return null; end if;
-  idle := not exists (select 1 from public.autokit_threads_posts p where p.user_id = s.user_id and p.status = 'scheduled');
+  idle := not exists (select 1 from public.autokit_threads_posts p where p.user_id = s.user_id and p.status in ('scheduled', 'publishing'));
   update public.autokit_member_scheduler m set active = not idle where m.user_id = s.user_id and m.program = 'threads';
   return idle;
 end $$;

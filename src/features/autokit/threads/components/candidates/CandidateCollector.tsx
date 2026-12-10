@@ -69,7 +69,7 @@ export function CandidateCollector({
         {categories.length > 0 && (
           <div className="flex items-center gap-2">
             <label className="text-xs font-medium text-neutral-700">저장할 카테고리</label>
-            <select
+            <select aria-label="저장할 카테고리"
               value={selectedCategoryId}
               onChange={(e) => setSelectedCategoryId(e.target.value)}
               className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs text-neutral-900 outline-none focus:border-neutral-900"
@@ -191,7 +191,7 @@ function NewsblurForm({
           <input type="hidden" name="categoryId" value={categoryId} />
           <div>
             <label className="mb-1 block text-sm font-medium text-neutral-700">구독 피드 선택</label>
-            <select
+            <select aria-label="구독 피드 선택"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
               value={selectedFeed?.id ?? ""}
               onChange={(e) => setSelectedFeed(feeds.find((f) => f.id === e.target.value) ?? null)}

@@ -212,6 +212,7 @@ export default function AnalyzePage() {
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
+            aria-label="도움말"
             className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold border bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs transition"
           >
             <HelpCircle className="h-3.5 w-3.5 text-cyan-600" />
@@ -396,6 +397,7 @@ export default function AnalyzePage() {
                 </div>
                 <input
                   type="range"
+                  aria-label="변형 강도"
                   min="0"
                   max="100"
                   value={mutationLevel}
@@ -416,6 +418,7 @@ export default function AnalyzePage() {
                 타겟 이미지 모델
               </label>
               <select
+                aria-label="타겟 이미지 모델"
                 className={`w-full rounded-xl border text-xs px-3 py-2 font-medium ${
                   isDark ? "bg-slate-900 border-slate-800 text-slate-200" : "bg-white border-slate-200 text-slate-800 focus:ring-2 focus:ring-cyan-500 focus:outline-hidden"
                 }`}
@@ -458,7 +461,7 @@ export default function AnalyzePage() {
         {/* ========================================================= */}
         {/* [중앙 메인 컬럼] 스마트 스캔 이미지 뷰어 & 심층 리포트 */}
         {/* ========================================================= */}
-        <main className="space-y-4">
+        <div className="space-y-4">
           {/* 상단: 스마트 스캔 이미지 뷰어 */}
           <div
             className={`relative flex min-h-[360px] sm:min-h-[420px] max-h-[500px] items-center justify-center overflow-hidden rounded-2xl border p-4 shadow-xs transition-colors ${
@@ -511,7 +514,7 @@ export default function AnalyzePage() {
               </p>
             </div>
           )}
-        </main>
+        </div>
 
         {/* ========================================================= */}
         {/* [우측 컬럼] 미학적 팔레트 / 스타일 DNA / 일치 확률 / 키워드 */}

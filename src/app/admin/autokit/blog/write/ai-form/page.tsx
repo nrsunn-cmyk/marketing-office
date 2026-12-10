@@ -600,7 +600,7 @@ function AiFormPageInner() {
       </header>
 
       {/* 메인 워크스페이스 컨테이너 */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <div className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
         {/* ================================================================== */}
         {/* [1단계] 블로그 생성 폼: 주제, 옵션, 모델, 이미지 장수 설정           */}
         {/* ================================================================== */}
@@ -695,7 +695,7 @@ function AiFormPageInner() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/60 p-4 rounded-2xl border border-slate-200/70">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">문체 및 어조 (Tone)</label>
-              <select
+              <select aria-label="문체 및 어조"
                 value={tone}
                 onChange={(e) => setTone(e.target.value)}
                 className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
@@ -726,6 +726,7 @@ function AiFormPageInner() {
               </div>
               <input
                 type="range"
+                aria-label="목표 글자수"
                 min={800}
                 max={3500}
                 step={200}
@@ -812,7 +813,7 @@ function AiFormPageInner() {
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <select
+                  <select aria-label="본문 생성 AI"
                     value={contentProvider}
                     onChange={(e) => {
                       const p = e.target.value as ContentProvider
@@ -827,7 +828,7 @@ function AiFormPageInner() {
                       </option>
                     ))}
                   </select>
-                  <select
+                  <select aria-label="본문 생성 모델"
                     value={contentModel}
                     onChange={(e) => setContentModel(e.target.value)}
                     className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
@@ -853,7 +854,7 @@ function AiFormPageInner() {
                   <span className="text-[11px] font-semibold text-emerald-600">Google 나노바나나</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <select
+                  <select aria-label="이미지 생성 모델"
                     value={imageModel}
                     onChange={(e) => setImageModel(e.target.value)}
                     className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
@@ -864,7 +865,7 @@ function AiFormPageInner() {
                       </option>
                     ))}
                   </select>
-                  <select
+                  <select aria-label="이미지 개수"
                     value={imageCount}
                     onChange={(e) => setImageCount(Number(e.target.value))}
                     className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
@@ -1398,7 +1399,7 @@ function AiFormPageInner() {
             )}
           </section>
         )}
-      </main>
+      </div>
 
       {/* 이미지 고해상도 확대 모달 */}
       {viewingImageUrl && (

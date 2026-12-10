@@ -37,7 +37,7 @@ export function WeekReplyChart({
   // 7일 동안 한 번이라도 나온 묶음만 범례에 보인다
   const shown = series.filter((s) => days.some((d) => (d.bySeries[s.key] ?? 0) > 0));
   const describe = (d: DayCount) =>
-    `${d.label}(${d.weekday}) ${d.count}건` +
+    `${d.label}(${d.weekday}) ${d.count} 건` +
     (shown.length > 1 ? ` — ${shown.filter((s) => d.bySeries[s.key]).map((s) => `${s.label} ${d.bySeries[s.key]}`).join(", ")}` : "");
 
   return (

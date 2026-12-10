@@ -38,6 +38,48 @@ const PAGES = [
   "/admin/settings",
   "/admin/ops",
   "/admin/projects",
+  // 자동화 도구(AUTOKIT-RESTORE-01)
+  "/admin/autokit/audio/guide",
+  "/admin/autokit/audio",
+  "/admin/autokit/blog/candidates",
+  "/admin/autokit/blog/dashboard",
+  "/admin/autokit/blog/extension-connect",
+  "/admin/autokit/blog/guide",
+  "/admin/autokit/blog",
+  "/admin/autokit/blog/posts",
+  "/admin/autokit/blog/settings",
+  "/admin/autokit/blog/write/ai-form",
+  "/admin/autokit/image/analyze",
+  "/admin/autokit/image/guide",
+  "/admin/autokit/image",
+  "/admin/autokit/image/refine",
+  "/admin/autokit/image/settings",
+  "/admin/autokit/image/test",
+  "/admin/autokit/insta/accounts/select",
+  "/admin/autokit/insta/candidates",
+  "/admin/autokit/insta/dashboard",
+  "/admin/autokit/insta/guide",
+  "/admin/autokit/insta",
+  "/admin/autokit/insta/posts/new",
+  "/admin/autokit/insta/posts",
+  "/admin/autokit/insta/settings",
+  "/admin/autokit/threads/candidates",
+  "/admin/autokit/threads/dashboard",
+  "/admin/autokit/threads/guide",
+  "/admin/autokit/threads",
+  "/admin/autokit/threads/posts/new",
+  "/admin/autokit/threads/posts",
+  "/admin/autokit/threads/settings",
+  "/admin/autokit/video/analyze",
+  "/admin/autokit/video/guide",
+  "/admin/autokit/video/ideate",
+  "/admin/autokit/video",
+  "/admin/autokit/video/prompts",
+  "/admin/autokit/video/script",
+  "/admin/autokit/video/search",
+  "/admin/autokit/video/select",
+  "/admin/autokit/video/settings",
+  "/admin/autokit/video/vault",
 ] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -114,7 +156,7 @@ async function ready(page: Page) {
 }
 
 test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 탭 1개, noindex", async ({ page, baseURL }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(2_400_000);
   await signIn(page, baseURL!);
   const problems: string[] = [];
   for (const p of PAGES) {

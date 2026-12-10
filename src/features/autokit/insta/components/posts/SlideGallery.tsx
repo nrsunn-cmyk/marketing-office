@@ -108,7 +108,7 @@ function SlideCard({ postId, slide }: { postId: string; slide: Slide }) {
           className="text-xs leading-relaxed"
         />
         <div className="flex flex-wrap gap-1.5">
-          <select
+          <select aria-label="이미지 생성 모델"
             name="model"
             value={model}
             onChange={(e) => setModel(e.target.value as typeof model)}

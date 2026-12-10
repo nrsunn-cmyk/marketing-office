@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { ensureSchedulerRunning, scheduleBlockReason } from "@/features/autokit/shared/scheduler";
+import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
 import { createClient } from "@/features/autokit/shared/supabase";
 import { cleanupPostImages } from "@/features/autokit/threads/lib/postImageCleanup";
 import { publishPost } from "@/features/autokit/threads/lib/posts/publish-core";
@@ -36,8 +37,8 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
   const supabase = await createClient();
 
   if (postId) {
-    const { data: existing } = await supabase.from(TABLE).select("status").eq("id", postId).eq("user_id", user.id).maybeSingle();
-    if (!existing || existing.status === "published" || existing.status === "publishing") return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
+    const { data: existing } = await supabase.from(TABLE).select("status, updated_at").eq("id", postId).eq("user_id", user.id).maybeSingle();
+    if (!existing || existing.status === "published" || (existing.status === "publishing" && !isPublishStuck(existing.status, existing.updated_at))) return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
   }
   const scheduling = publishMode === "schedule";
   if (scheduling) {
@@ -90,9 +91,10 @@ export async function deletePostAction(formData: FormData) {
 
 export async function publishNowAction(formData: FormData) {
   const user = await requireProgramAccess();
-  const { data: post } = await (await createClient()).from(TABLE).select("id, content, image_url, status").eq("id", String(formData.get("postId"))).eq("user_id", user.id).maybeSingle();
-  if (!post || post.status === "published") redirect(`${BASE}/posts`);
-  await publishPost(user.id, post.id, post);
+  const { data: post } = await (await createClient()).from(TABLE).select("id, content, image_url, status, updated_at").eq("id", String(formData.get("postId"))).eq("user_id", user.id).maybeSingle();
+  if (!post) redirect(`${BASE}/posts`);
+  // 다시 제출돼도 이미 올렸거나 올리는 중이면 또 올리지 않는다
+  if (post.status !== "published" && (post.status !== "publishing" || isPublishStuck(post.status, post.updated_at))) await publishPost(user.id, post.id, post);
   revalidatePath(`${BASE}/posts`);
   redirect(`${BASE}/posts/${post.id}`);
 }

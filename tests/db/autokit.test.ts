@@ -46,6 +46,15 @@ describe("쓰레드 예약 실행", () => {
     await db.query("update public.autokit_threads_posts set status = 'draft' where content = '나중'");
     expect(await anon("public.autokit_threads_idle($1)", [TOKEN])).toBe(true);
   });
+  it("「게시 중」에서 10분 넘게 멈춘 글만 실패로 돌리고, 그 전에는 쉬지 않는다", async () => {
+    const add = (content: string, age: string) => db.query("insert into public.autokit_threads_posts (user_id, content, status, updated_at) values ($1, $2, 'publishing', now() - $3::interval)", [admin, content, age]);
+    await add("멈춤", "11 minutes");
+    await add("올리는 중", "1 minute");
+    await anon("public.autokit_threads_claim($1)", [TOKEN]);
+    expect([await statusOf("멈춤"), await statusOf("올리는 중")]).toEqual(["failed", "publishing"]);
+    expect(await anon("public.autokit_threads_idle($1)", [TOKEN])).toBe(false);
+    await db.query("delete from public.autokit_threads_posts where content in ('멈춤', '올리는 중')");
+  });
   it("일시정지면 글을 내주지 않고, 관리자에서 빠지면 토큰이 무효다", async () => {
     await post(admin, "-1 minute", "정지 중");
     await asUser(db, admin, (tx) => tx.query("update public.autokit_member_scheduler set paused = true"));
@@ -75,6 +84,11 @@ describe("인스타 예약 실행", () => {
     await anon("public.autokit_insta_finish($1, $2, $3)", [TOKEN, id, JSON.stringify({ ok: true, mediaId: "m1", permalink: "p1" })]);
     expect((await db.query("select status, ig_media_id, published_at is not null as at from public.autokit_insta_posts where id = $1", [id])).rows[0]).toEqual({ status: "published", ig_media_id: "m1", at: true });
     expect(await anon("public.autokit_insta_idle($1)", [TOKEN])).toBe(true);
+  });
+  it("「게시 중」에서 10분 넘게 멈춘 글은 실패로 돌린다", async () => {
+    const id = (await db.query<{ id: string }>("insert into public.autokit_insta_posts (user_id, caption, status, updated_at) values ($1, '멈춤', 'publishing', now() - interval '11 minutes') returning id", [admin])).rows[0]!.id;
+    await anon("public.autokit_insta_claim($1)", [TOKEN]);
+    expect((await db.query("select status from public.autokit_insta_posts where id = $1", [id])).rows[0]).toEqual({ status: "failed" });
   });
   it("비관리자는 인스타 표에 못 쓴다", async () => {
     await expect(asUser(db, member, (tx) => tx.query("insert into public.autokit_insta_posts (user_id, caption) values ($1, 'x')", [member]))).rejects.toThrow();

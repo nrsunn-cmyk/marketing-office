@@ -6,7 +6,7 @@ import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { ensureSchedulerRunning, scheduleBlockReason } from "@/features/autokit/shared/scheduler";
 import { createClient } from "@/features/autokit/shared/supabase";
 import { publishPost } from "@/features/autokit/insta/lib/posts/publish-core";
-import { isPublishStuck } from "@/features/autokit/insta/lib/posts/publishStatus";
+import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
 import { postFormSchema } from "@/features/autokit/insta/lib/validation";
 
 const BASE = "/admin/autokit/insta";

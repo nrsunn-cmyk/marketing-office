@@ -296,7 +296,7 @@ export default function PostDetailPage() {
     <div className="flex flex-col ">
 
       {/* =================== MAIN CONTENT =================== */}
-      <main className="flex-1 max-w-[760px] w-full mx-auto px-6 py-10">
+      <div className="flex-1 max-w-[760px] w-full mx-auto px-6 py-10">
         {loading ? (
           <div className="space-y-4">
             <div className="skeleton h-8 w-3/4"></div>
@@ -528,7 +528,7 @@ export default function PostDetailPage() {
 
           </>
         )}
-      </main>
+      </div>
 
       {/* =================== LIGHTBOX POPUP MODAL =================== */}
       {selectedImage && (
