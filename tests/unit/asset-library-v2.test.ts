@@ -12,6 +12,7 @@ const S = vi.hoisted(() => ({
   removeError: null as { message: string } | null,
   left: [] as string[],
   afterCalls: 0,
+  waited: [] as Array<Promise<unknown>>,
 }));
 vi.mock("server-only", () => ({}));
 // after: 렌더 중 등록하면 같은 요청의 다른 cookies() 가 막힌다(TS-01). 불리면 세어 두고 던진다
@@ -22,6 +23,8 @@ vi.mock("next/server", async (orig) => ({
     throw new Error("렌더 중 after 금지");
   },
 }));
+// waitUntil: Vercel 처럼 맡긴 Promise 를 모아 둔다
+vi.mock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => void S.waited.push(p) }));
 vi.mock("@/server/auth/session", () => ({ requireWorkspace: async () => ({ workspace: { id: "w1" }, user: { userId: "me" } }) }));
 vi.mock("@/server/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
@@ -86,6 +89,7 @@ beforeEach(() => {
   S.left = [];
   S.removeError = null;
   S.afterCalls = 0;
+  S.waited = [];
 });
 
 describe("자료실 목록", () => {
@@ -197,11 +201,13 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/9/original.pdf,w1/8/original.png"]);
   });
 
-  it("자료실을 열면 30일 정리는 after 없이 시작만 하고 끝까지 돈다(TS-01)", async () => {
+  it("자료실을 열면 30일 정리는 after 없이 waitUntil 에 맡겨 끝까지 돈다(TS-01)", async () => {
     const old = new Date(Date.now() - 31 * 86400_000).toISOString();
     S.rows = [asset(1, { id: ID, deleted_at: old })];
     await listLibrary();
     expect(S.afterCalls).toBe(0);
-    await vi.waitFor(() => expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]));
+    expect(S.waited).toHaveLength(1);
+    await S.waited[0];
+    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
   });
 });
