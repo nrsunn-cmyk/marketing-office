@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** FLOW-D D2: 고객 가입·로그인 서버 동작. Supabase·DB 함수는 흉내 낸다 */
-const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), me: vi.fn() }));
+const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`이동:${u}`); } }));
 vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut } }) }));
 vi.mock("@/features/client-accounts/server", () => ({
-  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", acceptClientInvite: M.accept, recordClientConsent: M.consent, myClientAccount: M.me,
+  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
 }));
 const { clientSignupAction, clientLoginAction, clientAcceptInviteAction } = await import("@/features/client-accounts/auth-actions");
 
@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
   M.consent.mockResolvedValue({ ok: true });
+  M.mine.mockResolvedValue({ ok: true });
   M.signUp.mockResolvedValue({ data: { session: null }, error: null });
   M.signIn.mockResolvedValue({ error: null });
 });
@@ -65,11 +66,16 @@ describe("고객 로그인", () => {
   });
 });
 
-it("로그인한 채 연결하기: 동의 칸이 있으면 먼저 남기고, 체크가 빠지면 연결하지 않는다", async () => {
+it("로그인한 채 연결하기: 본인 동의를 남긴 뒤에만 연결하고, 동의가 빠지거나 거절되면 연결을 부르지 않는다", async () => {
   expect((await clientAcceptInviteAction({}, fd({ ...agreed, agreeTerms: "" }))).errors).toHaveProperty("agreeTerms");
+  expect((await clientAcceptInviteAction({}, fd({ token: T }))).errors).toHaveProperty("agreePrivacy");
+  expect(M.mine).not.toHaveBeenCalled();
+  M.mine.mockResolvedValue({ ok: false, reason: "invalid" });
+  expect((await clientAcceptInviteAction({}, fd(agreed))).message).toBe("잘못된 초대");
   expect(M.accept).not.toHaveBeenCalled();
+  M.mine.mockResolvedValue({ ok: true });
   M.accept.mockResolvedValue({ ok: true });
   await expect(clientAcceptInviteAction({}, fd(agreed))).rejects.toThrow("이동:/my");
-  await expect(clientAcceptInviteAction({}, fd({ token: T }))).rejects.toThrow("이동:/my");
-  expect(M.consent).toHaveBeenCalledTimes(1);
+  expect(M.mine).toHaveBeenLastCalledWith(T, "t1", "p1");
+  expect(M.consent).not.toHaveBeenCalled();
 });

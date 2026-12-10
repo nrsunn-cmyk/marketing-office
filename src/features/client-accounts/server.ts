@@ -93,6 +93,18 @@ export async function recordClientConsent(token: unknown, termsVersion: string, 
   return d.ok === true ? { ok: true } : { ok: false, reason: d.error === "VERSION" ? "version" : "invalid" };
 }
 
+/** 로그인한 본인 계정으로 동의를 남긴다. 초대 수락은 이 기록이 있어야 된다(링크로만 남긴 동의로는 안 된다) */
+export async function recordMyClientConsent(token: unknown, termsVersion: string, privacyVersion: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "staff" | "version" | "error" }> {
+  if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
+  const { data, error } = await call("record_my_client_consent", { p_token_hash: inviteTokenHash(token), p_terms_version: termsVersion, p_privacy_version: privacyVersion });
+  if (error) {
+    console.error("[recordMyClientConsent]", error.code ?? "UNKNOWN");
+    return { ok: false, reason: "error" };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { ok: true } : { ok: false, reason: d.error === "VERSION" ? "version" : d.error === "STAFF_ACCOUNT" ? "staff" : "invalid" };
+}
+
 /** 로그인한 이메일(고객·업무 구분 없음). 업무용 getSessionUser 는 고객을 비로그인으로 보므로 /join·/my 는 이것을 쓴다 */
 export async function clientSessionEmail(): Promise<string | null> {
   const { data } = await (await createSupabaseServerClient()).auth.getClaims();

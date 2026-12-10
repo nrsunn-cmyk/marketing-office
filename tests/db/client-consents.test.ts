@@ -14,7 +14,10 @@ const newToken = () => createHash("sha256").update(randomBytes(32)).digest("hex"
 const version = (kind: string, v: string, at = "now()") =>
   db.query(`insert into app.client_consent_versions (kind, version, title, body, effective_at) values ($1, $2, '제목', '본문', ${at})`, [kind, v]);
 const agree = (t: string, terms: unknown, privacy: unknown, uid: string | null = null) => rpc(uid, "public.public_record_client_consent($1, $2, $3)", [t, terms, privacy]);
+/** 로그인한 본인 동의(20261211013000) */
+const mine = (uid: string | null, t: string, terms: unknown, privacy: unknown) => rpc(uid, "public.record_my_client_consent($1, $2, $3)", [t, terms, privacy]);
 const accept = () => rpc(me, "public.accept_client_invite($1)", [token]);
+const myCount = async () => (await one<{ n: number }>(db, "select count(*)::int as n from app.client_account_consents")).n;
 const count = async () => (await one<{ n: number }>(db, "select count(*)::int as n from app.client_consents")).n;
 
 beforeEach(async () => {
@@ -54,6 +57,9 @@ describe("고객 가입 동의", () => {
     expect(await agree(token, "t1", "p1")).toEqual({ ok: true });
     expect(await agree(token, "t1", "p1", me)).toEqual({ ok: true });
     expect(await count()).toBe(2);
+    expect(await accept()).toEqual({ ok: false, error: "CONSENT" }); // 링크로 남긴 동의만으로는 안 된다(O1)
+    for (let n = 0; n < 2; n++) expect(await mine(me, token, "t1", "p1")).toEqual({ ok: true });
+    expect(await myCount()).toBe(2);
     expect(await accept()).toMatchObject({ ok: true, inquiry_id: inquiryId });
     expect(await agree(token, "t1", "p1")).toEqual({ ok: false, error: "INVALID" }); // 이미 쓴 초대
   });
@@ -65,11 +71,11 @@ describe("고객 가입 동의", () => {
     await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [inquiryId, "cc-other@example.test", other]);
     await agree(other, "t1", "p1");
     expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
-    await agree(token, "t1", "p1");
+    await mine(me, token, "t1", "p1");
     await version("privacy", "p2");
     expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
-    expect(await agree(token, "t1", "p1")).toEqual({ ok: false, error: "VERSION" });
-    expect(await agree(token, "t1", "p2")).toEqual({ ok: true });
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: false, error: "VERSION" });
+    expect(await mine(me, token, "t1", "p2")).toEqual({ ok: true });
     expect(await accept()).toMatchObject({ ok: true });
   });
 
@@ -85,18 +91,19 @@ describe("고객 가입 동의", () => {
     await version("terms", "t1");
     await version("privacy", "p1");
     await agree(token, "t1", "p1");
-    for (const t of ["app.client_consents", "app.client_consent_versions"]) {
+    await mine(me, token, "t1", "p1");
+    for (const t of ["app.client_consents", "app.client_account_consents", "app.client_consent_versions"]) {
       for (const uid of [null, me, adminId]) await expectDbError(asUser(db, uid, (tx) => tx.query(`select * from ${t}`)), /permission denied/);
       for (const sql of [`delete from ${t}`, `update ${t} set version = 'x'`, `truncate ${t} cascade`]) await expectDbError(db.query(sql), /IMMUTABLE_ROW/);
     }
-    for (const f of ["app.client_consent_current('terms')", "app.client_consent_done(gen_random_uuid())"])
+    for (const f of ["app.client_consent_current('terms')", "app.client_consent_done(gen_random_uuid(), gen_random_uuid())"])
       await expectDbError(asUser(db, me, (tx) => tx.query(`select ${f}`)), /permission denied/);
   });
 
   it("이미 고객인 계정도 새 초대는 그 초대에 동의해야 연결되고, 거절되면 앞 연결은 그대로다", async () => {
     await version("terms", "t1");
     await version("privacy", "p1");
-    await agree(token, "t1", "p1");
+    await mine(me, token, "t1", "p1");
     expect(await accept()).toMatchObject({ ok: true });
     const links = async () => (await one<{ n: number }>(db, "select count(*)::int as n from app.client_account_inquiries where user_id = $1 and unlinked_at is null", [me])).n;
     const q2 = (await one<{ id: string }>(db,
@@ -106,7 +113,7 @@ describe("고객 가입 동의", () => {
     await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [q2, "cc@example.test", token]);
     expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
     expect(await links()).toBe(1);
-    expect(await agree(token, "t1", "p1", me)).toEqual({ ok: true });
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: true });
     expect(await accept()).toMatchObject({ ok: true, inquiry_id: q2 });
     expect(await links()).toBe(2);
   });
@@ -116,22 +123,78 @@ describe("고객 가입 동의", () => {
     await version("privacy", "p1");
     const bad = { ok: false, error: "INVALID" };
     const next = newToken();
-    await agree(token, "t1", "p1");
+    await mine(me, token, "t1", "p1");
     const inv = await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [inquiryId, "cc@example.test", next]); // 같은 이메일로 다시 초대
     expect(await agree(token, "t1", "p1")).toEqual(bad);
+    expect(await mine(me, token, "t1", "p1")).toEqual(bad);
     expect(await accept()).toEqual(bad);
     token = next;
     expect(await accept()).toEqual({ ok: false, error: "CONSENT" }); // 앞 초대의 동의를 물려받지 않는다
-    await agree(token, "t1", "p1");
+    await mine(me, token, "t1", "p1");
     await db.query("update app.client_invites set expires_at = now() - interval '1 minute' where id = $1", [inv.id]);
     expect(await agree(token, "t1", "p1")).toEqual(bad);
+    expect(await mine(me, token, "t1", "p1")).toEqual(bad);
     expect(await accept()).toEqual(bad);
     const last = newToken();
     const inv2 = await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [inquiryId, "cc@example.test", last]);
     token = last;
-    await agree(token, "t1", "p1");
+    await mine(me, token, "t1", "p1");
     await asUser(db, adminId, (tx) => tx.query("select public.admin_revoke_client_invite($1)", [inv2.id]));
     expect(await agree(token, "t1", "p1")).toEqual(bad);
+    expect(await mine(me, token, "t1", "p1")).toEqual(bad);
     expect(await accept()).toEqual(bad);
+  });
+
+  it("O1: 다른 사람(계정 B·비로그인)의 동의로 A 가 연결되지 않고, 거절된 시도는 아무것도 쓰지 않는다", async () => {
+    await version("terms", "t1");
+    await version("privacy", "p1");
+    const user = async (email: string, confirmed = true) => {
+      await db.query("insert into public.signup_allowlist (email) values ($1) on conflict do nothing", [email]);
+      return (await one<{ id: string }>(db, `insert into auth.users (email, email_confirmed_at) values ($1, ${confirmed ? "now()" : "null"}) returning id`, [email])).id;
+    };
+    const b = await user("cc-b@example.test");
+    const snap = () => one(db,
+      `select (select jsonb_agg(to_jsonb(i)) from app.client_invites i) as invites, (select count(*)::int from app.client_account_inquiries) as links,
+              (select count(*)::int from app.client_accounts) as accounts, (select count(*)::int from app.client_account_log) as log, (select count(*)::int from app.client_account_consents) as consents`);
+    // 링크를 가진 사람(비로그인·B)이 링크 동의를 남겨도
+    await agree(token, "t1", "p1");
+    await agree(token, "t1", "p1", b);
+    const before = await snap();
+    // B 는 본인 동의를 남기지 못하고, A 는 본인 동의가 없어 연결되지 않는다
+    expect(await mine(b, token, "t1", "p1")).toEqual({ ok: false, error: "INVALID" });
+    await expectDbError(mine(null, token, "t1", "p1"), /permission denied/);
+    expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
+    expect(await mine(me, newToken(), "t1", "p1")).toEqual({ ok: false, error: "INVALID" });
+    for (const [t, p] of [["t0", "p1"], ["t1", null], ["p1", "t1"]]) expect(await mine(me, token, t, p)).toEqual({ ok: false, error: "VERSION" });
+    await db.query("update auth.users set email_confirmed_at = null where id = $1", [me]); // 메일 확인 전
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: false, error: "INVALID" });
+    await db.query("update auth.users set email_confirmed_at = now() where id = $1", [me]);
+    expect(await snap()).toEqual(before);
+
+    // B 의 초대에 B 가 동의한 것으로 A 의 초대를, 또는 A 가 B 의 초대를 쓸 수 없다
+    const tokenB = newToken();
+    await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [inquiryId, "cc-b@example.test", tokenB]);
+    expect(await mine(b, tokenB, "t1", "p1")).toEqual({ ok: true });
+    expect(await mine(me, tokenB, "t1", "p1")).toEqual({ ok: false, error: "INVALID" });
+    expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
+    // 본인이 동의하면 연결되고, 다 쓴 링크는 다시 쓰지 못한다
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: true });
+    expect(await accept()).toMatchObject({ ok: true, inquiry_id: inquiryId });
+    const after = await snap();
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: false, error: "INVALID" });
+    expect(await accept()).toEqual({ ok: false, error: "INVALID" });
+    expect(await snap()).toEqual(after);
+  });
+
+  it("O1: 초대 뒤 업무 계정이 된 사람은 동의도 남기지 못하고, 문구가 없으면 본인 동의·수락이 모두 막힌다", async () => {
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: false, error: "VERSION" });
+    expect(await mine(me, token, null, null)).toEqual({ ok: false, error: "VERSION" });
+    expect(await accept()).toEqual({ ok: false, error: "CONSENT" });
+    await version("terms", "t1");
+    await version("privacy", "p1");
+    await db.query("insert into workspaces (owner_user_id, name) values ($1, '나중 업무실')", [me]);
+    expect(await mine(me, token, "t1", "p1")).toEqual({ ok: false, error: "STAFF_ACCOUNT" });
+    expect(await accept()).toEqual({ ok: false, error: "STAFF_ACCOUNT" });
+    expect(await myCount()).toBe(0);
   });
 });

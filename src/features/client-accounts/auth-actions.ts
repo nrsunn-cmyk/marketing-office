@@ -5,7 +5,7 @@ import { fieldErrors, type FormState } from "@/app/_components/form-state";
 import { loginInputSchema, signupInputSchema } from "@/contracts";
 import { siteUrl } from "@/server/env";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import { ACCEPT_MSG, CLIENT_JOIN_PATH, acceptClientInvite, myClientAccount, recordClientConsent } from "./server";
+import { ACCEPT_MSG, CLIENT_JOIN_PATH, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent } from "./server";
 
 /**
  * 고객 가입·로그인(FLOW-D D2). 업무용 src/app/login/actions.ts 는 ALLOWED_USER_EMAILS 밖을 거절하므로 따로 둔다.
@@ -23,8 +23,9 @@ function missingConsent(fd: FormData): Record<string, string> {
     ...(text(fd, "agreePrivacy") === "on" ? {} : { agreePrivacy: "개인정보 수집·이용에 동의해 주세요." }),
   };
 }
-async function saveConsent(fd: FormData): Promise<FormState | null> {
-  const r = await recordClientConsent(text(fd, "token"), text(fd, "termsVersion"), text(fd, "privacyVersion"));
+/** record: 가입 전이면 링크로(recordClientConsent), 로그인했으면 본인 계정으로(recordMyClientConsent) */
+async function saveConsent(fd: FormData, record: typeof recordMyClientConsent): Promise<FormState | null> {
+  const r = await record(text(fd, "token"), text(fd, "termsVersion"), text(fd, "privacyVersion"));
   if (r.ok) return null;
   if (r.reason === "version") return { message: "동의 문구가 바뀌었습니다. 화면을 새로 고쳐 다시 확인해 주세요." };
   return { message: ACCEPT_MSG[r.reason] };
@@ -35,7 +36,7 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
   const parsed = signupInputSchema.safeParse({ email: normEmail(fd), password: text(fd, "password"), passwordConfirm: text(fd, "passwordConfirm") });
   const errors = { ...(parsed.success ? {} : fieldErrors(parsed.error.issues)), ...missingConsent(fd) };
   if (!parsed.success || Object.keys(errors).length) return { errors };
-  const bad = await saveConsent(fd);
+  const bad = await saveConsent(fd, recordClientConsent);
   if (bad) return bad;
 
   const join = `${CLIENT_JOIN_PATH}${text(fd, "token")}`;
@@ -50,7 +51,7 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
     return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
   }
   // 메일 확인을 끈 환경에서는 바로 로그인된다
-  if (data?.session && (await acceptClientInvite(text(fd, "token"))).ok) redirect("/my");
+  if (data?.session && !(await saveConsent(fd, recordMyClientConsent)) && (await acceptClientInvite(text(fd, "token"))).ok) redirect("/my");
   redirect(`${join}?sent=1`);
 }
 
@@ -79,14 +80,12 @@ export async function clientLoginAction(_prev: FormState, fd: FormData): Promise
   return { message: accepted ? accepted.message : "고객 계정이 아닙니다. 처음이라면 받은 초대 링크로 들어와 주세요." };
 }
 
-/** 로그인한 채 /join/<토큰> 에 온 사람의 「연결하기」. 칸: token, 동의가 필요하면 동의 칸 4개 */
+/** 로그인한 채 /join/<토큰> 에 온 사람의 「연결하기」. 칸: token + 동의 칸 4개. 본인 동의를 남긴 뒤에만 연결한다 */
 export async function clientAcceptInviteAction(_prev: FormState, fd: FormData): Promise<FormState> {
-  if (fd.has("termsVersion")) {
-    const errors = missingConsent(fd);
-    if (Object.keys(errors).length) return { errors };
-    const bad = await saveConsent(fd);
-    if (bad) return bad;
-  }
+  const errors = missingConsent(fd);
+  if (Object.keys(errors).length) return { errors };
+  const bad = await saveConsent(fd, recordMyClientConsent);
+  if (bad) return bad;
   const r = await acceptClientInvite(text(fd, "token"));
   if (!r.ok) return { message: r.message };
   redirect("/my");
