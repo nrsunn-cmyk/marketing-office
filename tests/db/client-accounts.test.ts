@@ -77,6 +77,10 @@ describe("권한", () => {
     );
     expect(internal.rows).toHaveLength(10);
     expect(internal.rows.filter((r) => r.x)).toEqual([]);
+    // BACKEND-011(20261211011000): 기록 보호 트리거 함수도 다른 트리거 함수처럼 실행 권한 회수
+    const trig = await one<{ anon: boolean; auth: boolean }>(db,
+      "select has_function_privilege('anon', 'app.client_account_log_immutable()', 'EXECUTE') as anon, has_function_privilege('authenticated', 'app.client_account_log_immutable()', 'EXECUTE') as auth");
+    expect(trig).toEqual({ anon: false, auth: false });
   });
 });
 
