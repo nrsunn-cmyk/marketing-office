@@ -1,14 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { allowedEmailsFromEnv, isAllowedEmail } from "@/server/auth/allowlist";
 import { safeReturnPath } from "@/server/auth/redirect";
 
 /**
- * 1차 거름 (Next.js proxy). 할 일은 세 가지뿐이다.
+ * 1차 거름 (Next.js proxy). 할 일은 네 가지뿐이다.
  * 1) Supabase 세션 쿠키를 갱신해 응답에 실어 보낸다.
  * 2) 로그인 안 된 요청을 로그인 화면으로 보낸다.
  * 3) 관리자 화면(/admin, /admin/…)은 관리자가 아니면 404 로 돌려준다(ADMIN-404-01).
  *    이 앱은 cacheComponents 라 페이지 안 notFound() 는 미리 그린 껍데기가 먼저 200 으로 나간 뒤라 상태 코드를 바꿀 수 없다
  *    (Front APP-404-STATUS-01). 요청 시점 404 는 Proxy 에서만 낼 수 있다. 페이지 안 requireAdminOr404() 는 두 번째 거름으로 그대로 둔다.
+ * 4) 고객 영역(/my)과 업무 영역을 가른다(FLOW-D D2): 업무 허용 이메일이 아닌 로그인(고객)이 업무 화면을 열면 /my 로 보낸다. 편의일 뿐이고 실제 경계는 아래 두 곳이다.
  * 허용 이메일 확인·데이터 권한은 서버의 src/server/auth/session.ts 와 DB RLS가 다시 확인한다.
  */
 
@@ -23,7 +25,14 @@ function isPublic(pathname: string): boolean {
   if (pathname === "/" || pathname === "/progress") return true;
   // /works·/works/<slug>: 공개 포트폴리오(FLOW-B-FE-01). 공개 + 고객 동의된 사례만 DB 가 준다. 한 단계 아래 주소만
   if (pathname === "/works" || /^\/works\/[^/]+$/.test(pathname)) return true;
+  // /join/<토큰>: 고객 초대 가입, /my/login: 고객 로그인(FLOW-D D2)
+  if (pathname === "/my/login" || /^\/join\/[^/]+$/.test(pathname)) return true;
   return PUBLIC_PATHS.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p));
+}
+
+/** 고객 화면 경로(/my 또는 /my/…) */
+function isClientPath(pathname: string): boolean {
+  return pathname === "/my" || pathname.startsWith("/my/");
 }
 
 /** 관리자 화면 경로(/admin 또는 /admin/…). /administrator 같은 다른 경로는 아니다 */
@@ -72,6 +81,16 @@ export async function proxy(request: NextRequest) {
   // 세션 갱신. 이 호출과 응답 반환 사이에 다른 코드를 넣지 않는다.
   const { data } = await supabase.auth.getClaims();
   const loggedIn = Boolean(data?.claims?.sub);
+  const { pathname } = request.nextUrl;
+  const redirectTo = (target: string) => {
+    const u = request.nextUrl.clone();
+    u.pathname = target;
+    u.search = "";
+    const r = NextResponse.redirect(u);
+    for (const c of response.cookies.getAll()) r.cookies.set(c);
+    return r;
+  };
+  if (!loggedIn && isClientPath(pathname) && !isPublic(pathname)) return redirectTo("/my/login");
 
   if (!loggedIn && !isPublic(request.nextUrl.pathname)) {
     const login = request.nextUrl.clone();
@@ -91,6 +110,14 @@ export async function proxy(request: NextRequest) {
   if (loggedIn && isAdminPath(request.nextUrl.pathname)) {
     const { data: isAdmin, error } = await supabase.rpc("admin_whoami");
     if (error || isAdmin !== true) return notFoundResponse(request, response);
+  }
+  const email = data?.claims?.email;
+  if (
+    loggedIn && typeof email === "string" && !isAllowedEmail(email, allowedEmailsFromEnv()) &&
+    (request.method === "GET" || request.method === "HEAD") &&
+    !isPublic(pathname) && !isClientPath(pathname) && !isAdminPath(pathname) && pathname !== "/suspended"
+  ) {
+    return redirectTo("/my");
   }
   return response;
 }

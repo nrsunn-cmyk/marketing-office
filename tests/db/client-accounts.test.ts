@@ -1,7 +1,7 @@
 // FLOW-D-IMPL-01: 고객 초대 가입·고객 계정(20261211002000)
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { asUser, createDb, expectDbError, one, seedOwner, type Db } from "./harness";
+import { asUser, autoClientConsent, createDb, expectDbError, one, seedOwner, type Db } from "./harness";
 
 vi.mock("server-only", () => ({}));
 const { PUBLIC_INQUIRY_CONSENT_VERSION } = await import("@/features/public-inquiries/contract");
@@ -44,6 +44,7 @@ async function joinAsClient(inquiryId: string, email: string) {
 
 beforeAll(async () => {
   db = await createDb();
+  await autoClientConsent(db);
   key = (await one<{ v: string }>(db, "select value as v from app.server_secrets where name = 'public_inquiry_signing'")).v;
   adminId = (await seedOwner(db, "ca-admin@example.test")).userId;
   staffId = (await seedOwner(db, "ca-staff@example.test")).userId;

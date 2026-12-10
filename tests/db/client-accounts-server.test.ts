@@ -1,7 +1,7 @@
 // FLOW-D-IMPL-01: 고객 계정 서버 함수를 실제 DB(PGlite)에 붙여, 토큰 → sha256 → DB 흐름과 결과 변환이 맞는지
 import { randomUUID } from "node:crypto";
 import { beforeAll, expect, it, vi } from "vitest";
-import { asUser, createDb, one, seedOwner, type Db } from "./harness";
+import { asUser, autoClientConsent, createDb, one, seedOwner, type Db } from "./harness";
 
 const st = vi.hoisted(() => ({ db: null as unknown as import("./harness").Db, uid: null as string | null }));
 vi.mock("server-only", () => ({}));
@@ -30,6 +30,7 @@ let adminId: string;
 
 beforeAll(async () => {
   db = await createDb();
+  await autoClientConsent(db);
   st.db = db;
   const key = (await one<{ v: string }>(db, "select value as v from app.server_secrets where name = 'public_inquiry_signing'")).v;
   process.env.PUBLIC_INQUIRY_SIGNING_KEY = key;

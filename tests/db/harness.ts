@@ -74,6 +74,20 @@ export async function asSetup<T>(tx: Tx, fn: () => Promise<T>): Promise<T> {
 /** 로그인 역할 직접 쓰기가 권한 단계에서 거절될 때의 문구(PERM-CLEANUP-01 뒤에는 RLS 보다 먼저 막힌다) */
 export const DENIED = /permission denied for table|row-level security/;
 
+/** 고객 초대를 만들면 동의까지 마친 것으로 해 둔다(동의 자체를 시험하지 않는 시험용, FLOW-D D2) */
+export async function autoClientConsent(db: Db): Promise<void> {
+  await db.exec(`
+    insert into app.client_consent_versions (kind, version, title, body, effective_at)
+    values ('terms', 'test-terms', '합성', '합성', now()), ('privacy', 'test-privacy', '합성', '합성', now());
+    create function app.test_auto_consent() returns trigger language plpgsql security definer set search_path = '' as $$
+    begin
+      insert into app.client_consents (invite_id, inquiry_id, kind, version)
+      values (new.id, new.inquiry_id, 'terms', 'test-terms'), (new.id, new.inquiry_id, 'privacy', 'test-privacy');
+      return new;
+    end $$;
+    create trigger test_auto_consent after insert on app.client_invites for each row execute function app.test_auto_consent();`);
+}
+
 /** DB 오류 메시지가 패턴과 맞는지 확인한다. */
 export async function expectDbError(promise: Promise<unknown>, pattern: RegExp): Promise<void> {
   let error: unknown = null;

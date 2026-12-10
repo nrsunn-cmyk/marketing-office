@@ -43,10 +43,11 @@ export async function checkClientInvite(token: unknown): Promise<{ ok: true; ema
   return d.ok === true ? { ok: true, emailMasked: String(d.email_masked ?? ""), companyName: String(d.company_name ?? "") } : { ok: false };
 }
 
-export type AcceptFail = { ok: false; reason: "invalid" | "staff" | "limit" | "error"; message: string };
+export type AcceptFail = { ok: false; reason: "invalid" | "staff" | "limit" | "consent" | "error"; message: string };
 export const ACCEPT_MSG: Record<AcceptFail["reason"], string> = {
   invalid: "쓸 수 없는 초대 링크입니다. 초대받은 이메일로 가입·로그인했는지, 이메일 확인을 마쳤는지 확인해 주세요.",
   staff: "업무용 계정으로는 고객 초대를 받을 수 없습니다. 다른 이메일로 가입해 주세요.",
+  consent: "이용약관과 개인정보 수집·이용에 먼저 동의해 주세요.",
   limit: "이 의뢰에 연결할 수 있는 계정 수(5개)를 넘었습니다. 나다움에 문의해 주세요.",
   error: "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
@@ -61,7 +62,41 @@ export async function acceptClientInvite(token: unknown): Promise<{ ok: true; in
   }
   const d = (data ?? {}) as Record<string, unknown>;
   if (d.ok === true) return { ok: true, inquiryId: String(d.inquiry_id), refCode: String(d.ref_code ?? "") };
-  return no(d.error === "STAFF_ACCOUNT" ? "staff" : d.error === "LIMIT" ? "limit" : "invalid");
+  return no(d.error === "STAFF_ACCOUNT" ? "staff" : d.error === "LIMIT" ? "limit" : d.error === "CONSENT" ? "consent" : "invalid");
+}
+
+export interface ClientConsentText {
+  version: string;
+  title: string;
+  body: string;
+}
+/** 가입 화면에 보일 필수 동의 2종. 문구가 아직 없거나 오류면 null → 화면은 가입 칸을 닫는다 */
+export async function clientConsentTexts(): Promise<{ terms: ClientConsentText; privacy: ClientConsentText } | null> {
+  const { data, error } = await call("public_client_consent_texts");
+  if (error) {
+    console.error("[clientConsentTexts]", error.code ?? "UNKNOWN");
+    return null;
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { terms: d.terms as ClientConsentText, privacy: d.privacy as ClientConsentText } : null;
+}
+
+/** 계정을 만들기 전에 초대 링크로 동의를 남긴다. version: 화면에 보여 준 판이 바뀌었으니 문구를 다시 보여 준다 */
+export async function recordClientConsent(token: unknown, termsVersion: string, privacyVersion: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "version" | "error" }> {
+  if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
+  const { data, error } = await call("public_record_client_consent", { p_token_hash: inviteTokenHash(token), p_terms_version: termsVersion, p_privacy_version: privacyVersion });
+  if (error) {
+    console.error("[recordClientConsent]", error.code ?? "UNKNOWN");
+    return { ok: false, reason: "error" };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { ok: true } : { ok: false, reason: d.error === "VERSION" ? "version" : "invalid" };
+}
+
+/** 로그인한 이메일(고객·업무 구분 없음). 업무용 getSessionUser 는 고객을 비로그인으로 보므로 /join·/my 는 이것을 쓴다 */
+export async function clientSessionEmail(): Promise<string | null> {
+  const { data } = await (await createSupabaseServerClient()).auth.getClaims();
+  return str(data?.claims?.email);
 }
 
 /** 지금 로그인한 사람이 고객 계정인가(업무 계정이면 client=false). 오류면 null */
