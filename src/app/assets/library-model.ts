@@ -73,6 +73,12 @@ export function formatTag(a: { kind: string; display_name: string | null }): str
 /** 썸네일 그리는 방식: 이미지는 그림, 영상·음악은 상세에서 재생, 나머지는 형식 글자 */
 export type ThumbMode = "image" | "video" | "audio" | "tag";
 
+/** 그림·영상이 이미 불러오기에 실패했나. img: 다 받았는데 폭 0, video: 오류 또는 소스 없음(NETWORK_NO_SOURCE=3) */
+export function mediaLoadFailed(el: { complete?: boolean; naturalWidth?: number; error?: unknown; networkState?: number }): boolean {
+  if ("networkState" in el) return Boolean(el.error) || el.networkState === 3;
+  return el.complete === true && el.naturalWidth === 0;
+}
+
 /** 영상 카드 첫 장면: 0.1초 지점을 보여 주는 미디어 조각(#t). 검은 첫 프레임을 피한다. 이미 조각이 있으면 바꾼다 */
 export function videoPosterSrc(src: string): string {
   return `${src.split("#")[0]}#t=0.1`;

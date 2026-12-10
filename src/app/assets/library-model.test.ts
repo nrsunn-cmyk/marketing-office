@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatTag, libraryHref, thumbMode, trashDayLabel, videoPosterSrc, trashDaysLeft, uploadOwnerOf, usagePct } from "./library-model";
+import { formatBytes, formatTag, libraryHref, thumbMode, trashDayLabel, videoPosterSrc, mediaLoadFailed, trashDaysLeft, uploadOwnerOf, usagePct } from "./library-model";
 
 const base = { cat: null, kind: null, q: "", sort: null, trash: false };
 
@@ -18,6 +18,15 @@ describe("자료실 1안 화면 계산", () => {
     expect(trashDaysLeft("2026-11-01T00:00:00Z", 30, now)).toBe(0);
   });
 
+  it("미디어 실패 판정(TS-03): 화면이 살아나기 전에 실패한 그림·영상도 잡는다", () => {
+    expect(mediaLoadFailed({ complete: true, naturalWidth: 0 })).toBe(true);
+    expect(mediaLoadFailed({ complete: true, naturalWidth: 640 })).toBe(false);
+    expect(mediaLoadFailed({ complete: false, naturalWidth: 0 })).toBe(false);
+    expect(mediaLoadFailed({ networkState: 3, error: null })).toBe(true);
+    expect(mediaLoadFailed({ networkState: 2, error: { code: 2 } })).toBe(true);
+    expect(mediaLoadFailed({ networkState: 1, error: null })).toBe(false);
+    expect(mediaLoadFailed({ networkState: 0, error: null })).toBe(false);
+  });
   it("영상 카드 첫 장면 주소: 서명 쿼리는 그대로, 0.1초 조각만 붙인다", () => {
     expect(videoPosterSrc("https://s/v.mp4?token=a%2Bb")).toBe("https://s/v.mp4?token=a%2Bb#t=0.1");
     expect(videoPosterSrc("https://s/v.mp4#t=5")).toBe("https://s/v.mp4#t=0.1");
