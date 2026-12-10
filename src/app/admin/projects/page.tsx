@@ -9,7 +9,7 @@ import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../a
 import { projectsHref, StageBadge, type ProjectsQuery as Q } from "./project-parts";
 import pr from "./projects.module.css";
 
-export const generateMetadata = () => adminMetadata("신청 프로젝트");
+export const generateMetadata = () => adminMetadata("의뢰 진행");
 
 const NOTICE = "고객이 신청한 결과물(웹사이트·프로그램·앱·이미지·영상·음악 등)마다 프로젝트 하나입니다. 이름을 누르면 단계·자료함·중간 결과를 관리합니다. 화면을 열 때마다 열람 기록이 남습니다.";
 
@@ -47,7 +47,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/projects
   const base: Q = { stage, kind, inquiry, q: q || null, stale };
   return (
     <div className={pr.surface}>
-      <AdminHeader current="/admin/projects" title="신청 프로젝트" lead="고객 신청 건을 결과물별 프로젝트로 나눠 7단계로 관리합니다." notice={NOTICE} />
+      <AdminHeader current="/admin/projects" title="의뢰 진행" lead="고객 신청 건을 결과물별 프로젝트로 나눠 7단계로 관리합니다." notice={NOTICE} />
       {!r.ok ? (
         <p className={styles.error} role="alert">
           {r.message}
@@ -126,7 +126,7 @@ function ProjectRows({ items }: { items: RequestProject[] }) {
   const docs = (p: RequestProject) => (p.docsTotal ? `${p.docsReceived}/${p.docsTotal}` : "—");
   return (
     <>
-      <div className={`${pr.card} ${pr.desktopOnly}`} role="region" aria-label="신청 프로젝트 목록" tabIndex={0}>
+      <div className={`${pr.card} ${pr.desktopOnly}`} role="region" aria-label="의뢰 진행 목록" tabIndex={0}>
         <table className={pr.table}>
           <thead>
             <tr>
@@ -170,7 +170,7 @@ function ProjectRows({ items }: { items: RequestProject[] }) {
           </tbody>
         </table>
       </div>
-      <ul className={pr.cards} aria-label="신청 프로젝트 목록">
+      <ul className={pr.cards} aria-label="의뢰 진행 목록">
         {items.map((p) => (
           <li key={p.id} className={pr.card}>
             <p className={pr.rowLine}>
