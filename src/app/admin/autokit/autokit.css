@@ -200,3 +200,144 @@
     transform: translateY(0);
   }
 }
+
+/* 영상 분석: 원본 globals.css(빨강·흰색 스튜디오). CSS 중첩이라 이 도구 안에만 적용된다 */
+.ak-video {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --brand: #ff0000;
+  --brand-strong: #cc0000;
+  --brand-soft: rgba(255, 0, 0, 0.08);
+  --brand-line: rgba(255, 0, 0, 0.22);
+  --ok: #15803d;
+  --ok-soft: #f0fdf4;
+  --warn: #a16207;
+  --warn-soft: #fffbeb;
+  --err: #b91c1c;
+  --err-soft: #fef2f2;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+  --input: #ffffff;
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--fg);
+  .btn-3d-yt-red, button.primary, .button.primary {
+    background: linear-gradient(180deg, #ff2a2a 0%, #d90429 100%) !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 0 #9b0018, 0 8px 16px rgba(217, 4, 41, 0.35) !important;
+    transition: all 0.12s ease !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+  }
+  .btn-3d-yt-red:hover, button.primary:hover, .button.primary:hover {
+    background: linear-gradient(180deg, #ff4444 0%, #ea042e 100%) !important;
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 5px 0 #9b0018, 0 10px 20px rgba(217, 4, 41, 0.45) !important;
+  }
+  .btn-3d-yt-red:active, button.primary:active, .button.primary:active {
+    transform: translateY(3px) !important;
+    box-shadow: 0 1px 0 #9b0018, 0 2px 4px rgba(217, 4, 41, 0.2) !important;
+  }
+
+  .btn-3d-slate {
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%) !important;
+    color: #334155 !important;
+    font-weight: 700 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 3px 0 #94a3b8, 0 6px 12px rgba(148, 163, 184, 0.25) !important;
+    transition: all 0.12s ease !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .btn-3d-slate:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #edf2f7 100%) !important;
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 4px 0 #94a3b8, 0 8px 14px rgba(148, 163, 184, 0.35) !important;
+  }
+  .btn-3d-slate:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 1px 0 #94a3b8, 0 2px 4px rgba(148, 163, 184, 0.15) !important;
+  }
+
+  .btn-create-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 750;
+    padding: 5px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .btn-create-key:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #dc2626;
+    transform: translateY(-1px);
+  }
+
+  .phone-viewfinder-deck {
+    width: 320px;
+    height: 600px;
+    background: #000;
+    border-radius: 36px;
+    border: 7px solid #1e293b;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .phone-viewfinder-deck::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 18px;
+    background: #1e293b;
+    border-radius: 10px;
+    z-index: 20;
+  }
+
+  .badge-viral-pulse {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid #fca5a5;
+  }
+  .badge-viral-pulse::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #ef4444;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ef4444;
+  }
+}

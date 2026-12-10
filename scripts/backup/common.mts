@@ -154,6 +154,9 @@ export const LATER_TABLES = [
   // 20261211005000_autokit_image(관리자 자동화 도구. api_key 는 암호문, 원본 이미지 autokit-images 버킷은 30일 보관이라 파일 백업 안 함)
   "autokit_api_keys",
   "autokit_sda_analyses",
+  // 20261211006000_autokit_video
+  "autokit_svs_saved_prompts",
+  "autokit_svs_projects",
 ] as const;
 
 export const TABLES = [

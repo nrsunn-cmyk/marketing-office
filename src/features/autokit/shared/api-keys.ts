@@ -3,8 +3,8 @@ import { decryptKey, encryptKey } from "./crypto";
 import { createClient } from "./supabase";
 
 /** 자동화 도구 공용 API 키. 한 번 등록하면 모든 도구가 같이 쓴다. DB에는 암호문만 둔다. */
-export type ApiKeyProvider = "openai" | "gemini" | "anthropic";
-export const ALL_PROVIDERS: ApiKeyProvider[] = ["openai", "gemini", "anthropic"];
+export type ApiKeyProvider = "openai" | "gemini" | "anthropic" | "youtube_api_key";
+export const ALL_PROVIDERS: ApiKeyProvider[] = ["openai", "gemini", "anthropic", "youtube_api_key"];
 
 export async function getUserApiKey(userId: string, provider: ApiKeyProvider): Promise<string | null> {
   const { data, error } = await (await createClient()).from("autokit_api_keys").select("api_key").eq("user_id", userId).eq("provider", provider).maybeSingle();

@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 export function SubNav({ label, items }: { label: string; items: readonly { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <nav aria-label={label} className="mb-4 flex flex-wrap gap-2">
+    <nav aria-label={label} className="mb-4 flex flex-wrap gap-2 rounded-2xl bg-slate-950 p-2">
       {items.map((i) => (
         <Link
           key={i.href}

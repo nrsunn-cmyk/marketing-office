@@ -52,11 +52,11 @@ const AUTOKIT: readonly { label: string; href?: string }[] = [
   { label: "블로그" },
   { label: "이미지 분석", href: "/admin/autokit/image" },
   { label: "음악 분석", href: "/admin/autokit/audio" },
-  { label: "영상 분석" },
+  { label: "영상 분석", href: "/admin/autokit/video" },
 ];
 const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
 
-export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/image" | "/admin/autokit/audio";
+export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
 
 /** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
 export const ADMIN_PURPOSE: Record<AdminHref, string> = {
@@ -71,6 +71,7 @@ export const ADMIN_PURPOSE: Record<AdminHref, string> = {
   "/admin/p4": "내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.",
   "/admin/autokit/image": "이미지 한 장의 카메라·조명·색감·스타일을 분석해 재현용 프롬프트를 만들고, 시험 생성한 결과를 원본과 비교합니다.",
   "/admin/autokit/audio": "음원이나 녹음 파일을 올려 장르·조성·구조와 Suno 프롬프트, 또는 화자별 전사와 회의록을 얻습니다.",
+  "/admin/autokit/video": "조회수가 잘 나온 쇼츠를 찾아 구조를 분석하고, 새 소재·대본·이미지와 영상 프롬프트까지 만듭니다.",
   "/admin/dev-docs": "AI 개발팀(CLI)의 작업 지침·진행 동기화·개발 승인을 관리하는 개발자 전용 도구입니다.",
 };
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/features/autokit/shared/access";
+import type { LlmProvider } from "@/features/autokit/image/lib/ai/llm";
 import { getUserApiKey, type ApiKeyProvider } from "@/features/autokit/shared/api-keys";
 import { findEngine, isKnownModel } from "@/features/autokit/image/lib/ai/models";
 
@@ -31,7 +32,7 @@ export async function requireOwnKey(userId: string, provider: ApiKeyProvider, la
 }
 
 /** 글쓰기 AI(provider/model) 검증 */
-export function parseEngine(raw: unknown): { ok: true; provider: ApiKeyProvider; model: string; label: string } | { ok: false; response: NextResponse } {
+export function parseEngine(raw: unknown): { ok: true; provider: LlmProvider; model: string; label: string } | { ok: false; response: NextResponse } {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const provider = typeof r.provider === "string" ? r.provider : "";
   const model = typeof r.model === "string" ? r.model : "";
@@ -39,5 +40,5 @@ export function parseEngine(raw: unknown): { ok: true; provider: ApiKeyProvider;
   if (!engine || !isKnownModel(provider, model)) {
     return { ok: false, response: NextResponse.json({ error: "지원하지 않는 AI 또는 모델입니다." }, { status: 400 }) };
   }
-  return { ok: true, provider: provider as ApiKeyProvider, model, label: engine.label };
+  return { ok: true, provider: provider as LlmProvider, model, label: engine.label };
 }
