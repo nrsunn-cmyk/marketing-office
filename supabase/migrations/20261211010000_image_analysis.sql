@@ -1,6 +1,6 @@
 -- ⚠ 배포 순서(Codex-master msg_86ae3c7e2fcb): 기준은 RELEASE-85 통합본 47122b1(migration 85). Autokit 20261211005000~009000 보다 먼저 운영에 적용하지 않는다.
 --   먼저 가면 Autokit 이 이력보다 낮은 번호가 되어 db push 가 --include-all 을 요구한다. 순서를 바꿔야 하면 이름을 바꾸지 말고 Master 에 순서 변경안을 낸다.
--- 운영 사용은 앱 스위치 IMAGE_ANALYSIS_LIVE(기본 false, src/domain/image-analysis)로 막혀 있다. DB 만 들어가도 외부 호출은 없다.
+-- 운영 사용은 서버 전용 환경 변수 IMAGE_ANALYSIS_ENABLED=on + Vercel 운영 배포에서만 켜진다(기본 꺼짐, src/features/image-analysis/server.ts). DB 만 들어가도 외부 호출은 없다.
 -- AUTOKIT-IMG-IMPL-01: 자료실 이미지 AI 분석 1단계 (설계 Plan/Claude-Analysis-20261210/AUTOKIT-IMG-DESIGN-01.md, Codex-master msg_b6ac43e880aa)
 --
 -- 바뀌는 것

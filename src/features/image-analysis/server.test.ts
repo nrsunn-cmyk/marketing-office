@@ -44,8 +44,7 @@ vi.mock("@/server/supabase/server", () => ({
   }),
 }));
 
-const { analyzeImage, listImageAnalysisChoices, openaiImageCaller, geminiImageCaller, anthropicImageCaller } = await import("./server");
-const { IMAGE_ANALYSIS_LIVE } = await import("@/domain/image-analysis");
+const { analyzeImage, isImageAnalysisLive, listImageAnalysisChoices, openaiImageCaller, geminiImageCaller, anthropicImageCaller } = await import("./server");
 const SIGN_KEY = "synthetic-signing-key-0123456789abcdef";
 const hmac = (purpose: string, message: string) => createHmac("sha256", SIGN_KEY).update(`${purpose}|${message}`, "utf8").digest("hex");
 const reader = async () => PNG;
@@ -134,14 +133,52 @@ describe("analyzeImage 흐름", () => {
     expect(st.rpc).toHaveLength(0);
   });
 
-  it("운영 스위치가 꺼져 있으면 키가 모두 있어도 선택지 없음·거절, 외부 호출 0(B-1·B-2·B-4·B-5 결정 전)", async () => {
-    expect(IMAGE_ANALYSIS_LIVE).toBe(false);
+  it("운영 스위치: IMAGE_ANALYSIS_ENABLED=on 과 VERCEL_ENV=production 이 모두 있을 때만 켜짐", () => {
+    expect(isImageAnalysisLive({})).toBe(false);
+    expect(isImageAnalysisLive({ IMAGE_ANALYSIS_ENABLED: "on" })).toBe(false);
+    expect(isImageAnalysisLive({ VERCEL_ENV: "production" })).toBe(false);
+    expect(isImageAnalysisLive({ IMAGE_ANALYSIS_ENABLED: "on", VERCEL_ENV: "preview" })).toBe(false);
+    expect(isImageAnalysisLive({ IMAGE_ANALYSIS_ENABLED: "on", VERCEL_ENV: "development" })).toBe(false);
+    for (const v of ["true", "1", "ON", " on", "on ", "yes", ""]) expect(isImageAnalysisLive({ IMAGE_ANALYSIS_ENABLED: v, VERCEL_ENV: "production" }), v).toBe(false);
+    expect(isImageAnalysisLive({ IMAGE_ANALYSIS_ENABLED: "on", VERCEL_ENV: "production" })).toBe(true);
+    // 시험 실행 환경 자체는 꺼짐
+    expect(isImageAnalysisLive()).toBe(false);
+  });
+
+  it("꺼져 있으면(기본·미리 보기 배포) 키가 모두 있어도 선택지 없음·거절, 외부 호출 0", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "synthetic-key");
     vi.stubEnv("OPENAI_API_KEY", "synthetic-key");
     vi.stubEnv("GEMINI_API_KEY", "synthetic-key");
+    vi.stubEnv("IMAGE_ANALYSIS_ENABLED", "on");
+    vi.stubEnv("VERCEL_ENV", "preview");
     expect(listImageAnalysisChoices()).toEqual([]);
     expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" })).toMatchObject({ ok: false, message: expect.stringMatching(/아직 준비 중입니다/) });
     expect(st.rpc).toHaveLength(0);
+  });
+
+  it("운영 조건에서 켜지면 키 있는 공급자만 선택지, 실제 호출기는 가짜 fetch 로만 나가고 키는 요청 헤더에만", async () => {
+    vi.stubEnv("IMAGE_ANALYSIS_ENABLED", "on");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("OPENAI_API_KEY", "synthetic-openai-key-xyz");
+    expect(listImageAnalysisChoices().map((c) => c.provider)).toEqual(["openai"]);
+    const calls: Array<{ url: string; auth: string | null; body: string }> = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (!String(url).startsWith("https://api.openai.com/")) throw new Error(`허용하지 않은 주소: ${url}`);
+      calls.push({ url: String(url), auth: new Headers(init?.headers).get("authorization"), body: String(init?.body) });
+      return new Response(JSON.stringify({ status: "completed", usage: { input_tokens: 900, output_tokens: 200 }, output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(OK) }] }] }), { status: 200 });
+    });
+    const errSpy = vi.spyOn(console, "error");
+    const r = await analyzeImage("a1", { provider: "openai", model: "gpt-6.2-sol" }, undefined, reader);
+    expect(r).toEqual({ ok: true, data: { runId: "run-1", reused: false, result: OK } });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].auth).toBe("Bearer synthetic-openai-key-xyz");
+    expect(calls[0].body).not.toContain("synthetic-openai-key-xyz");
+    // 서버 기록(RPC 인자)·오류 로그에도 키가 없다
+    expect(JSON.stringify(st.rpc)).not.toContain("synthetic-openai-key-xyz");
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain("synthetic-openai-key-xyz");
+    // 키 없는 공급자는 켜져 있어도 거절
+    expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, undefined, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
+    errSpy.mockRestore();
   });
 
   it("목록 밖 공급자·모델은 거절", async () => {

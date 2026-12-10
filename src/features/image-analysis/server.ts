@@ -6,7 +6,6 @@ import { estimateCostUsdMicro } from "@/domain/brief/ai-copy";
 import { BRIEF_COPY_PROVIDERS, defaultBriefCopyModel, findBriefCopyModel, type BriefCopyProvider } from "@/domain/brief/ai-models";
 import {
   IMAGE_ANALYSIS_LIMITS,
-  IMAGE_ANALYSIS_LIVE,
   IMAGE_ANALYSIS_OUTPUT_SCHEMA,
   IMAGE_ANALYSIS_PROMPT_VERSION,
   IMAGE_ANALYSIS_SYSTEM,
@@ -47,9 +46,22 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 
 export const IMAGE_ANALYSIS_DISABLED_MESSAGE = "이미지 설명 분석 기능은 아직 준비 중입니다. 준비가 끝나면 이 화면에서 바로 쓰실 수 있습니다.";
 
-/** 화면용 선택지: 운영 스위치(IMAGE_ANALYSIS_LIVE)가 꺼져 있으면 빈 배열 → 화면은 꺼진 안내만 보인다 */
+/** 운영 사용 스위치 환경 변수(서버 전용, NEXT_PUBLIC_ 아님 → 브라우저 번들에 들어가지 않는다) */
+export const IMAGE_ANALYSIS_ENABLED_ENV = "IMAGE_ANALYSIS_ENABLED";
+
+/**
+ * IMAGE-ANALYSIS-LIVE-PREP-01: 운영에서만 켠다. 두 조건이 모두 맞아야 true.
+ *  1) IMAGE_ANALYSIS_ENABLED 가 정확히 "on"(true·1·ON 등은 꺼짐 — 실수로 켜지지 않게)
+ *  2) VERCEL_ENV 가 "production"(Vercel 운영 배포에만 붙는 값). 개발·시험·미리 보기 배포는 늘 꺼짐
+ * 꺼져 있으면 서버 키가 있어도 화면에 선택지가 없고 서버도 거절한다(외부 호출 0). 시험은 호출기를 주입하거나 env 를 흉내 낸다.
+ */
+export function isImageAnalysisLive(env: Partial<Record<string, string | undefined>> = process.env): boolean {
+  return env[IMAGE_ANALYSIS_ENABLED_ENV] === "on" && env.VERCEL_ENV === "production";
+}
+
+/** 화면용 선택지: 운영 스위치가 꺼져 있으면 빈 배열 → 화면은 꺼진 안내만 보인다 */
 export function listImageAnalysisChoices(): BriefCopyChoice[] {
-  return IMAGE_ANALYSIS_LIVE ? listBriefCopyChoices() : [];
+  return isImageAnalysisLive() ? listBriefCopyChoices() : [];
 }
 
 export interface ImageCallInput {
@@ -253,7 +265,7 @@ export interface ImageAnalysisOutcome {
 
 function resolveChoice(opts: ImageAnalysisOptions, hasCaller: boolean) {
   const enabled = enabledBriefCopyProviders();
-  if (!hasCaller && (!IMAGE_ANALYSIS_LIVE || enabled.length === 0)) return fail("VALIDATION", IMAGE_ANALYSIS_DISABLED_MESSAGE);
+  if (!hasCaller && (!isImageAnalysisLive() || enabled.length === 0)) return fail("VALIDATION", IMAGE_ANALYSIS_DISABLED_MESSAGE);
   const raw = opts.provider ?? (enabled.includes("anthropic") ? "anthropic" : (enabled[0] ?? "anthropic"));
   if (!(raw in BRIEF_COPY_PROVIDERS)) return fail("VALIDATION", "고를 수 없는 AI 플랫폼입니다.");
   const provider = raw as BriefCopyProvider;
