@@ -44,7 +44,8 @@ vi.mock("@/server/supabase/server", () => ({
   }),
 }));
 
-const { analyzeImage, openaiImageCaller, geminiImageCaller, anthropicImageCaller } = await import("./server");
+const { analyzeImage, listImageAnalysisChoices, openaiImageCaller, geminiImageCaller, anthropicImageCaller } = await import("./server");
+const { IMAGE_ANALYSIS_LIVE } = await import("@/domain/image-analysis");
 const SIGN_KEY = "synthetic-signing-key-0123456789abcdef";
 const hmac = (purpose: string, message: string) => createHmac("sha256", SIGN_KEY).update(`${purpose}|${message}`, "utf8").digest("hex");
 const reader = async () => PNG;
@@ -130,6 +131,16 @@ describe("analyzeImage 흐름", () => {
   it("키·서명 키가 없으면 기능 꺼짐(호출기 없이)", async () => {
     vi.stubEnv("BRIEF_COPY_SIGNING_KEY", "");
     expect(await analyzeImage("a1")).toMatchObject({ ok: false, message: expect.stringMatching(/아직 켜져 있지 않습니다/) });
+    expect(st.rpc).toHaveLength(0);
+  });
+
+  it("운영 스위치가 꺼져 있으면 키가 모두 있어도 선택지 없음·거절, 외부 호출 0(B-1·B-2·B-4·B-5 결정 전)", async () => {
+    expect(IMAGE_ANALYSIS_LIVE).toBe(false);
+    vi.stubEnv("ANTHROPIC_API_KEY", "synthetic-key");
+    vi.stubEnv("OPENAI_API_KEY", "synthetic-key");
+    vi.stubEnv("GEMINI_API_KEY", "synthetic-key");
+    expect(listImageAnalysisChoices()).toEqual([]);
+    expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" })).toMatchObject({ ok: false, message: expect.stringMatching(/아직 켜져 있지 않습니다/) });
     expect(st.rpc).toHaveLength(0);
   });
 

@@ -13,6 +13,13 @@ export const IMAGE_ANALYSIS_LIMITS = {
   maxBytes: 5 * 1024 * 1024,
 } as const;
 
+/**
+ * 운영 사용 스위치. 주인님 결정 B-1(운영 키로 비용 사용)·B-2(비용 실측)·B-4(고객 이미지 외부 전송)·B-5(공급자·모델) 전에는 false.
+ * false 면 서버 키가 있어도 선택지를 보이지 않고 서버도 거절한다(외부 호출 0). 시험은 호출기를 주입해 이 스위치를 건너뛴다.
+ * 새 환경 변수를 만들지 않으려고 코드 상수로 둔다. 켜는 것은 결정 뒤 별도 커밋으로 한다.
+ */
+export const IMAGE_ANALYSIS_LIVE = false;
+
 /** 분석할 수 있는 형식(GIF 는 움직이는 그림이라 1단계에서 뺀다) */
 export const IMAGE_ANALYSIS_MIMES = ["image/png", "image/jpeg", "image/webp"] as const;
 export type ImageAnalysisMime = (typeof IMAGE_ANALYSIS_MIMES)[number];

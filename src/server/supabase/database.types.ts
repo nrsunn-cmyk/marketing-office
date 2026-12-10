@@ -190,7 +190,21 @@ isOneToOne: false
                   Update: {
                     "asset_id"?: string,"cleared_at"?: string | null,"cost_estimate_usd_micro"?: number,"cost_usd_micro"?: number | null,"created_at"?: string,"created_by"?: string,"error_code"?: string | null,"finished_at"?: string | null,"id"?: string,"input_hash"?: string,"input_tokens"?: number | null,"model"?: string,"output_tokens"?: number | null,"problems"?: Json | null,"provider"?: string,"result"?: Json | null,"status"?: string,"workspace_id"?: string
                   }
-                  Relationships: []
+                  Relationships: [
+                    {
+      foreignKeyName: "image_analysis_runs_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: false
+      referencedRelation: "source_assets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_analysis_runs_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"brief_copy_runs": {
                   Row: {
                     "accepted_at": string | null,"accepted_variant": number | null,"brief_id": string,"brief_revision": number,"claim_ids": (string)[],"cost_estimate_usd_micro": number,"cost_usd_micro": number | null,"created_at": string,"created_by": string,"error_code": string | null,"finished_at": string | null,"id": string,"input_hash": string,"input_tokens": number | null,"model": string,"output_tokens": number | null,"problems": Json | null,"provider": string,"status": string,"variants": Json | null,"workspace_id": string

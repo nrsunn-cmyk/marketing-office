@@ -6,6 +6,7 @@ import { estimateCostUsdMicro } from "@/domain/brief/ai-copy";
 import { BRIEF_COPY_PROVIDERS, defaultBriefCopyModel, findBriefCopyModel, type BriefCopyProvider } from "@/domain/brief/ai-models";
 import {
   IMAGE_ANALYSIS_LIMITS,
+  IMAGE_ANALYSIS_LIVE,
   IMAGE_ANALYSIS_OUTPUT_SCHEMA,
   IMAGE_ANALYSIS_PROMPT_VERSION,
   IMAGE_ANALYSIS_SYSTEM,
@@ -22,12 +23,14 @@ import {
   anthropicErrorCode,
   enabledBriefCopyProviders,
   keyOf,
+  listBriefCopyChoices,
   num,
   parseJsonOutput,
   postJson,
   signForDb,
   stripAdditional,
   type BriefCopyCallResult,
+  type BriefCopyChoice,
   type BriefCopyUsage,
 } from "@/features/brief/ai-copy";
 import { ASSET_BUCKET } from "@/features/assets/server";
@@ -42,7 +45,12 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
  * - 순서: 자산 읽기(RLS) → 조건 검사(맞지 않으면 예약·호출 없이 거절) → 파일 읽기·형식 대조 → 예약 RPC(한도·재사용·공용 월 상한) → 호출 → 결과 검사 → 마감 RPC.
  */
 
-export const IMAGE_ANALYSIS_DISABLED_MESSAGE = "AI 이미지 분석이 아직 켜져 있지 않습니다. 관리자가 API 키를 설정하면 쓸 수 있습니다.";
+export const IMAGE_ANALYSIS_DISABLED_MESSAGE = "AI 이미지 분석은 아직 켜져 있지 않습니다. 준비가 끝나면 이 화면에서 쓸 수 있습니다.";
+
+/** 화면용 선택지: 운영 스위치(IMAGE_ANALYSIS_LIVE)가 꺼져 있으면 빈 배열 → 화면은 꺼진 안내만 보인다 */
+export function listImageAnalysisChoices(): BriefCopyChoice[] {
+  return IMAGE_ANALYSIS_LIVE ? listBriefCopyChoices() : [];
+}
 
 export interface ImageCallInput {
   mime: ImageAnalysisMime;
@@ -245,7 +253,7 @@ export interface ImageAnalysisOutcome {
 
 function resolveChoice(opts: ImageAnalysisOptions, hasCaller: boolean) {
   const enabled = enabledBriefCopyProviders();
-  if (!hasCaller && enabled.length === 0) return fail("VALIDATION", IMAGE_ANALYSIS_DISABLED_MESSAGE);
+  if (!hasCaller && (!IMAGE_ANALYSIS_LIVE || enabled.length === 0)) return fail("VALIDATION", IMAGE_ANALYSIS_DISABLED_MESSAGE);
   const raw = opts.provider ?? (enabled.includes("anthropic") ? "anthropic" : (enabled[0] ?? "anthropic"));
   if (!(raw in BRIEF_COPY_PROVIDERS)) return fail("VALIDATION", "고를 수 없는 AI 플랫폼입니다.");
   const provider = raw as BriefCopyProvider;

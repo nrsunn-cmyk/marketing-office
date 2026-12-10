@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { listBriefCopyChoices } from "@/features/brief/ai-copy";
 import { analyzeImageAction } from "@/features/image-analysis/actions";
-import { IMAGE_ANALYSIS_DISABLED_MESSAGE, getImageAnalysisPage, type ImageAnalysisRunView } from "@/features/image-analysis/server";
+import { IMAGE_ANALYSIS_DISABLED_MESSAGE, getImageAnalysisPage, listImageAnalysisChoices, type ImageAnalysisRunView } from "@/features/image-analysis/server";
 import { requireWorkspace } from "@/server/auth/session";
 import { ActionForm } from "../../../_components/action-form";
 import { AppNav } from "../../../_components/app-nav";
@@ -62,7 +61,7 @@ async function Body({ params }: { params: PageProps<"/assets/[assetId]/analysis"
     );
   }
   const { asset, blockReason, runs } = res.data;
-  const choices = listBriefCopyChoices();
+  const choices = listImageAnalysisChoices();
   const latest = runs.find((r) => r.result);
   return (
     <>
@@ -119,7 +118,7 @@ async function Body({ params }: { params: PageProps<"/assets/[assetId]/analysis"
   );
 }
 
-function defaultChoice(choices: ReturnType<typeof listBriefCopyChoices>): string {
+function defaultChoice(choices: ReturnType<typeof listImageAnalysisChoices>): string {
   const c = choices[0];
   const m = c.models.find((x) => x.isDefault) ?? c.models[0];
   return `${c.provider}:${m.id}`;
