@@ -10,11 +10,26 @@ const S = vi.hoisted(() => ({
   calls: [] as string[],
   rpcError: null as { code: string; message: string } | null,
   removeError: null as { message: string } | null,
+  left: [] as string[],
+  afterCalls: 0,
+  waited: [] as Array<Promise<unknown>>,
+  signHang: false,
+  clientOpts: [] as Array<{ snapshot?: boolean; timeoutMs?: number }>,
 }));
 vi.mock("server-only", () => ({}));
+// after: 렌더 중 등록하면 같은 요청의 다른 cookies() 가 막힌다(TS-01). 불리면 세어 두고 던진다
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<object>()),
+  after: () => {
+    S.afterCalls++;
+    throw new Error("렌더 중 after 금지");
+  },
+}));
+// waitUntil: Vercel 처럼 맡긴 Promise 를 모아 둔다
+vi.mock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => void S.waited.push(p) }));
 vi.mock("@/server/auth/session", () => ({ requireWorkspace: async () => ({ workspace: { id: "w1" }, user: { userId: "me" } }) }));
 vi.mock("@/server/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({
+  createSupabaseServerClient: async (opts?: { snapshot?: boolean; timeoutMs?: number }) => (S.clientOpts.push(opts ?? {}), {
     from(table: string) {
       const f: Array<(r: R) => boolean> = [];
       let head = false;
@@ -46,6 +61,8 @@ vi.mock("@/server/supabase/server", () => ({
       from: () => ({
         createSignedUrls: async (keys: string[]) => {
           S.calls.push(`sign:${keys.join(",")}`);
+          // 멈춘 저장소: 시간 제한이 걸린 클라이언트만 끊겨 돌아온다(진짜 timeoutFetch 는 별도 시험)
+          if (S.signHang) return opts?.timeoutMs ? { data: null, error: { message: "aborted" } } : new Promise<never>(() => {});
           return { data: keys.map((k) => ({ path: k, signedUrl: `https://s/${k}`, error: null })), error: null };
         },
         remove: async (keys: string[]) => (S.calls.push(`remove:${keys.join(",")}`), { data: [], error: S.removeError }),
@@ -53,7 +70,7 @@ vi.mock("@/server/supabase/server", () => ({
     },
     rpc: async (name: string, args: R) => {
       S.calls.push(`rpc:${name}:${JSON.stringify(args)}`);
-      return S.rpcError ? { data: null, error: S.rpcError } : { data: name === "rename_source_asset" ? "새 이름.pdf" : null, error: null };
+      return S.rpcError ? { data: null, error: S.rpcError } : { data: name === "rename_source_asset" ? "새 이름.pdf" : name === "list_purged_source_files" ? S.left : null, error: null };
     },
   }),
 }));
@@ -73,7 +90,12 @@ beforeEach(() => {
   S.rows = [];
   S.calls = [];
   S.rpcError = null;
+  S.left = [];
   S.removeError = null;
+  S.afterCalls = 0;
+  S.waited = [];
+  S.signHang = false;
+  S.clientOpts = [];
 });
 
 describe("자료실 목록", () => {
@@ -95,6 +117,15 @@ describe("자료실 목록", () => {
     expect(r.items[0]).not.toHaveProperty("object_key");
     expect(r.nextPage).toBeNull();
     expect(S.calls).toContain("source_assets.order:created_at:desc");
+  });
+
+  it("저장소가 멈춰도 썸네일 서명은 4초 제한 클라이언트로 끊고 썸네일 없이 목록을 보여 준다(TS-02)", async () => {
+    S.signHang = true;
+    S.rows = [asset(1, { category: "image", mime: "image/png", object_key: "w1/1/original.png" }), asset(2)];
+    const r = await listLibrary();
+    expect(r.items.map((i) => i.thumb_url)).toEqual([null, null]);
+    expect(S.clientOpts).toContainEqual({ timeoutMs: 4000 });
+    expect(S.clientOpts).toContainEqual({ snapshot: true, timeoutMs: 10_000 });
   });
 
   it("휴지통 보기·분류·검색 조건이 함께 걸린다", async () => {
@@ -146,18 +177,24 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     expect(await trashAsset(ID)).toMatchObject({ ok: false, code: "ERROR" });
   });
 
-  it("영구 삭제: 저장소 파일을 먼저 지우고 기록을 닫는다", async () => {
+  it("영구 삭제: 기록을 먼저 닫고 저장소 파일을 나중에 지운다", async () => {
     S.rows = [asset(1, { id: ID, deleted_at: "2026-12-01T00:00:00Z" })];
     expect(await purgeAsset(ID)).toEqual({ ok: true, data: null });
     const rest = S.calls.filter((c) => !c.startsWith("source_assets."));
-    expect(rest).toEqual(["remove:w1/1/original.pdf", `rpc:purge_source_asset:${JSON.stringify({ p_id: ID })}`]);
+    expect(rest).toEqual([`rpc:purge_source_asset:${JSON.stringify({ p_id: ID })}`, "remove:w1/1/original.pdf"]);
   });
 
-  it("영구 삭제: 저장소 지우기가 실패하면 기록을 닫지 않는다, 휴지통이 아니면 아무것도 안 한다", async () => {
+  it("영구 삭제: 기록 닫기가 실패하면 파일을 지우지 않는다, 저장소 지우기만 실패하면 성공(다음 정리 몫), 휴지통이 아니면 아무것도 안 한다", async () => {
     S.rows = [asset(1, { id: ID, deleted_at: "2026-12-01T00:00:00Z" })];
+    S.rpcError = { code: "P0001", message: "INVALID_TRANSITION: 휴지통에 있는 자료만 영구 삭제할 수 있습니다" };
+    expect(await purgeAsset(ID)).toMatchObject({ ok: false, code: "INVALID_TRANSITION" });
+    expect(S.calls.some((c) => c.startsWith("remove:"))).toBe(false);
+    S.rpcError = null;
     S.removeError = { message: "x" };
-    expect(await purgeAsset(ID)).toMatchObject({ ok: false, code: "ERROR" });
-    expect(S.calls.some((c) => c.startsWith("rpc:"))).toBe(false);
+    S.calls = [];
+    expect(await purgeAsset(ID)).toEqual({ ok: true, data: null });
+    expect(S.calls.some((c) => c.startsWith("rpc:purge_source_asset"))).toBe(true);
+    S.removeError = null;
     S.rows = [asset(1, { id: ID })];
     S.calls = [];
     expect(await purgeAsset(ID)).toMatchObject({ ok: false, code: "INVALID_TRANSITION" });
@@ -169,6 +206,23 @@ describe("이름 바꾸기·휴지통·영구 삭제", () => {
     const recent = new Date(Date.now() - 29 * 86400_000).toISOString();
     S.rows = [asset(1, { id: ID, deleted_at: old }), asset(2, { deleted_at: recent }), asset(3)];
     expect(await purgeExpiredTrash()).toBe(1);
+    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
+    expect(S.calls).toContain("source_assets.order:deleted_at:asc");
+  });
+
+  it("정리는 기록만 닫히고 저장소에 남은 파일을 다시 지운다", async () => {
+    S.left = ["w1/9/original.pdf", "w1/8/original.png"];
+    expect(await purgeExpiredTrash()).toBe(0);
+    expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/9/original.pdf,w1/8/original.png"]);
+  });
+
+  it("자료실을 열면 30일 정리는 after 없이 waitUntil 에 맡겨 끝까지 돈다(TS-01)", async () => {
+    const old = new Date(Date.now() - 31 * 86400_000).toISOString();
+    S.rows = [asset(1, { id: ID, deleted_at: old })];
+    await listLibrary();
+    expect(S.afterCalls).toBe(0);
+    expect(S.waited).toHaveLength(1);
+    await S.waited[0];
     expect(S.calls.filter((c) => c.startsWith("remove:"))).toEqual(["remove:w1/1/original.pdf"]);
   });
 });

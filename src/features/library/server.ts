@@ -1,6 +1,6 @@
 import "server-only";
 import { encodeCursor, PAGE_SIZE, type Cursor } from "@/domain/paging";
-import { purgeExpiredTrash } from "@/features/assets/server";
+import { schedulePurgeExpiredTrash } from "@/features/assets/server";
 import { requireWorkspace } from "@/server/auth/session";
 import { escapeLike, fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
@@ -29,6 +29,8 @@ export const LIBRARY_SORT_LABELS: Record<LibrarySort, string> = { new: "최신�
 
 /** 썸네일 서명 주소 유효 시간(초) */
 const THUMB_TTL = 600;
+// 저장소가 멈춰도 자료실은 뜨게, 썸네일 서명은 이만큼만 기다리고 없으면 빈 칸으로 보여 준다
+const THUMB_WAIT_MS = 4000;
 
 /** 업무실 자료 파일 전체 상한(DB reserve_source_upload 의 QUOTA_EXCEEDED 와 같은 값) */
 export const LIBRARY_QUOTA_BYTES = 500 * 1024 * 1024;
@@ -114,8 +116,8 @@ const thumbable = (r: { kind: string; mime: string | null; upload_status: string
  */
 export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<LibraryItem> & { nextPage: number | null }> {
   const { workspace } = await requireWorkspace();
-  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 한다). 실패해도 목록은 보여 준다
-  await purgeExpiredTrash().catch((e) => console.error("[listLibrary.purgeExpired]", e));
+  // 휴지통 30일 지난 자료 정리(예약 실행기가 없어 자료실을 열 때 시작만 하고 기다리지 않는다). 실패해도 목록은 보여 준다
+  await schedulePurgeExpiredTrash(workspace.id).catch((e) => console.error("[listLibrary.purgeExpired]", e));
   const sb = await createSupabaseServerClient();
   const q = opts.q?.trim();
   const sort: LibrarySort = opts.sort ?? "new";
@@ -169,8 +171,10 @@ export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<Libra
   const keys = page.filter(thumbable).map((r) => r.object_key!).filter(Boolean);
   const thumbs = new Map<string, string>();
   if (keys.length) {
-    const s = await sb.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL);
-    if (s.error) console.error("[listLibrary.thumbs]", s.error.message);
+    // 시간이 넘으면 요청을 실제로 끊는다(기다리기만 그만두면 남은 요청이 응답을 60초 붙잡았다, TS-02)
+    const signer = await createSupabaseServerClient({ timeoutMs: THUMB_WAIT_MS });
+    const s = await signer.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL);
+    if (s.error) console.error("[listLibrary.thumbs] 썸네일 없이 보여 준다", s.error.message);
     for (const x of s.data ?? []) if (x.path && x.signedUrl && !x.error) thumbs.set(x.path, x.signedUrl);
   }
 

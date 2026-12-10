@@ -130,7 +130,7 @@ describe("이름 바꾸기", () => {
 });
 
 describe("휴지통·되살리기·영구 삭제", () => {
-  it("휴지통 → 되살리기 → 다시 휴지통 → 파일 지우고 영구 삭제, 기록 줄은 남는다", async () => {
+  it("휴지통 → 되살리기 → 다시 휴지통 → 기록 먼저 닫고 파일 지우기, 기록 줄은 남는다", async () => {
     const { id, key } = await upload(a, "지울파일.png", "image/png");
     await call(a, "trash_source_asset", id);
     expect(await row(id)).toMatchObject({ deleted: true, purged: false });
@@ -140,12 +140,18 @@ describe("휴지통·되살리기·영구 삭제", () => {
     await expectDbError(call(a, "restore_source_asset", id), /INVALID_TRANSITION/);
     await expectDbError(call(a, "purge_source_asset", id), /INVALID_TRANSITION: 휴지통에 있는 자료만/);
     await call(a, "trash_source_asset", id);
-    await expectDbError(call(a, "purge_source_asset", id), /STORAGE_REMAINS/);
-    expect((await removeObject(a, key)).rows).toHaveLength(1);
+    // 20261210001000: 파일이 남아 있어도 기록을 먼저 닫는다. 닫힌 뒤에는 되살리기가 거절된다(파일 없는 자료가 돌아오지 않음)
     await call(a, "purge_source_asset", id);
     expect(await row(id)).toMatchObject({ deleted: true, purged: true, file_name: "지울파일.png" });
     await expectDbError(call(a, "restore_source_asset", id), /INVALID_TRANSITION/);
     await expectDbError(call(a, "purge_source_asset", id), /INVALID_TRANSITION/);
+    // 남은 파일은 목록 RPC 로 찾고, 영구 삭제한 내 파일이라 지울 수 있다. 지운 뒤에는 목록에서 빠진다
+    const left = () => asUser(db, a.userId, (tx) => tx.query<{ k: string }>("select list_purged_source_files() as k")).then((r) => r.rows.map((x) => x.k));
+    expect(await left()).toContain(key);
+    expect(await asUser(db, b.userId, (tx) => tx.query("select list_purged_source_files()")).then((r) => r.rows)).toHaveLength(0);
+    expect((await removeObject(b, key)).rows).toHaveLength(0);
+    expect((await removeObject(a, key)).rows).toHaveLength(1);
+    expect(await left()).not.toContain(key);
   });
 
   it("메모 영구 삭제는 내용을 비운다", async () => {

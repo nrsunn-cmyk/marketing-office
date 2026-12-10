@@ -66,7 +66,7 @@ describe("로고(logo_brief)", () => {
     ["배열", []],
     ["missingInformation 이 배열 아님", { ...logoContent(), missingInformation: "x" }],
     ["missingInformation 원소에 label 없음", { ...logoContent(), missingInformation: [{ field: "x" }] }],
-    ["constraints 빠짐", (({ constraints: _c, ...rest }) => rest)(logoContent())],
+    ["constraints 빠짐", { ...logoContent(), constraints: undefined }],
     ["input 이 객체 아님", { ...logoContent(), input: [] }],
     ["brief 가 문자열 아님", { ...logoContent(), brief: 1 }],
   ])("record_generation 거절: %s, 버전이 생기지 않음", async (_n, content) => {

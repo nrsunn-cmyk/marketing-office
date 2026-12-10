@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
+import { waitUntil } from "@vercel/functions";
 import {
   SOURCE_MIME_EXT,
   SOURCE_UPLOAD_DISABLED_MESSAGE,
@@ -345,51 +346,81 @@ export async function restoreAsset(id: string): Promise<Result<null>> {
 }
 
 /**
- * 영구 삭제(휴지통에 있는 것만). 파일은 저장소에서 먼저 지우고 기록을 닫는다.
- * 순서 이유: 기록을 먼저 닫으면 저장소 지우기가 실패했을 때 아무도 지울 수 없는 파일이 남는다.
- * 저장소는 지웠는데 기록 닫기가 실패하면 휴지통에 그대로 남아 다시 누르면 된다(없는 파일 지우기는 오류가 아니다).
+ * 영구 삭제(휴지통에 있는 것만). 기록을 먼저 닫고(purged_at) 저장소 파일을 나중에 지운다(migration 20261210001000).
+ * 순서 이유: 파일을 먼저 지우면 그 사이 되살리기가 끼어 「파일 없는 자료」가 돌아올 수 있다. 닫힌 기록은 되살릴 수 없다.
+ * 저장소 지우기가 실패해도 성공으로 본다. 남은 파일은 정리(sweepExpiredTrash)가 list_purged_source_files 로 찾아 다시 지운다.
  */
 export async function purgeAsset(id: string): Promise<Result<null>> {
   if (!ASSET_ID.test(id)) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
   const { workspace } = await requireWorkspace();
-  const sb = await createSupabaseServerClient();
+  return purgeOne(await createSupabaseServerClient(), workspace.id, id);
+}
+
+type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+async function purgeOne(sb: ServerClient, workspaceId: string, id: string): Promise<Result<null>> {
   const { data, error } = await sb
     .from("source_assets")
     .select("id, kind, object_key, deleted_at, purged_at")
-    .eq("workspace_id", workspace.id)
+    .eq("workspace_id", workspaceId)
     .eq("id", id)
     .maybeSingle();
   if (error) return lifecycleFail("purgeAsset.read", error);
   if (!data) return fail("NOT_FOUND", "자료를 찾을 수 없습니다.");
   if (!data.deleted_at || data.purged_at) return fail("INVALID_TRANSITION", "휴지통에 있는 자료만 영구 삭제할 수 있습니다.");
+  const r = await sb.rpc("purge_source_asset", { p_id: id });
+  if (r.error) return lifecycleFail("purgeAsset", r.error);
   if (data.kind === "file" && data.object_key) {
     const rm = await sb.storage.from(ASSET_BUCKET).remove([data.object_key]);
-    if (rm.error) {
-      console.error("[purgeAsset.storage]", rm.error.message);
-      return fail("ERROR", "파일을 지우지 못했습니다. 잠시 후 다시 시도해 주세요.");
-    }
+    if (rm.error) console.error("[purgeAsset.storage] 다음 정리 때 다시 지운다", rm.error.message);
   }
-  const r = await sb.rpc("purge_source_asset", { p_id: id });
-  return r.error ? lifecycleFail("purgeAsset", r.error) : ok(null);
+  return ok(null);
 }
 
-/** 휴지통에 30일 넘게 있던 자료를 영구 삭제한다(한 번에 20개). 실패는 기록만 하고 다음에 다시 한다. 지운 개수를 돌려준다 */
+/** 휴지통에 30일 넘게 있던 자료를 오래된 것부터 영구 삭제한다(한 번에 20개). 실패는 기록만 하고 다음에 다시 한다. 지운 개수를 돌려준다 */
 export async function purgeExpiredTrash(): Promise<number> {
   const { workspace } = await requireWorkspace();
-  const sb = await createSupabaseServerClient();
+  return sweepExpiredTrash(await createSupabaseServerClient(), workspace.id);
+}
+
+const SWEEP_REQ_TIMEOUT_MS = 10_000;
+
+/**
+ * 자료실을 열 때 부른다. 정리는 시작만 하고 기다리지 않아 첫 화면을 늦추지 않는다(Vercel 은 waitUntil 로 끝까지).
+ * after() 는 쓰지 않는다: 렌더 중에 등록하면 콜백이 도는 순간 요청 전체가 after 단계가 되어,
+ * 아직 렌더 중인 다른 서버 함수의 cookies() 가 거절된다(TS-01). 정리는 쿠키를 지금 읽어 둔 클라이언트로만 한다.
+ * 중간에 끊겨도 기록 먼저·파일 나중이라 남은 파일은 다음 정리 때 list_purged_source_files 로 지운다.
+ */
+export async function schedulePurgeExpiredTrash(workspaceId: string): Promise<void> {
+  // 요청마다 10초 제한: 저장소가 멈춰도 정리가 함수를 오래 붙잡지 않는다(TS-02). 끊기면 다음 정리 때 다시 한다
+  const sb = await createSupabaseServerClient({ snapshot: true, timeoutMs: SWEEP_REQ_TIMEOUT_MS });
+  // Vercel 에서는 응답 뒤에도 끝날 때까지 함수를 살려 둔다. 요청 단계는 안 바꿔 TS-01 이 다시 안 생긴다. Vercel 밖에서는 아무 일도 안 한다
+  waitUntil(sweepExpiredTrash(sb, workspaceId).catch((e) => console.error("[purgeExpiredTrash]", e)));
+}
+
+// shortcut: 지우기가 계속 실패하는 남은 파일이 20개 넘게 쌓이면 그 뒤 파일은 밀린다, 실제로 생기면 실패 표시 칸을 두어 건너뛴다
+async function sweepExpiredTrash(sb: ServerClient, workspaceId: string): Promise<number> {
+  // 기록은 닫혔는데 저장소에 남은 파일(지난번 지우기 실패)을 먼저 다시 지운다
+  const left = await sb.rpc("list_purged_source_files");
+  if (left.error) console.error("[purgeExpiredTrash.left]", left.error.code, left.error.message);
+  else if (left.data?.length) {
+    const rm = await sb.storage.from(ASSET_BUCKET).remove(left.data);
+    if (rm.error) console.error("[purgeExpiredTrash.left]", rm.error.message);
+  }
   const before = new Date(Date.now() - TRASH_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await sb
     .from("source_assets")
     .select("id")
-    .eq("workspace_id", workspace.id)
+    .eq("workspace_id", workspaceId)
     .lt("deleted_at", before)
     .is("purged_at", null)
+    .order("deleted_at", { ascending: true })
     .limit(20);
   if (error) {
     console.error("[purgeExpiredTrash]", error.code, error.message);
     return 0;
   }
   let n = 0;
-  for (const { id } of data ?? []) if ((await purgeAsset(id)).ok) n++;
+  for (const { id } of data ?? []) if ((await purgeOne(sb, workspaceId, id)).ok) n++;
   return n;
 }

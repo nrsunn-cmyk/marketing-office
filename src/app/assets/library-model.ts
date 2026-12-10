@@ -35,6 +35,15 @@ export function trashDaysLeft(deletedAt: string, keepDays: number, now: number =
   return Math.max(0, keepDays - passed);
 }
 
+// 0일 = 보관 기간이 지나 이 요청 뒤 자동 정리될 자료(TRASH-SWEEP-01 after 정리). 화면에 한 번 남아 보일 수 있다
+export const TRASH_PENDING_LABEL = "삭제 대기";
+export const TRASH_PENDING_HELP = "곧 자동으로 영구 삭제됩니다. 되살리기가 안 될 수 있습니다.";
+
+/** 휴지통 배지: "D-12" · 남은 0일이면 "삭제 대기" */
+export function trashDayLabel(daysLeft: number): string {
+  return daysLeft === 0 ? TRASH_PENDING_LABEL : `D-${daysLeft}`;
+}
+
 /** "512B" · "12.0KB" · "3.4MB" · "1.2GB" */
 export function formatBytes(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n) || n < 0) return "";
@@ -63,6 +72,17 @@ export function formatTag(a: { kind: string; display_name: string | null }): str
 
 /** 썸네일 그리는 방식: 이미지는 그림, 영상·음악은 상세에서 재생, 나머지는 형식 글자 */
 export type ThumbMode = "image" | "video" | "audio" | "tag";
+
+/** 그림·영상이 이미 불러오기에 실패했나. img: 다 받았는데 폭 0, video: 오류 또는 소스 없음(NETWORK_NO_SOURCE=3) */
+export function mediaLoadFailed(el: { complete?: boolean; naturalWidth?: number; error?: unknown; networkState?: number }): boolean {
+  if ("networkState" in el) return Boolean(el.error) || el.networkState === 3;
+  return el.complete === true && el.naturalWidth === 0;
+}
+
+/** 영상 카드 첫 장면: 0.1초 지점을 보여 주는 미디어 조각(#t). 검은 첫 프레임을 피한다. 이미 조각이 있으면 바꾼다 */
+export function videoPosterSrc(src: string): string {
+  return `${src.split("#")[0]}#t=0.1`;
+}
 export function thumbMode(a: { category: string; thumb_url: string | null }): ThumbMode {
   if (!a.thumb_url) return "tag";
   if (a.category === "image") return "image";

@@ -1861,6 +1861,9 @@ isOneToOne: false
 "purge_source_asset":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"list_purged_source_files":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "trash_source_asset":
 { Args: { "p_id": string }; Returns: undefined
                            },
