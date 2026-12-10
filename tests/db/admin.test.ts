@@ -189,7 +189,9 @@ describe("열람 기록 보호·회수", () => {
     // admin_suspend_account·admin_resume_account·admin_list_suspensions 는 ADM-B2(20261130013000)
     // admin_list_consent_versions 는 ADM-D3(20261130014000)
     // admin_ai_usage·admin_ai_month_status 는 ADM-C2(20261204001000)
+    // admin_list_feedback_inbox·admin_get_project_feedback·admin_ack_feedback·admin_reply_feedback·admin_hide_feedback_comment 는 FLOW-C-IMPL-01(20261211001000)
     expect(fns.map((f) => f.name)).toEqual([
+      "admin_ack_feedback",
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
       "admin_ai_month_status",
@@ -226,13 +228,16 @@ describe("열람 기록 보호·회수", () => {
       "admin_finish_project_item_upload",
       "admin_get_inquiry_intake",
       "admin_get_notify_settings",
+      "admin_get_project_feedback",
       "admin_get_public_case",
       "admin_get_request_project",
+      "admin_hide_feedback_comment",
       "admin_hide_request_project_record",
       "admin_list_accounts",
       "admin_list_admins",
       "admin_list_audit",
       "admin_list_consent_versions",
+      "admin_list_feedback_inbox",
       "admin_list_notify_outbox",
       "admin_list_pending_allowlist",
       "admin_list_progress_file_trash",
@@ -259,6 +264,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_record_case_consent",
       "admin_remove_project_item_file",
       "admin_remove_signup_allowlist",
+      "admin_reply_feedback",
       "admin_request_case_consent",
       "admin_request_project_open_count",
       "admin_resume_account",
