@@ -111,7 +111,7 @@ export function ClientJoin({
         <Agreements consent={consent} />
       </AuthForm>
       <p className={s.hint}>
-        이미 나다움 고객 계정이 있으신가요? 다시 가입하지 않고 로그인만 하시면 이 의뢰가 기존 계정에 바로 연결됩니다.{" "}
+        이미 나다움 고객 계정이 있으신가요? 다시 가입하지 말고 로그인해 주세요. 이 초대의 동의만 확인하면 기존 계정에 연결됩니다.{" "}
         <Link href={`/my/login?invite=${encodeURIComponent(token)}`} prefetch={false} className={s.inline}>
           로그인하기
         </Link>
