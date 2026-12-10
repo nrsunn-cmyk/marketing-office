@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { analyzeImageAction } from "@/features/image-analysis/actions";
 import { IMAGE_ANALYSIS_DISABLED_MESSAGE, getImageAnalysisPage, listImageAnalysisChoices, type ImageAnalysisRunView } from "@/features/image-analysis/server";
 import { requireWorkspace } from "@/server/auth/session";
-import { ActionForm } from "../../../_components/action-form";
+import { ImageAnalysisForm } from "./analysis-form";
 import { AppNav } from "../../../_components/app-nav";
 import { CopyButton } from "../../../_components/copy-button";
 import { formatDateTimeIn } from "../../../_components/format-time";
@@ -79,24 +78,7 @@ async function Body({ params }: { params: PageProps<"/assets/[assetId]/analysis"
             {IMAGE_ANALYSIS_DISABLED_MESSAGE}
           </p>
         ) : (
-          <ActionForm action={analyzeImageAction} submitLabel="분석하기" pendingLabel="분석 중…">
-            <input type="hidden" name="assetId" value={asset.id} />
-            <label className={styles.field}>
-              AI 모델
-              <select name="choice" defaultValue={defaultChoice(choices)}>
-                {choices.map((c) => (
-                  <optgroup key={c.provider} label={c.label}>
-                    {c.models.map((m) => (
-                      <option key={m.id} value={`${c.provider}:${m.id}`}>
-                        {m.label} · {m.note}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            <p className={styles.muted}>이미지가 고른 AI 업체로 전송됩니다. 파일 이름·고객 이름은 보내지 않습니다. 하루 20번, 이번 달 AI 비용 상한 안에서 쓸 수 있습니다.</p>
-          </ActionForm>
+          <ImageAnalysisForm assetId={asset.id} choices={choices} defaultChoice={defaultChoice(choices)} />
         )}
       </section>
 

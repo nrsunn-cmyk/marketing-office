@@ -5,6 +5,7 @@ import { contentMatches } from "@/domain/assets/file-check";
 import { estimateCostUsdMicro } from "@/domain/brief/ai-copy";
 import { BRIEF_COPY_PROVIDERS, defaultBriefCopyModel, findBriefCopyModel, type BriefCopyProvider } from "@/domain/brief/ai-models";
 import {
+  IMAGE_ANALYSIS_CONSENT_REQUIRED,
   IMAGE_ANALYSIS_LIMITS,
   IMAGE_ANALYSIS_OUTPUT_SCHEMA,
   IMAGE_ANALYSIS_PROMPT_VERSION,
@@ -256,6 +257,8 @@ export async function getImageAnalysisPage(assetId: string): Promise<Result<Imag
 export interface ImageAnalysisOptions {
   provider?: string;
   model?: string;
+  /** 개인정보 없음·고객 동의 확인(화면 확인 칸). true 가 아니면 예약·호출 전에 거절한다 */
+  consent?: boolean;
 }
 export interface ImageAnalysisOutcome {
   runId: string;
@@ -307,6 +310,8 @@ export async function analyzeImage(
   const choice = resolveChoice(opts, !!caller);
   if (!choice.ok) return choice;
   const { provider, model } = choice.data;
+  // 화면 확인 칸을 건너뛴 요청(직접 POST 등)도 여기서 막는다. 시험 호출기를 주입해도 같다
+  if (opts.consent !== true) return fail("VALIDATION", IMAGE_ANALYSIS_CONSENT_REQUIRED);
 
   const a = await readAsset(assetId);
   if (!a.ok) return a;

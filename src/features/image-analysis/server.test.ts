@@ -69,7 +69,7 @@ afterEach(() => {
 
 describe("analyzeImage 흐름", () => {
   it("예약 → 호출 → 검사 → 성공 마감, 서명이 서버 키와 맞다", async () => {
-    const r = await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
+    const r = await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
     expect(r).toEqual({ ok: true, data: { runId: "run-1", reused: false, result: OK } });
     expect(okCaller).toHaveBeenCalledTimes(1);
     const call = okCaller.mock.calls[0] as unknown as [{ mime: string; base64: string; userText: string }];
@@ -89,20 +89,29 @@ describe("analyzeImage 흐름", () => {
   });
 
   it("같은 이미지·모델·규칙이면 확인값이 같고, 규칙이나 모델이 바뀌면 다르다", async () => {
-    await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
-    await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
-    await analyzeImage("a1", { provider: "anthropic", model: "claude-haiku-5-5" }, okCaller, reader);
+    await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
+    await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
+    await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-haiku-5-5" }, okCaller, reader);
     st.rules = null;
-    await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
+    await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, okCaller, reader);
     const h = st.rpc.filter((x) => x.fn === "reserve_image_analysis_run").map((x) => x.args.p_input_hash);
     expect(h[0]).toBe(h[1]);
     expect(new Set(h).size).toBe(3);
   });
 
+  it("개인정보·동의 확인이 없으면 예약·호출 전에 거절(시험 호출기를 주입해도 같음)", async () => {
+    for (const consent of [undefined, false, "yes" as unknown as boolean, 1 as unknown as boolean]) {
+      const r = await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5", consent }, okCaller, reader);
+      expect(r).toEqual({ ok: false, code: "VALIDATION", message: "분석을 실행하려면 개인정보 미포함 또는 고객 동의 확인에 체크해 주세요." });
+    }
+    expect(okCaller).not.toHaveBeenCalled();
+    expect(st.rpc).toHaveLength(0);
+  });
+
   it("재사용이면 호출하지 않고 이전 결과", async () => {
     st.reserve = { data: [{ run_id: "run-0", reused: true }], error: null };
     st.prevResult = OK;
-    const r = await analyzeImage("a1", {}, okCaller, reader);
+    const r = await analyzeImage("a1", { consent: true }, okCaller, reader);
     expect(r).toEqual({ ok: true, data: { runId: "run-0", reused: true, result: OK } });
     expect(okCaller).not.toHaveBeenCalled();
     expect(st.rpc.map((x) => x.fn)).toEqual(["reserve_image_analysis_run"]);
@@ -111,18 +120,18 @@ describe("analyzeImage 흐름", () => {
   it("조건에 맞지 않는 자산은 예약·호출 없이 거절", async () => {
     for (const bad of [{ mime: "image/gif" }, { bytes: 6 * 1024 * 1024 }, { deleted_at: "2026-12-10" }, { upload_status: "pending" }, { kind: "text" }]) {
       st.asset = { ...ASSET, ...bad };
-      const r = await analyzeImage("a1", {}, okCaller, reader);
+      const r = await analyzeImage("a1", { consent: true }, okCaller, reader);
       expect(r.ok).toBe(false);
     }
     st.asset = null;
-    expect(await analyzeImage("a1", {}, okCaller, reader)).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    expect(await analyzeImage("a1", { consent: true }, okCaller, reader)).toMatchObject({ ok: false, code: "NOT_FOUND" });
     st.asset = { ...ASSET };
     // 파일 내용이 PNG 가 아니면 거절
-    expect(await analyzeImage("a1", {}, okCaller, async () => new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(await analyzeImage("a1", { consent: true }, okCaller, async () => new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).toMatchObject({ ok: false, code: "VALIDATION" });
     // 실제 파일이 5MB 를 넘으면 거절(DB 의 bytes 와 다를 때)
     const big = new Uint8Array(5 * 1024 * 1024 + 1);
     big.set(PNG);
-    expect(await analyzeImage("a1", {}, okCaller, async () => big)).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(await analyzeImage("a1", { consent: true }, okCaller, async () => big)).toMatchObject({ ok: false, code: "VALIDATION" });
     expect(okCaller).not.toHaveBeenCalled();
     expect(st.rpc).toHaveLength(0);
   });
@@ -152,7 +161,7 @@ describe("analyzeImage 흐름", () => {
     vi.stubEnv("IMAGE_ANALYSIS_ENABLED", "on");
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(listImageAnalysisChoices()).toEqual([]);
-    expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" })).toMatchObject({ ok: false, message: expect.stringMatching(/아직 준비 중입니다/) });
+    expect(await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" })).toMatchObject({ ok: false, message: expect.stringMatching(/아직 준비 중입니다/) });
     expect(st.rpc).toHaveLength(0);
   });
 
@@ -168,7 +177,7 @@ describe("analyzeImage 흐름", () => {
       return new Response(JSON.stringify({ status: "completed", usage: { input_tokens: 900, output_tokens: 200 }, output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(OK) }] }] }), { status: 200 });
     });
     const errSpy = vi.spyOn(console, "error");
-    const r = await analyzeImage("a1", { provider: "openai", model: "gpt-6.2-sol" }, undefined, reader);
+    const r = await analyzeImage("a1", { consent: true, provider: "openai", model: "gpt-6.2-sol" }, undefined, reader);
     expect(r).toEqual({ ok: true, data: { runId: "run-1", reused: false, result: OK } });
     expect(calls).toHaveLength(1);
     expect(calls[0].auth).toBe("Bearer synthetic-openai-key-xyz");
@@ -177,26 +186,26 @@ describe("analyzeImage 흐름", () => {
     expect(JSON.stringify(st.rpc)).not.toContain("synthetic-openai-key-xyz");
     expect(JSON.stringify(errSpy.mock.calls)).not.toContain("synthetic-openai-key-xyz");
     // 키 없는 공급자는 켜져 있어도 거절
-    expect(await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, undefined, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, undefined, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
     errSpy.mockRestore();
   });
 
   it("목록 밖 공급자·모델은 거절", async () => {
-    expect(await analyzeImage("a1", { provider: "x" }, okCaller, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
-    expect(await analyzeImage("a1", { provider: "openai", model: "claude-sonnet-5-5" }, okCaller, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(await analyzeImage("a1", { consent: true, provider: "x" }, okCaller, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(await analyzeImage("a1", { consent: true, provider: "openai", model: "claude-sonnet-5-5" }, okCaller, reader)).toMatchObject({ ok: false, code: "VALIDATION" });
     expect(st.rpc).toHaveLength(0);
   });
 
   it("DB 한도·상한 안내를 그대로 보여 준다", async () => {
     st.reserve = { data: null, error: { code: "P0001", message: "BUDGET_EXCEEDED: 이번 달 AI 비용 상한에 닿았습니다. 다음 달에 다시 쓸 수 있습니다" } };
-    expect(await analyzeImage("a1", {}, okCaller, reader)).toEqual({ ok: false, code: "VALIDATION", message: "이번 달 AI 비용 상한에 닿았습니다. 다음 달에 다시 쓸 수 있습니다." });
+    expect(await analyzeImage("a1", { consent: true }, okCaller, reader)).toEqual({ ok: false, code: "VALIDATION", message: "이번 달 AI 비용 상한에 닿았습니다. 다음 달에 다시 쓸 수 있습니다." });
     expect(okCaller).not.toHaveBeenCalled();
   });
 
   it("거절·실패·검사 탈락도 마감한다(사용량 모르는 실패는 추정치, 키 오류는 0)", async () => {
     const run = async (res: unknown) => {
       st.rpc = [];
-      const r = await analyzeImage("a1", { provider: "anthropic", model: "claude-sonnet-5-5" }, async () => res as never, reader);
+      const r = await analyzeImage("a1", { consent: true, provider: "anthropic", model: "claude-sonnet-5-5" }, async () => res as never, reader);
       return { r, fin: st.rpc.find((x) => x.fn === "finish_image_analysis_run")!.args };
     };
     let x = await run({ kind: "refused", model: "claude-sonnet-5-5", inputTokens: 100, outputTokens: 0 });

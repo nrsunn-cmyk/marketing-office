@@ -15,7 +15,8 @@ export async function analyzeImageAction(_prev: FormState, fd: FormData): Promis
   const p = input.safeParse({ assetId: fd.get("assetId"), choice: fd.get("choice") || undefined });
   if (!p.success) return { message: "잘못된 요청입니다." };
   const [provider, model] = p.data.choice ? p.data.choice.split(":") : [undefined, undefined];
-  const r = await analyzeImage(p.data.assetId, { provider, model });
+  // 확인 칸(name="consent" value="yes")을 체크한 경우만 true. 서버 함수가 다시 확인한다
+  const r = await analyzeImage(p.data.assetId, { provider, model, consent: fd.get("consent") === "yes" });
   if (!r.ok) return { message: r.message };
   refresh();
   return { ok: true, message: r.data.reused ? "10분 안에 같은 분석이 있어 그 결과를 보여 드립니다." : "이미지 분석을 마쳤습니다." };
