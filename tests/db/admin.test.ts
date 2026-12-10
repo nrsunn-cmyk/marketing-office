@@ -189,6 +189,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_suspend_account·admin_resume_account·admin_list_suspensions 는 ADM-B2(20261130013000)
     // admin_list_consent_versions 는 ADM-D3(20261130014000)
     // admin_ai_usage·admin_ai_month_status 는 ADM-C2(20261204001000)
+    // admin_today_summary 는 ADMIN-HOME-TODAY-01(20261211003000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_add_public_inquiry_note",
       "admin_add_signup_allowlist",
@@ -267,6 +268,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_set_public_inquiry_status",
       "admin_set_request_project_stage",
       "admin_suspend_account",
+      "admin_today_summary",
       "admin_unhide_request_project_record",
       "admin_usage_summary",
       "admin_whoami",
