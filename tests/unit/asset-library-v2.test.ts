@@ -14,6 +14,7 @@ const S = vi.hoisted(() => ({
   afterCalls: 0,
   waited: [] as Array<Promise<unknown>>,
   signHang: false,
+  clientOpts: [] as Array<{ snapshot?: boolean; timeoutMs?: number }>,
 }));
 vi.mock("server-only", () => ({}));
 // after: 렌더 중 등록하면 같은 요청의 다른 cookies() 가 막힌다(TS-01). 불리면 세어 두고 던진다
@@ -28,7 +29,7 @@ vi.mock("next/server", async (orig) => ({
 vi.mock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => void S.waited.push(p) }));
 vi.mock("@/server/auth/session", () => ({ requireWorkspace: async () => ({ workspace: { id: "w1" }, user: { userId: "me" } }) }));
 vi.mock("@/server/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({
+  createSupabaseServerClient: async (opts?: { snapshot?: boolean; timeoutMs?: number }) => (S.clientOpts.push(opts ?? {}), {
     from(table: string) {
       const f: Array<(r: R) => boolean> = [];
       let head = false;
@@ -60,7 +61,8 @@ vi.mock("@/server/supabase/server", () => ({
       from: () => ({
         createSignedUrls: async (keys: string[]) => {
           S.calls.push(`sign:${keys.join(",")}`);
-          if (S.signHang) return new Promise<never>(() => {});
+          // 멈춘 저장소: 시간 제한이 걸린 클라이언트만 끊겨 돌아온다(진짜 timeoutFetch 는 별도 시험)
+          if (S.signHang) return opts?.timeoutMs ? { data: null, error: { message: "aborted" } } : new Promise<never>(() => {});
           return { data: keys.map((k) => ({ path: k, signedUrl: `https://s/${k}`, error: null })), error: null };
         },
         remove: async (keys: string[]) => (S.calls.push(`remove:${keys.join(",")}`), { data: [], error: S.removeError }),
@@ -93,6 +95,7 @@ beforeEach(() => {
   S.afterCalls = 0;
   S.waited = [];
   S.signHang = false;
+  S.clientOpts = [];
 });
 
 describe("자료실 목록", () => {
@@ -116,19 +119,13 @@ describe("자료실 목록", () => {
     expect(S.calls).toContain("source_assets.order:created_at:desc");
   });
 
-  it("저장소가 멈춰도 4초 뒤 썸네일 없이 목록을 보여 준다", async () => {
-    vi.useFakeTimers();
-    try {
-      S.signHang = true;
-      S.rows = [asset(1, { category: "image", mime: "image/png", object_key: "w1/1/original.png" }), asset(2)];
-      const p = listLibrary();
-      await vi.advanceTimersByTimeAsync(4000);
-      const r = await p;
-      expect(r.items.map((i) => i.thumb_url)).toEqual([null, null]);
-      expect(r.items).toHaveLength(2);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("저장소가 멈춰도 썸네일 서명은 4초 제한 클라이언트로 끊고 썸네일 없이 목록을 보여 준다(TS-02)", async () => {
+    S.signHang = true;
+    S.rows = [asset(1, { category: "image", mime: "image/png", object_key: "w1/1/original.png" }), asset(2)];
+    const r = await listLibrary();
+    expect(r.items.map((i) => i.thumb_url)).toEqual([null, null]);
+    expect(S.clientOpts).toContainEqual({ timeoutMs: 4000 });
+    expect(S.clientOpts).toContainEqual({ snapshot: true, timeoutMs: 10_000 });
   });
 
   it("휴지통 보기·분류·검색 조건이 함께 걸린다", async () => {

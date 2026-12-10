@@ -171,14 +171,11 @@ export async function listLibrary(opts: LibraryOptions = {}): Promise<Page<Libra
   const keys = page.filter(thumbable).map((r) => r.object_key!).filter(Boolean);
   const thumbs = new Map<string, string>();
   if (keys.length) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const s = await Promise.race([
-      sb.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL),
-      new Promise<null>((r) => (timer = setTimeout(r, THUMB_WAIT_MS, null))),
-    ]).finally(() => clearTimeout(timer));
-    if (!s) console.error("[listLibrary.thumbs] 시간 초과, 썸네일 없이 보여 준다");
-    else if (s.error) console.error("[listLibrary.thumbs]", s.error.message);
-    for (const x of s?.data ?? []) if (x.path && x.signedUrl && !x.error) thumbs.set(x.path, x.signedUrl);
+    // 시간이 넘으면 요청을 실제로 끊는다(기다리기만 그만두면 남은 요청이 응답을 60초 붙잡았다, TS-02)
+    const signer = await createSupabaseServerClient({ timeoutMs: THUMB_WAIT_MS });
+    const s = await signer.storage.from("source-assets").createSignedUrls(keys, THUMB_TTL);
+    if (s.error) console.error("[listLibrary.thumbs] 썸네일 없이 보여 준다", s.error.message);
+    for (const x of s.data ?? []) if (x.path && x.signedUrl && !x.error) thumbs.set(x.path, x.signedUrl);
   }
 
   return {
