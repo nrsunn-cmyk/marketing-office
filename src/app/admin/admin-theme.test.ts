@@ -54,8 +54,9 @@ describe("관리자 나다움 테마", () => {
       "/admin/usage",
       "/admin/p3",
       "/admin/p4",
-      "/workspace",
     ]);
+    // 「업무실 홈 열기」는 상단 「현황」과 같은 /workspace 라 뺐다(주인님 지시 12-10)
+    expect(h).not.toContain("업무실 홈 열기");
     expect(h).toContain("② 의뢰 진행");
     expect(h).not.toContain("신청 프로젝트");
     // ③ 결과물 공개는 아직 화면이 없어 링크가 아닌 자리만(404 방지)

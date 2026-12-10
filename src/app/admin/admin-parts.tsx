@@ -42,7 +42,7 @@ const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
   { label: "시스템", items: [{ href: "/admin/ops", label: "운영 상태" }, { href: "/admin/audit", label: "감사 기록" }, { href: "/admin/usage", label: "이용 현황" }] },
   {
     label: "내부 업무실 바로가기",
-    items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }, { href: "/workspace", label: "업무실 홈 열기 ↗" }],
+    items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }],
   },
 ];
 const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
