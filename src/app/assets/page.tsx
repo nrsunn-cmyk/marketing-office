@@ -359,6 +359,12 @@ function Inspector({ item: a, timezone }: { item: LibraryItem; timezone: string 
               내려받기
             </a>
           )}
+          {/* AUTOKIT-IMG-IMPL-01: 이미지 파일은 AI 분석 화면으로(형식·크기 조건 안내는 분석 화면이 한다) */}
+          {a.kind === "file" && a.upload_status === "stored" && a.category === "image" && (
+            <Link href={`/assets/${a.id}/analysis`} className={`${styles.secondaryButton} ${s.touch}`}>
+              AI 이미지 분석
+            </Link>
+          )}
           {/* AUDIT-05 C2: 메모는 목록에 내용이 없으므로 보기 화면으로 */}
           {a.kind === "text" && (
             <Link href={textAssetHref(a.id)} className={`${styles.secondaryButton} ${s.touch}`}>

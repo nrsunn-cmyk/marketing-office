@@ -27,13 +27,13 @@ import { getContentBrief } from "./server";
  */
 
 export const BRIEF_COPY_DISABLED_MESSAGE = "AI 문구 만들기가 아직 켜져 있지 않습니다. 관리자가 API 키를 설정하면 쓸 수 있습니다.";
-const TIMEOUT_MS = 60_000;
+export const TIMEOUT_MS = 60_000;
 
-const keyOf = (p: BriefCopyProvider) => process.env[BRIEF_COPY_PROVIDERS[p].envKey]?.trim() || "";
+export const keyOf = (p: BriefCopyProvider) => process.env[BRIEF_COPY_PROVIDERS[p].envKey]?.trim() || "";
 const signingKey = () => process.env.BRIEF_COPY_SIGNING_KEY?.trim() || "";
 
 /** 서버 서명(R2): HMAC-SHA256(키, "용도|메시지") — DB app.hmac_sha256 과 같은 값 */
-export function signForDb(purpose: "reserve" | "finish", message: string, key = signingKey()): string {
+export function signForDb(purpose: "reserve" | "finish" | "img_reserve" | "img_finish", message: string, key = signingKey()): string {
   return createHmac("sha256", key).update(`${purpose}|${message}`, "utf8").digest("hex");
 }
 
@@ -80,7 +80,7 @@ const httpCode = (status: number) =>
   status === 401 ? "AUTH" : status === 403 ? "PERMISSION" : status === 400 ? "BAD_REQUEST" : status === 429 ? "RATE_LIMIT" : `HTTP_${status}`;
 
 // ───────────────────────── Anthropic(공식 SDK) ─────────────────────────
-const anthropicErrorCode = (e: unknown): string => {
+export const anthropicErrorCode = (e: unknown): string => {
   if (e instanceof Anthropic.APIConnectionTimeoutError) return "TIMEOUT";
   if (e instanceof Anthropic.APIConnectionError) return "CONNECTION";
   if (e instanceof Anthropic.APIError) return httpCode(e.status ?? 0);
@@ -123,10 +123,10 @@ export function anthropicCaller(apiKey: string, model: string, fetchImpl?: typeo
 }
 
 // ───────────────────────── fetch 공통(OpenAI·Gemini) ─────────────────────────
-type PostResult = { ok: true; status: number; json: Record<string, unknown> } | { ok: false; code: string };
+export type PostResult = { ok: true; status: number; json: Record<string, unknown> } | { ok: false; code: string };
 
 /** JSON POST. 60초 제한. 429·5xx·연결 오류만 1번 다시 시도한다(시간 초과는 다시 하지 않음 — 함수 실행 시간 보호) */
-async function postJson(fetchImpl: typeof fetch, url: string, headers: Record<string, string>, body: unknown): Promise<PostResult> {
+export async function postJson(fetchImpl: typeof fetch, url: string, headers: Record<string, string>, body: unknown): Promise<PostResult> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let res: Response;
     try {
@@ -155,7 +155,7 @@ async function postJson(fetchImpl: typeof fetch, url: string, headers: Record<st
   return { ok: false, code: "CONNECTION" };
 }
 
-function parseJsonOutput(text: string, usage: BriefCopyUsage): BriefCopyCallResult {
+export function parseJsonOutput(text: string, usage: BriefCopyUsage): BriefCopyCallResult {
   try {
     return { kind: "ok", output: JSON.parse(text), ...usage };
   } catch {
@@ -163,7 +163,7 @@ function parseJsonOutput(text: string, usage: BriefCopyUsage): BriefCopyCallResu
   }
 }
 
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+export const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
 
 // ───────────────────────── OpenAI(Responses API, fetch) ─────────────────────────
 /**
@@ -205,14 +205,14 @@ export function openaiCaller(apiKey: string, model: string, fetchImpl: typeof fe
 
 // ───────────────────────── Gemini(generateContent, fetch) ─────────────────────────
 /** Gemini 는 JSON 스키마의 additionalProperties 를 받지 않을 수 있어 뺀다(남는 키는 계약 검사 checkBriefCopy 가 거절한다) */
-function stripAdditional(v: unknown): unknown {
+export function stripAdditional(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(stripAdditional);
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "additionalProperties").map(([k, x]) => [k, stripAdditional(x)]));
   return v;
 }
 /** thinkingLevel 을 지원하는 모델(Flash-Lite 는 기본 minimal 이라 넣지 않는다) */
-const GEMINI_THINKING_LOW = new Set(["gemini-3.8-flash", "gemini-4-argon"]);
-const GEMINI_REFUSAL = new Set(["SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY"]);
+export const GEMINI_THINKING_LOW = new Set(["gemini-3.8-flash", "gemini-4-argon"]);
+export const GEMINI_REFUSAL = new Set(["SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY"]);
 
 /**
  * POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent (헤더 x-goog-api-key).
