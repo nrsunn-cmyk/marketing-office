@@ -13,6 +13,16 @@ describe("ADMIN-HOME-TODAY-01 오늘 할 일", () => {
     expect(out[0]!.kind).toBe("overdue");
     expect(out[1]!.kind).toBe("new");
   });
+  it("새 상담이면서 오늘까지 연락할 상담은 한 줄만('오늘까지 연락' 줄을 남김)", () => {
+    const out = orderToday([item("new", "x"), item("overdue", "x"), item("stale", "x")]);
+    expect(out.map((i) => i.kind)).toEqual(["overdue", "stale"]);
+  });
+  it("목록 건수는 서버의 중복 없는 total 을 쓴다(카드 숫자는 그대로)", () => {
+    const today: AdminToday = { counts: { newInquiries: 1, overdueContacts: 1, staleProjects: 0, total: 1 }, items: [item("overdue", "x")] };
+    const html = renderToStaticMarkup(createElement(AdminTodaySection, { today }));
+    expect(html).toContain("지금 바로 처리할 목록 (1건)");
+    expect(html.match(/>1건</g)).toHaveLength(2);
+  });
   it("0건: 카드 3개 모두 '완료', 초록 안내 한 줄(확정 문구)", () => {
     const html = renderToStaticMarkup(createElement(AdminTodaySection, { today: { counts: { newInquiries: 0, overdueContacts: 0, staleProjects: 0 }, items: [] } }));
     expect(html.match(/>완료</g)).toHaveLength(3);

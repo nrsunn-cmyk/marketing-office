@@ -11,7 +11,8 @@ import t from "./admin-today.module.css";
  */
 export type TodayKind = "overdue" | "new" | "stale";
 export type AdminToday = {
-  counts: { newInquiries: number; overdueContacts: number; staleProjects: number };
+  /** total = 통합 목록 건수(새 상담이면서 오늘까지 연락할 상담은 한 번만, Codex msg_71e9bc72628f). 없으면 세 숫자 합 */
+  counts: { newInquiries: number; overdueContacts: number; staleProjects: number; total?: number };
   /** 최대 10건. 순서는 화면이 다시 맞춘다(오늘까지 연락 → 새 상담 → 정체) */
   items: { kind: TodayKind; id: string; companyName: string; title: string; at: string; stage?: string | null }[];
 };
@@ -43,7 +44,17 @@ const CARD_ORDER: readonly TodayKind[] = ["new", "overdue", "stale"];
 
 /** 큐 순서: 오늘까지 연락 → 새 상담 → 정체, 같은 유형 안에서는 받은 순서 그대로. 최대 10건 */
 export function orderToday(items: AdminToday["items"]): AdminToday["items"] {
-  return [...items].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).slice(0, 10);
+  // 새 상담이면서 오늘까지 연락할 상담은 한 줄만(앞선 '오늘까지 연락' 줄을 남긴다, QA-ADMIN-TODAY-01 관찰)
+  const seen = new Set<string>();
+  return [...items]
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
+    .filter((i) => {
+      const key = `${i.kind === "stale" ? "p" : "q"}:${i.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 10);
 }
 
 const rowHref = (i: AdminToday["items"][number]) => (i.kind === "stale" ? `/admin/projects/${i.id}` : `/admin/inquiries?id=${i.id}`);
@@ -68,7 +79,7 @@ export function AdminTodaySection({ today }: { today: AdminToday | null }) {
       </section>
     );
   }
-  const total = today.counts.newInquiries + today.counts.overdueContacts + today.counts.staleProjects;
+  const total = today.counts.total ?? today.counts.newInquiries + today.counts.overdueContacts + today.counts.staleProjects;
   const rows = orderToday(today.items);
   return (
     <section className={t.wrap} aria-labelledby="admin-today">
