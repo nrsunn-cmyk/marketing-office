@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { checkClientInvite } from "@/features/client-accounts/server";
 import { ClientJoin, ClientJoinSent } from "../../../_components/client-join";
 import { ClientShell } from "../../../_components/client-shell";
-import { clientSignupAction } from "../../client-auth-placeholder";
+import { clientAcceptInviteAction, clientConsentTexts, clientSessionEmail, clientSignOutAction, clientSignupAction } from "../../client-auth-placeholder";
 
 /** FLOW-D D2 고객 초대 가입. 주소에 토큰이 있어 다른 사이트로 주소를 넘기지 않고(referrer) 검색에도 싣지 않는다 */
 export const metadata: Metadata = { title: "고객 초대 가입 | NADAUM", robots: { index: false, follow: false }, referrer: "same-origin" };
@@ -22,5 +22,16 @@ async function Join({ params, searchParams }: Pick<PageProps<"/join/[token]">, "
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (sp.sent === "1") return <ClientJoinSent />;
   // 링크를 연 것만으로 초대를 쓰지 않는다: 확인만 하고, 수락은 폼을 보낼 때만(틀린 계정 5번이면 초대가 닫힌다)
-  return <ClientJoin token={token} invite={await checkClientInvite(token)} action={clientSignupAction} />;
+  const [invite, consent, sessionEmail] = await Promise.all([checkClientInvite(token), clientConsentTexts(), clientSessionEmail()]);
+  return (
+    <ClientJoin
+      token={token}
+      invite={invite}
+      consent={consent}
+      sessionEmail={sessionEmail}
+      signupAction={clientSignupAction}
+      acceptAction={clientAcceptInviteAction}
+      signOutAction={clientSignOutAction}
+    />
+  );
 }
