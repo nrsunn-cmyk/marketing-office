@@ -9,7 +9,7 @@ export const INQ_STATUS_ORDER = PUBLIC_INQUIRY_STATUSES;
 
 export const INQ_COPY = {
   title: "공개 상담",
-  lead: "홈페이지 상담 폼으로 들어온 신청을 최신 순으로 봅니다. 줄을 고르면 오른쪽에 자세한 내용이 나옵니다.",
+  lead: "홈페이지 상담 폼으로 들어온 신청을 최신 순으로 봅니다. 줄 끝의 「보기」를 누르면 오른쪽에 자세한 내용이 나옵니다.",
   notice: "홈페이지에서 접수된 공개 상담을 확인하고 처리 상태(신규·연락함·견적 발송·종료)를 관리합니다. 모든 열람과 상태 변경은 감사 기록에 남습니다.",
   all: "전체",
   listHeading: "상담 목록",
