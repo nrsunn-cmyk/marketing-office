@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { after } from "next/server";
+import { after, connection } from "next/server";
 import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import {
@@ -203,6 +203,8 @@ export async function deletePublicInquiryAsAdmin(input: {
 // ADMIN-BATCH1-BACKEND-01(20261129001000) ADM-A4: 공개 폼이 읽는 접수 상태와 대체 연락처(익명 가능)
 //   읽기에 실패하면 켜짐으로 본다(폼을 보여 주되, 실제로 꺼져 있으면 DB 트리거가 INTAKE_CLOSED 로 막는다).
 // ─────────────────────────────────────────────
+type IntakeRpc = { rpc: (fn: string) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null; status?: number }> };
+
 export interface PublicInquiryIntake {
   enabled: boolean;
   pausedMessage: string | null;
@@ -211,11 +213,23 @@ export interface PublicInquiryIntake {
 }
 export const PUBLIC_INQUIRY_INTAKE_OPEN: PublicInquiryIntake = { enabled: true, pausedMessage: null, fallbackPhone: null, fallbackEmail: null };
 
+/**
+ * 서버 기록에 남길 오류 분류. 오류 원문(message)은 주소·입력값이 섞일 수 있어 남기지 않는다.
+ * DB·PostgREST 코드 | TIMEOUT(끊김) | NETWORK(연결 실패) | HTTP_<상태> | UNKNOWN
+ */
+export function dbErrorKind(error: { code?: string; message?: string }, status?: number): string {
+  if (/^([0-9A-Z]{5}|PGRST[0-9A-Z]{1,5})$/.test(error.code ?? "")) return error.code!;
+  if (status === 0) return /^(AbortError|TimeoutError):/.test(error.message ?? "") ? "TIMEOUT" : "NETWORK";
+  return status && status >= 400 && status <= 599 ? `HTTP_${status}` : "UNKNOWN";
+}
+
 export async function getPublicInquiryIntake(): Promise<PublicInquiryIntake> {
-  const sb = (await createSupabaseServerClient()) as unknown as DeleteRpc;
-  const { data, error } = await sb.rpc("public_inquiry_intake_status");
+  // 미리 그리기(prerender)에서 빼낸다. 안 그러면 버려진 요청이 실패로 기록되고(거짓 경보), 로그인한 사람은 Date.now 경고까지 난다(POST-85-ERROR-TRIAGE)
+  await connection();
+  const sb = (await createSupabaseServerClient()) as unknown as IntakeRpc;
+  const { data, error, status } = await sb.rpc("public_inquiry_intake_status");
   if (error) {
-    console.error("[getPublicInquiryIntake]", error.code ?? "UNKNOWN");
+    console.error("[getPublicInquiryIntake]", dbErrorKind(error, status));
     return PUBLIC_INQUIRY_INTAKE_OPEN;
   }
   const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
