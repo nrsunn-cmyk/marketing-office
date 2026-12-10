@@ -1,0 +1,18 @@
+/* FLOW-D D2 고객 가입·로그인: auth.module.css 위에 얹는 것만 */
+.title { max-width: 520px; word-break: keep-all; overflow-wrap: anywhere; }
+.lead { max-width: 520px; word-break: keep-all; overflow-wrap: anywhere; }
+.card.card { max-width: 520px; }
+.hint { margin: 20px 0 0; padding: 14px 16px; border-radius: 12px; background: rgba(147, 51, 234, 0.16); color: #e2e8f0; font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.buttons { display: grid; gap: 10px; }
+/* 전역 링크색(0,2,1)이 덮지 않게(AGY O1) */
+.buttons a.btn.btn, .hint a.inline.inline { color: #f8fafc; }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid rgba(192, 132, 252, 0.4); border-radius: 12px; font-weight: 700; text-align: center; text-decoration: none; }
+.buttons a.btn.primary { border-color: transparent; background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%); }
+.card > [role="status"] { margin-bottom: 18px; }
+.inline { display: flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: underline; }
+.btn:focus-visible, .inline:focus-visible, .agree summary:focus-visible, .agree input:focus-visible { outline: 2px solid #f5d0fe; outline-offset: 2px; }
+.agree { display: grid; gap: 4px; }
+.agree label { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #f8fafc; cursor: pointer; }
+.agree input { width: 20px; height: 20px; flex: none; accent-color: #c026d3; }
+.agree summary { min-height: 44px; display: flex; align-items: center; color: #f0abfc; font-size: 14px; cursor: pointer; }
+.agree details p { margin: 0 0 8px; color: #a69db8; line-height: 1.6; }
