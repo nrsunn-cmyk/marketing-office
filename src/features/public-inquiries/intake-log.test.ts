@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/server", () => ({ after: () => {}, connection: () => st.connection() }));
 vi.mock("@/server/supabase/server", () => ({
-  createSupabaseServerClient: async () => {
+  createSupabaseAnonClient: async () => {
     st.clients += 1;
     return { rpc: async () => st.result };
   },

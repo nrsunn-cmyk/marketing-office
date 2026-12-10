@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { after, connection } from "next/server";
 import { fail, ok, type Result } from "@/server/result";
-import { createSupabaseServerClient } from "@/server/supabase/server";
+import { createSupabaseAnonClient, createSupabaseServerClient } from "@/server/supabase/server";
 import {
   PUBLIC_INQUIRY_CONSENT_VERSION,
   PUBLIC_INQUIRY_SERVICES,
@@ -203,6 +203,8 @@ export async function deletePublicInquiryAsAdmin(input: {
 // ADMIN-BATCH1-BACKEND-01(20261129001000) ADM-A4: 공개 폼이 읽는 접수 상태와 대체 연락처(익명 가능)
 //   읽기에 실패하면 켜짐으로 본다(폼을 보여 주되, 실제로 꺼져 있으면 DB 트리거가 INTAKE_CLOSED 로 막는다).
 // ─────────────────────────────────────────────
+/** 접수 상태를 기다리는 최대 시간. 넘으면 끊고 기본값(켜짐)을 쓴다(공개 사례 PUBLIC_WAIT_MS 와 같은 값) */
+const INTAKE_WAIT_MS = 4000;
 type IntakeRpc = { rpc: (fn: string) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null; status?: number }> };
 
 export interface PublicInquiryIntake {
@@ -226,7 +228,8 @@ export function dbErrorKind(error: { code?: string; message?: string }, status?:
 export async function getPublicInquiryIntake(): Promise<PublicInquiryIntake> {
   // 미리 그리기(prerender)에서 빼낸다. 안 그러면 버려진 요청이 실패로 기록되고(거짓 경보), 로그인한 사람은 Date.now 경고까지 난다(POST-85-ERROR-TRIAGE)
   await connection();
-  const sb = (await createSupabaseServerClient()) as unknown as IntakeRpc;
+  // 누구에게나 같은 공개 값이라 쿠키 없이 읽는다. 쿠키로 읽으면 로그인 토큰 갱신 재시도(최대 30초)가 시간 제한 밖에서 더해진다
+  const sb = (await createSupabaseAnonClient({ timeoutMs: INTAKE_WAIT_MS })) as unknown as IntakeRpc;
   const { data, error, status } = await sb.rpc("public_inquiry_intake_status");
   if (error) {
     console.error("[getPublicInquiryIntake]", dbErrorKind(error, status));
