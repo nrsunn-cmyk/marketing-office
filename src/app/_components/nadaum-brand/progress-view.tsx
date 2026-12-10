@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { DOC_STATUS_LABELS, PROJECT_KIND_LABELS, STAGE_LABELS } from "@/features/client-progress/contract";
 import type { ProgressFileLinkResult, ProgressItem, ProgressLookupResult, ProgressProject } from "@/features/client-progress/server";
 import { PROGRESS } from "./brand-copy";
+import { CaseConsentSection, type CaseConsentActions } from "./case-consent";
 import { cleanLookupInput, countProjects, kstDate, orderProjects, refFromSearch, safeLink, stageChip, stageSteps, stoppedTrail } from "./progress-model";
 import p from "./progress.module.css";
 
@@ -29,7 +30,7 @@ type Status =
  *   잠금(rate_limited)만 노란 경고 상자로 구분한다.
  * - 결과: 신청 요약 바 + 결과물별 와이드 카드(진행 중 → 완료 → 진행 종료). 고객 공개로 표시한 자료·소식만 온다(서버 계약).
  */
-export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink }) {
+export function ProgressView({ lookup, fileLink, consent }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink; consent?: CaseConsentActions }) {
   const refInput = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<{ ref?: true; last4?: true }>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -144,6 +145,8 @@ export function ProgressView({ lookup, fileLink }: { lookup?: ProgressLookup; fi
       </div>
 
       {status.kind === "done" && <ProgressResult result={status.result} openFile={fileLink && creds ? (id) => fileLink(creds.refCode, creds.last4, id) : undefined} />}
+      {/* FLOW-B-FE-01: 조회를 마친 뒤 결과물 공개 동의 요청·내 동의(없으면 그리지 않음) */}
+      {status.kind === "done" && consent && creds && <CaseConsentSection key={`${creds.refCode}|${creds.last4}`} refCode={creds.refCode} last4={creds.last4} actions={consent} />}
     </>
   );
 }

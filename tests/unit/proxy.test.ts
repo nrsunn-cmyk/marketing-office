@@ -158,4 +158,9 @@ describe("Proxy 로그인 돌아갈 주소(next)", () => {
       expect(r.status, p).toBe(307);
     }
   });
+
+  it("공개 포트폴리오 /works·/works/<slug> 는 로그인 없이 연다(FLOW-B-FE-01). 더 깊은 주소·비슷한 주소는 그대로 /login", async () => {
+    for (const p of ["/works", "/works/acme-home"]) expect((await proxy(req(p))).status, p).toBe(200);
+    for (const p of ["/works/a/b", "/worksx", "/admin/works"]) expect((await proxy(req(p))).status, p).toBe(307);
+  });
 });

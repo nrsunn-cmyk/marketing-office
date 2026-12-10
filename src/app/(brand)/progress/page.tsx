@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PROGRESS } from "../../_components/nadaum-brand/brand-copy";
 import { ProgressScreen } from "../../_components/nadaum-brand/progress-screen";
-import { lookupProgressAction, progressFileAction } from "./actions";
+import { caseConsentAction, caseRequestsAction, caseWithdrawAction, lookupProgressAction, progressFileAction } from "./actions";
 
 /**
  * 고객 진행 조회(/progress, CLIENT-PROGRESS-FRONT-01). 접수번호와 연락처 뒤 4자리로 신청한 작업의 단계를 본다.
@@ -14,5 +14,11 @@ export const metadata: Metadata = {
 };
 
 export default function ProgressPage() {
-  return <ProgressScreen lookup={lookupProgressAction} fileLink={progressFileAction} />;
+  return (
+    <ProgressScreen
+      lookup={lookupProgressAction}
+      fileLink={progressFileAction}
+      consent={{ load: caseRequestsAction, give: caseConsentAction, withdraw: caseWithdrawAction }}
+    />
+  );
 }

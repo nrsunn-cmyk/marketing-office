@@ -54,7 +54,17 @@ describe("채널 준비·문구", () => {
     expect(m.text).toContain("https://www.nadaum.co.kr/admin/inquiries");
     expect(m.sms).toBe("[나다움] 새 상담 ND-261130-ABCDEF (로고 제작). 관리자 화면에서 확인해 주세요.");
     expect(m.kakaoVariables).toEqual({ "#{접수번호}": "ND-261130-ABCDEF", "#{서비스}": "로고 제작", "#{접수시각}": "2026-11-30 12:05" });
-    for (const v of Object.keys(m.kakaoVariables)) expect(P.KAKAO_TEMPLATE_TEXT).toContain(v);
+    for (const v of Object.keys(m.kakaoVariables!)) expect(P.KAKAO_TEMPLATE_TEXT).toContain(v);
+  });
+  it("고객 의견 묶음: 건수·접수번호만, 카카오는 서식이 없어 보내지 않는다", async () => {
+    const fb = { ...item, kind: "client_feedback" as const, itemCount: 3, summary: "고객 의견" };
+    const m = P.buildMessage(fb, FULL);
+    expect(m.subject).toBe("[나다움] 고객 의견 3건 (ND-261130-ABCDEF)");
+    expect(m.sms).toBe("[나다움] ND-261130-ABCDEF 고객 의견 3건. 관리자 화면에서 확인해 주세요.");
+    expect(m.kakaoVariables).toBeNull();
+    const { f, reqs } = fakeFetch();
+    expect(await P.sendOne({ ...fb, channel: "kakao" }, { env: FULL, fetcher: f })).toMatch(/^NO_TEMPLATE/);
+    expect(reqs).toHaveLength(0);
   });
   it("솔라피 인증: HMAC-SHA256(secret, date+salt)", () => {
     const h = P.solapiAuthHeader("key1", "sec1", "2026-11-30T00:00:00.000Z", "salt1");

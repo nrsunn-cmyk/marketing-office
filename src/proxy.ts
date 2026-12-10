@@ -22,6 +22,8 @@ const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/api/n
 function isPublic(pathname: string): boolean {
   // /progress: 고객 진행 조회(CLIENT-PROGRESS-FRONT-01). 접수번호·전화 뒤 4자리로만 조회하고 서버가 잠금·서명을 확인한다. 정확히 일치만
   if (pathname === "/" || pathname === "/progress") return true;
+  // /works·/works/<slug>: 공개 포트폴리오(FLOW-B-FE-01). 공개 + 고객 동의된 사례만 DB 가 준다. 한 단계 아래 주소만
+  if (pathname === "/works" || /^\/works\/[^/]+$/.test(pathname)) return true;
   return PUBLIC_PATHS.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p));
 }
 

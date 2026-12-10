@@ -1,5 +1,9 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import { PUBLIC_CASES_TAG } from "../../_components/nadaum-brand/works-data";
+import type { CaseScope } from "@/features/showcase/contract";
+import { caseRequestsFromRequest, consentCaseFromRequest, withdrawCaseConsentFromRequest } from "@/features/showcase/server";
 import { lookupProgressFromRequest, progressFileLinkFromRequest, type ProgressFileLinkResult, type ProgressLookupResult } from "@/features/client-progress/server";
 
 /**
@@ -17,4 +21,22 @@ export async function lookupProgressAction(refCode: string, last4: string): Prom
 export async function progressFileAction(refCode: string, last4: string, itemId: string): Promise<ProgressFileLinkResult> {
   const s = (v: unknown) => (typeof v === "string" ? v : "");
   return progressFileLinkFromRequest(s(refCode), s(last4), s(itemId));
+}
+
+/**
+ * FLOW-B-FE-01 결과물 공개 동의(Backend FLOW-B-IMPL-01 defcb1f). 확인·서명·잠금은 계약 함수 안에서 한다. 입력값은 기록하지 않는다.
+ */
+export async function caseRequestsAction(refCode: string, last4: string) {
+  return caseRequestsFromRequest(refCode, last4);
+}
+export async function caseConsentAction(refCode: string, last4: string, requestId: string, scope: CaseScope, textVersion: string) {
+  const r = await consentCaseFromRequest(refCode, last4, requestId, scope, textVersion);
+  if (r.ok) updateTag(PUBLIC_CASES_TAG);
+  return r;
+}
+export async function caseWithdrawAction(refCode: string, last4: string, consentId: string) {
+  const r = await withdrawCaseConsentFromRequest(refCode, last4, consentId);
+  // 철회는 즉시 비공개: 공개 캐시를 바로 지운다
+  if (r.ok) updateTag(PUBLIC_CASES_TAG);
+  return r;
 }

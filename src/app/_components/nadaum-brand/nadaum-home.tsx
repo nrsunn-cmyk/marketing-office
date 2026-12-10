@@ -5,7 +5,7 @@ import { AUTH_NAV, BRAND_PHONE, COLLECTION, CTA, EDITORIAL, FAQ, FOOTER, HERO, N
 import { ContactForm } from "./brand-contact";
 import { FaqAccordion } from "./brand-faq";
 import { PortfolioWorks } from "./brand-works";
-import { PORTFOLIO_ITEMS } from "./portfolio-data";
+import { PORTFOLIO_ITEMS, type PortfolioItem } from "./portfolio-data";
 import { footerPhone, type ContactIntake, type ContactSubmit } from "./contact-model";
 import s from "./nadaum.module.css";
 
@@ -20,6 +20,7 @@ import s from "./nadaum.module.css";
  * contact: 상담 구역을 통째로 바꿔 끼울 때(공개 / 는 접수 상태를 Suspense 안에서 읽는다, ADMIN-BATCH1 ⑤)
  * phone: 관리자 설정 「대표 전화번호」(BRAND-PHONE-01). 없거나 전화 모양이 아니면 BRAND_PHONE 기본값
  * phoneSlot: 푸터 전화 자리를 통째로 바꿔 끼울 때(공개 / 는 관리자 값을 Suspense 안에서 읽는다)
+ * works: 작업물 레일 카드(FLOW-B-FE-01: 공개 / 는 DB 실제 사례 + 콘셉트, 없으면 콘셉트 7개)
  */
 export function NadaumHome({
   submit,
@@ -27,12 +28,14 @@ export function NadaumHome({
   contact,
   phone,
   phoneSlot,
+  works = PORTFOLIO_ITEMS,
 }: {
   submit?: ContactSubmit;
   intake?: ContactIntake;
   contact?: ReactNode;
   phone?: string | null;
   phoneSlot?: ReactNode;
+  works?: readonly PortfolioItem[];
 }) {
   return (
     <div className={s.root}>
@@ -148,8 +151,8 @@ export function NadaumHome({
                 <span aria-hidden="true"> ↗</span>
               </a>
             </div>
-            {PORTFOLIO_ITEMS.length > 0 ? (
-              <PortfolioWorks items={PORTFOLIO_ITEMS} />
+            {works.length > 0 ? (
+              <PortfolioWorks items={works} />
             ) : (
               <ul className={s.grid3}>
                 {WORKS.items.map((w) => (

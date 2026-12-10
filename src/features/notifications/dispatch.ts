@@ -51,7 +51,10 @@ export async function dispatchNotifications(opts: { limit?: number; env?: Record
   let failed = 0;
   for (const r of rows) {
     const err = await sendOne(
-      { channel: r.channel as NotifyChannel, recipient: String(r.recipient), refCode: String(r.ref_code), summary: String(r.summary ?? ""), receivedAt: String(r.received_at) },
+      {
+        channel: r.channel as NotifyChannel, recipient: String(r.recipient), refCode: String(r.ref_code), summary: String(r.summary ?? ""), receivedAt: String(r.received_at),
+        kind: r.kind === "client_feedback" ? "client_feedback" : "inquiry_new", itemCount: Number(r.item_count ?? 1),
+      },
       { env, fetcher: opts.fetcher },
     );
     const ok = err === null;

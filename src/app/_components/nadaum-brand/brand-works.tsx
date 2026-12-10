@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { requestContactPreset } from "./brand-contact";
 import { PORTFOLIO_COPY as P, filterItems, safeLiveUrl, showFilters, type PortfolioFilter, type PortfolioItem } from "./portfolio-data";
@@ -184,6 +185,11 @@ export function PortfolioWorks({ items }: { items: readonly PortfolioItem[] }) {
               <button type="button" className={`${s.btn} ${s.btnOutline}`} onClick={() => dialogRef.current?.close()}>
                 {P.close}
               </button>
+              {open.href && (
+                <Link href={open.href} className={`${s.btn} ${s.btnOutline}`}>
+                  {P.detail}
+                </Link>
+              )}
               {live && (
                 <a href={live} target="_blank" rel="noopener noreferrer" className={`${s.btn} ${s.btnOutline}`}>
                   {P.live}

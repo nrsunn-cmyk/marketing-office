@@ -6,6 +6,8 @@ import { AuthHtmlDark } from "../_components/auth-html-dark";
 import { ContactForm, ContactPending } from "../_components/nadaum-brand/brand-contact";
 import { FooterPhone, FooterPhonePending, NadaumHome } from "../_components/nadaum-brand/nadaum-home";
 import { getPublicInquiryIntake } from "@/features/public-inquiries/server";
+import { railItems } from "../_components/nadaum-brand/portfolio-data";
+import { cachedPublicCases } from "../_components/nadaum-brand/works-data";
 import { submitNadaumInquiry } from "./actions";
 
 /**
@@ -23,7 +25,9 @@ export const metadata: Metadata = {
   ...brandRobots(BRAND_INDEXABLE),
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  // FLOW-B-FE-01: 작업물 레일 = 공개 동의된 실제 사례(앞, 몇 분 캐시) + 콘셉트 7개. 못 읽으면 콘셉트만
+  const works = railItems(await cachedPublicCases());
   // NADAUM-BRAND-CONNECT-01: 접수 서버 연결(Backend 51913d4). 서명 키가 없으면 서버가 unavailable 로 답한다(가짜 성공 없음)
   // ADMIN-BATCH1 ⑤: 관리자 접수 켜기·끄기는 요청마다 읽으므로 상담 구역만 Suspense 안에서 읽는다(cacheComponents: 나머지는 정적 셸).
   // 기다리는 동안은 입력 칸 없는 '불러오는 중' 자리(폼이 바뀌며 입력이 사라지거나 꺼진 폼이 잠깐 보이지 않게, QA-ADMIN-BATCH1 O1)
@@ -32,6 +36,7 @@ export default function HomePage() {
     <>
       <AuthHtmlDark />
       <NadaumHome
+        works={works}
         submit={submitNadaumInquiry}
         contact={
           <Suspense fallback={<ContactPending />}>

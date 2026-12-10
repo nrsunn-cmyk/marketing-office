@@ -22,6 +22,10 @@ export interface NotifyItem {
   refCode: string;
   summary: string;
   receivedAt: string;
+  /** 새 상담(기본) 또는 고객 의견 묶음(FLOW-C, 20261211001000) */
+  kind?: "inquiry_new" | "client_feedback";
+  /** 고객 의견 묶음의 건수 */
+  itemCount?: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -51,6 +55,16 @@ export const KAKAO_TEMPLATE_TEXT = "[나다움] 새 상담 접수\n접수 번호
 
 export function buildMessage(item: NotifyItem, env: Env = process.env) {
   const at = kstText(item.receivedAt);
+  if (item.kind === "client_feedback") {
+    // 고객 의견: 건수와 접수번호만(본문·이름 없음). 카카오 서식이 없어 DB 가 카카오 줄을 만들지 않는다
+    const n = Math.max(1, Math.trunc(item.itemCount ?? 1));
+    return {
+      subject: `[나다움] 고객 의견 ${n}건 (${item.refCode})`,
+      text: `고객이 진행 화면에서 의견(승인·수정 요청·댓글) ${n}건을 남겼습니다.\n\n접수 번호: ${item.refCode}\n처음 남긴 시각: ${at}\n\n관리자 화면: ${adminUrl(env)}\n(알림에는 의견 내용·이름·연락처를 담지 않습니다.)`,
+      sms: `[나다움] ${item.refCode} 고객 의견 ${n}건. 관리자 화면에서 확인해 주세요.`,
+      kakaoVariables: null,
+    };
+  }
   const svc = item.summary || "—";
   return {
     subject: `[나다움] 새 상담 1건 (${item.refCode})`,
@@ -80,6 +94,7 @@ export async function sendOne(item: NotifyItem, opts: { env?: Env; fetcher?: Fet
   const f = opts.fetcher ?? (fetch as unknown as Fetcher);
   if (!channelReady(item.channel, env)) return "NOT_CONFIGURED: 이 채널의 키가 없습니다";
   const m = buildMessage(item, env);
+  if (item.channel === "kakao" && !m.kakaoVariables) return "NO_TEMPLATE: 이 알림 종류는 카카오 서식이 없습니다";
   try {
     if (item.channel === "email") {
       const r = await f("https://api.resend.com/emails", {

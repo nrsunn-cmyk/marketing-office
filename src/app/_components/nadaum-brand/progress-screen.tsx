@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AUTH_NAV, CTA, FOOTER, NAV, PROGRESS, PROGRESS_NAV } from "./brand-copy";
+import type { CaseConsentActions } from "./case-consent";
 import { ProgressView, type ProgressFileLink, type ProgressLookup } from "./progress-view";
 import s from "./nadaum.module.css";
 import p from "./progress.module.css";
@@ -10,7 +11,7 @@ import p from "./progress.module.css";
  * 머리글은 공개 홈과 같은 주 메뉴(작업물·컬렉션·자주 묻는 질문은 첫 화면 구역으로, 「진행 조회」는 지금 화면 표시).
  * 로그인 없이 열리고(proxy 공개 경로), 검색에는 나오지 않는다(noindex).
  */
-export function ProgressScreen({ lookup, fileLink }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink }) {
+export function ProgressScreen({ lookup, fileLink, consent }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink; consent?: CaseConsentActions }) {
   const homeHref = (h: string) => `/${h}`;
   return (
     <div className={`${s.root} ${p.screen}`}>
@@ -63,7 +64,7 @@ export function ProgressScreen({ lookup, fileLink }: { lookup?: ProgressLookup; 
         </div>
       </header>
       <main id="main" className={`${s.container} ${p.main}`}>
-        <ProgressView lookup={lookup} fileLink={fileLink} />
+        <ProgressView lookup={lookup} fileLink={fileLink} consent={consent} />
       </main>
       <footer className={s.footer}>
         <div className={`${s.container} ${s.footerInner}`}>

@@ -185,10 +185,14 @@ describe("진행 조회 화면 틀", () => {
   it("페이지: 검색 제외(noindex), 서버 동작은 Backend 계약 함수 하나만 부른다", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(brand)/progress/page.tsx"), "utf8");
     expect(page).toContain("robots: { index: false, follow: false }");
-    expect(page).toContain("<ProgressScreen lookup={lookupProgressAction} fileLink={progressFileAction} />");
+    expect(page).toContain("lookup={lookupProgressAction}");
+    expect(page).toContain("fileLink={progressFileAction}");
+    // FLOW-B-FE-01: 결과물 공개 동의도 서버 동작으로만(계약 함수 caseRequests·consentCase·withdrawCaseConsent)
+    expect(page).toContain("consent={{ load: caseRequestsAction, give: caseConsentAction, withdraw: caseWithdrawAction }}");
     const action = readFileSync(join(process.cwd(), "src/app/(brand)/progress/actions.ts"), "utf8");
     expect(action.startsWith('"use server";')).toBe(true);
     expect(action).toContain("lookupProgressFromRequest(");
+    for (const f of ["caseRequestsFromRequest(", "consentCaseFromRequest(", "withdrawCaseConsentFromRequest("]) expect(action).toContain(f);
   });
 });
 

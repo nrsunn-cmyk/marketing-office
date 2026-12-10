@@ -39,7 +39,7 @@ describe("관리자 나다움 테마", () => {
     expect(h).not.toContain("관리자 · 읽기 전용");
     expect(h).toContain('href="/admin/inquiries"');
     expect(h).toContain('aria-current="page"');
-    expect((h.match(/href="\/admin/g) ?? []).length).toBe(16); // AUTOKIT-RESTORE-01: 자동화 도구 +6. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
+    expect((h.match(/href="\/admin/g) ?? []).length).toBe(17); // AUTOKIT-RESTORE-01: 자동화 도구 +6. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
     expect(h).toContain('href="/admin/projects"');
     expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
     // ADMIN-IA-IMPL-01(주인님 확정 1안): 머리 오른쪽 개발 문서 칩 → ① 공개 상담 → ② 의뢰 진행 → 고객·설정 → 시스템 → 내부 업무실 바로가기. URL 은 그대로
@@ -47,6 +47,7 @@ describe("관리자 나다움 테마", () => {
       "/admin/dev-docs",
       "/admin/inquiries",
       "/admin/projects",
+      "/admin/works",
       "/admin/autokit/threads",
       "/admin/autokit/insta",
       "/admin/autokit/blog",
@@ -64,8 +65,9 @@ describe("관리자 나다움 테마", () => {
     ]);
     expect(h).toContain("② 의뢰 진행");
     expect(h).not.toContain("신청 프로젝트");
-    // ③ 결과물 공개는 아직 화면이 없어 링크가 아닌 자리만(404 방지)
-    expect(h).toMatch(/<span[^>]*aria-disabled="true"[^>]*>③ 결과물 공개/);
+    // ③ 결과물 공개(FLOW-B-FE-01): 예정 자리 → 활성 링크, '예정' 배지 없음
+    expect(h).toMatch(/<a[^>]*href="\/admin\/works"[^>]*>③ 결과물 공개/);
+    expect(h).not.toContain("예정");
     // 화면 맨 위 「이 화면에서 하는 일」(AGY 인계서 3절 확정 문구)
     expect(h).toContain("이 화면에서 하는 일");
     expect(h).toContain("내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.");
