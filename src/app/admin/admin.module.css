@@ -982,3 +982,12 @@
     border-left: 0;
   }
 }
+/* 개발 문서 칩 글자색도 .tab 처럼 전역 링크 색(OS 다크 :root:not([data-theme="light"]) a 0,2,1)에 지지 않게(AGY D1) */
+:root .theme .devChip {
+  color: var(--text-muted);
+}
+:root .theme .devChip:hover,
+:root .theme .devChipActive,
+:root .theme .devChipActive:hover {
+  color: #f8f6ff;
+}
