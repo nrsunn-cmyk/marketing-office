@@ -42,19 +42,29 @@ describe("관리자 나다움 테마", () => {
     expect((h.match(/href="\/admin/g) ?? []).length).toBe(10); // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
     expect(h).toContain('href="/admin/projects"');
     expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
-    // ADMIN-NAV-IDENTITY-01(주인님 지시 12-05): 탭 순서, 개발 문서 관리는 운영 상태 뒤 맨 오른쪽
-    expect([...h.matchAll(/href="(\/admin[^"]*)"/g)].map((m) => m[1])).toEqual([
-      "/admin",
-      "/admin/usage",
-      "/admin/audit",
-      "/admin/p3",
-      "/admin/p4",
+    // ADMIN-IA-IMPL-01(주인님 확정 1안): 머리 오른쪽 개발 문서 칩 → ① 공개 상담 → ② 의뢰 진행 → 고객·설정 → 시스템 → 내부 업무실 바로가기. URL 은 그대로
+    expect([...h.matchAll(/href="(\/(?:admin|workspace)[^"]*)"/g)].map((m) => m[1])).toEqual([
+      "/admin/dev-docs",
       "/admin/inquiries",
       "/admin/projects",
+      "/admin",
       "/admin/settings",
       "/admin/ops",
-      "/admin/dev-docs",
+      "/admin/audit",
+      "/admin/usage",
+      "/admin/p3",
+      "/admin/p4",
+      "/workspace",
     ]);
+    expect(h).toContain("② 의뢰 진행");
+    expect(h).not.toContain("신청 프로젝트");
+    // ③ 결과물 공개는 아직 화면이 없어 링크가 아닌 자리만(404 방지)
+    expect(h).toMatch(/<span[^>]*aria-disabled="true"[^>]*>③ 결과물 공개/);
+    // 화면 맨 위 「이 화면에서 하는 일」(AGY 인계서 3절 확정 문구)
+    expect(h).toContain("이 화면에서 하는 일");
+    expect(h).toContain("내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.");
+    // 활성 메뉴는 nav 안에 하나(zz-admin-a11y 와 같은 기준)
+    expect(h.match(/aria-current="page"/g)?.length).toBe(1);
   });
 
   it("관리자 파비콘은 /admin 폴더에만(나다움 파비콘), 루트 파비콘은 그대로", () => {

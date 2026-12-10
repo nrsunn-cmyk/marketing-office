@@ -112,7 +112,7 @@ export const VP_LABELS = {
   duration: "길이 (초, 1~600)",
   narration: "대사 / 내레이션",
   subtitle: "화면 자막",
-  assets: "사용 디자인 자산 연결 (P3-c 자산 · 0~10개)",
+  assets: "사용 디자인 자산 연결 (0~10개)",
   filesHeading: "2. 첨부 영상 파일 및 버전",
   /** 시안 "허용 형식: MP4, MOV, WEBM (최대 크기 한도는 서버 버킷 설정값 {limit} 따름)" — {limit} 은 서버 값 */
   allowedFormats: (limitBytes: number) => `허용 형식: MP4, MOV, WEBM (최대 크기 한도는 서버 버킷 설정값 ${formatBytes(limitBytes)} 따름)`,

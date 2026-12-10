@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { getInquiryConversion } from "@/features/admin/inquiry-convert";
 import { getRequestProject, type ProjectItem, type ProjectUpdate, type RequestProjectDetail } from "@/features/admin/request-projects";
 import {
   DOC_STATUS_LABELS,
@@ -39,8 +40,9 @@ import {
 import { ItemFileControls } from "../item-file";
 import { projectsHref, StageBadge, StageStepper } from "../project-parts";
 import pr from "../projects.module.css";
+import { workLinkOf } from "../work-link";
 
-export const generateMetadata = () => adminMetadata("신청 프로젝트 관리");
+export const generateMetadata = () => adminMetadata("의뢰 진행 관리");
 
 const NOTICE = "여기서 바꾼 단계와 「고객에게 보이기」로 표시한 자료·기록은 고객 진행 조회 화면에 그대로 보입니다. 내부 메모·내부용 자료는 고객에게 보이지 않습니다.";
 
@@ -106,7 +108,10 @@ async function Body({ params, searchParams }: { params: PageProps<"/admin/projec
   const p = r.data;
   return (
     <div className={pr.surface}>
-      <AdminHeader current="/admin/projects" title="신청 프로젝트 상세" lead={`${p.refCode} · ${p.companyName} · ${PROJECT_KIND_LABELS[p.kind]}`} notice={NOTICE} />
+      <AdminHeader current="/admin/projects" title="의뢰 진행 상세" lead={`${p.refCode} · ${p.companyName} · ${PROJECT_KIND_LABELS[p.kind]}`} notice={NOTICE} />
+      <Suspense fallback={null}>
+        <WorkLinkBar inquiryId={p.inquiryId} />
+      </Suspense>
       <HeroCard p={p} />
       <div className={pr.split}>
         <div>
@@ -119,6 +124,23 @@ async function Body({ params, searchParams }: { params: PageProps<"/admin/projec
         </div>
       </div>
     </div>
+  );
+}
+
+/** 업무실 제작 작업으로 가는 다리. 못 읽으면 아무것도 안 보인다(상세 화면은 그대로) */
+async function WorkLinkBar({ inquiryId }: { inquiryId: string }) {
+  const link = workLinkOf(await getInquiryConversion(inquiryId), inquiryId);
+  if (!link) return null;
+  return link.kind === "open" ? (
+    <p className={pr.workLink}>
+      <Link href={link.href} className={pr.btn}>
+        이 의뢰의 제작 작업 열기 ↗
+      </Link>
+    </p>
+  ) : (
+    <p className={`${pr.workLink} ${styles.muted}`}>
+      아직 업무실로 옮기지 않은 의뢰입니다. <Link href={link.href}>공개 상담에서 업무실로 옮기기</Link>
+    </p>
   );
 }
 

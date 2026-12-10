@@ -428,3 +428,8 @@
   padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
+
+/* ADMIN-IA-IMPL-01: 의뢰 진행 상세 → 업무실 제작 작업 다리 */
+.workLink {
+  margin: 0 0 var(--space-3);
+}

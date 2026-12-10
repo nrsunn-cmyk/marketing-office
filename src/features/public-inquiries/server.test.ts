@@ -56,7 +56,7 @@ describe("submitPublicInquiry", () => {
 
   it("허니팟이 차 있거나 너무 빨리 제출하면 저장하지 않는다(가짜 성공 없음)", async () => {
     expect(await submitPublicInquiry(input(), { ip: "x", honeypot: "bot", now: NOW })).toMatchObject({ ok: false, reason: "rate_limited" });
-    expect(await submitPublicInquiry(input(), { ip: "x", startedAt: NOW - MIN_FILL_MS + 1, now: NOW })).toMatchObject({ ok: false, reason: "rate_limited" });
+    expect(await submitPublicInquiry(input(), { ip: "x", startedAt: NOW - MIN_FILL_MS + 1, now: NOW })).toMatchObject({ ok: false, reason: "rate_limited", message: "너무 빨리 보내셨습니다. 몇 초 뒤 다시 보내 주세요." });
     expect(st.calls).toHaveLength(0);
     expect(await submitPublicInquiry(input(), { ip: "x", startedAt: NOW - MIN_FILL_MS, now: NOW })).toMatchObject({ ok: true });
   });
@@ -136,6 +136,9 @@ describe("submitErrorFromDb", () => {
       reason: "rate_limited",
       message: "같은 연락처로는 오늘 더 접수할 수 없습니다",
     });
+    // P6: 막연한 「잠시 후」는 기다릴 기준을 붙인다
+    expect(submitErrorFromDb({ message: "RATE_LIMITED: 잠시 후 다시 시도해 주세요" })).toMatchObject({ message: "짧은 시간에 여러 번 보내셨습니다. 약 10분 뒤 다시 시도해 주세요." });
+    expect(submitErrorFromDb({ message: "RATE_LIMITED: 지금 접수가 많습니다. 잠시 후 다시 시도해 주세요" })).toMatchObject({ message: "지금 접수가 많습니다. 약 1시간 뒤 다시 시도해 주세요." });
     expect(submitErrorFromDb({ message: "NOT_CONFIGURED: x" })).toMatchObject({ reason: "unavailable" });
     expect(submitErrorFromDb({ code: "XX000", message: "boom" })).toMatchObject({ reason: "error" });
   });
