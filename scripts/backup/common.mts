@@ -169,6 +169,13 @@ export const LATER_TABLES = [
   "autokit_insta_posts",
   "autokit_insta_post_slides",
   "autokit_insta_candidates",
+  // 20261211009000_autokit_blog(연결 코드는 해시)
+  "autokit_blog_authors",
+  "autokit_blog_categories",
+  "autokit_blog_posts",
+  "autokit_blog_post_categories",
+  "autokit_blog_candidates",
+  "autokit_blog_extension_tokens",
 ] as const;
 
 export const TABLES = [

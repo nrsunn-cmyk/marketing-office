@@ -39,7 +39,7 @@ describe("관리자 나다움 테마", () => {
     expect(h).not.toContain("관리자 · 읽기 전용");
     expect(h).toContain('href="/admin/inquiries"');
     expect(h).toContain('aria-current="page"');
-    expect((h.match(/href="\/admin/g) ?? []).length).toBe(15); // AUTOKIT-RESTORE-01: 자동화 도구 +5. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
+    expect((h.match(/href="\/admin/g) ?? []).length).toBe(16); // AUTOKIT-RESTORE-01: 자동화 도구 +6. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
     expect(h).toContain('href="/admin/projects"');
     expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
     // ADMIN-IA-IMPL-01(주인님 확정 1안): 머리 오른쪽 개발 문서 칩 → ① 공개 상담 → ② 의뢰 진행 → 고객·설정 → 시스템 → 내부 업무실 바로가기. URL 은 그대로
@@ -49,6 +49,7 @@ describe("관리자 나다움 테마", () => {
       "/admin/projects",
       "/admin/autokit/threads",
       "/admin/autokit/insta",
+      "/admin/autokit/blog",
       "/admin/autokit/image",
       "/admin/autokit/audio",
       "/admin/autokit/video",

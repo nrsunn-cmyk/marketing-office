@@ -106,3 +106,38 @@ describe("자동화 도구 권한", () => {
     await expect(addKey(admin2, admin2, "AIza-원문")).rejects.toThrow();
   });
 });
+
+describe("블로그 확장 연결", () => {
+  const TOKEN = "pat_" + "d".repeat(64);
+  const anon = (sql: string, args: unknown[]) => asUser(db, null, (tx) => tx.query<{ r: never }>(`select ${sql} as r`, args)).then((x) => x.rows[0]!.r as unknown);
+  const own = (sql: string, args: unknown[]) => asUser(db, admin, (tx) => tx.query<{ id: number }>(sql, args)).then((x) => x.rows[0]?.id);
+
+  it("연결 코드 주인의 보낸 글만 한 번 가져가고, 옛 실행·남의 코드의 보고는 막는다", async () => {
+    await own("insert into public.autokit_blog_extension_tokens (user_id, token_hash) values ($1, encode(sha256(convert_to($2, 'UTF8')), 'hex'))", [admin, TOKEN]);
+    const id = await own("insert into public.autokit_blog_posts (user_id, title, content, extension_handoff_at) values ($1, '글', '본문', now()) returning id", [admin]);
+    await own("insert into public.autokit_blog_posts (user_id, title, content) values ($1, '안 보낸 글', '본문')", [admin]);
+    expect(await anon("public.autokit_blog_ext_claim($1)", ["pat_" + "e".repeat(64)])).toBeNull();
+    expect(await anon("public.autokit_blog_ext_me($1)", [TOKEN])).toBe("ak-admin@example.com");
+    const got = (await anon("public.autokit_blog_ext_claim($1)", [TOKEN])) as { post: { id: number; runId: string } };
+    expect(got.post.id).toBe(id);
+    expect(await anon("public.autokit_blog_ext_claim($1)", [TOKEN])).toEqual({ post: null });
+    const report = (run: string, status: string, token = TOKEN) => anon("public.autokit_blog_ext_report($1, $2, $3, $4)", [token, id, run, status]);
+    expect(await report("00000000-0000-0000-0000-000000000000", "completed")).toBe("superseded");
+    expect(await report(got.post.runId, "completed", "x")).toBe("unauthorized");
+    expect(await report(got.post.runId, "alive")).toBe("ok");
+    expect(await report(got.post.runId, "publish_ready")).toBe("ok");
+    expect(await report(got.post.runId, "failed")).toBe("conflict");
+    await own("update public.autokit_blog_extension_tokens set revoked_at = now() where user_id = $1", [admin]);
+    expect(await anon("public.autokit_blog_ext_me($1)", [TOKEN])).toBeNull();
+  });
+  it("비관리자는 못 쓰고, 다른 관리자는 남의 글에 카테고리를 못 붙인다", async () => {
+    await expect(asUser(db, member, (tx) => tx.query("insert into public.autokit_blog_posts (user_id, title, content) values ($1, 'x', 'x')", [member]))).rejects.toThrow();
+    const post = await own("select id from public.autokit_blog_posts limit 1", []);
+    await expect(
+      asUser(db, admin2, async (tx) => {
+        const c = (await tx.query<{ id: number }>("insert into public.autokit_blog_categories (user_id, name, slug) values ($1, 'x', 'x') returning id", [admin2])).rows[0]!.id;
+        await tx.query("insert into public.autokit_blog_post_categories (post_id, category_id) values ($1, $2)", [post, c]);
+      }),
+    ).rejects.toThrow(/row-level security/);
+  });
+});
