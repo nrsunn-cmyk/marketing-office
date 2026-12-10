@@ -34,6 +34,32 @@ describe("JPEG", () => {
     expect([...out.subarray(-2)]).toEqual([0xff, 0xd9]);
   });
 
+  it("progressive·multi-scan: 스캔 사이의 APP1·APP13·COM 도 빼고, 스캔 사이 DHT·두 번째 SOS·데이터는 그대로", () => {
+    const dht = seg(0xc4, [0x00, ...Array(16).fill(0), 0x01]);
+    const sos2 = seg(0xda, [1, 1, 0x10, 1, 0x3f, 0]);
+    const data2 = [0x78, 0xff, 0x00, 0x9a, 0xff, 0xd7, 0xbc];
+    const between = cat(seg(0xe1, enc("Exif\0\0BETWEEN-GPS-SECRET")), seg(0xed, enc("Photoshop 3.0\0BETWEEN-IPTC-SECRET")), seg(0xfe, enc("BETWEEN-COMMENT-SECRET")));
+    const prog = cat([0xff, 0xd8], app0, exif, dqt, sos, data, between, dht, [0xff, 0xff], sos2, data2, [0xff, 0xd9], trailer);
+    const out = stripImageMetadata("image/jpeg", prog)!;
+    for (const s of ["GPS-SECRET", "IPTC-SECRET", "COMMENT-SECRET", "TRAILING"]) expect(has(out, s), s).toBe(false);
+    // 블록 사이 채움 바이트(FFFF)는 버리고, 그림 데이터·표는 바이트 그대로
+    expect(Buffer.from(out).equals(Buffer.from(cat([0xff, 0xd8], app0, dqt, sos, data, dht, sos2, data2, [0xff, 0xd9])))).toBe(true);
+    expect(has(out, String.fromCharCode(0xff, 0xc4))).toBe(true);
+    expect([...out.subarray(-2)]).toEqual([0xff, 0xd9]);
+  });
+
+  it("허용 목록 밖 표지(APP5·확장 F0)는 모르는 정보로 보고 뺀다", () => {
+    const odd = cat([0xff, 0xd8], app0, seg(0xe5, enc("APP5-SECRET")), seg(0xf0, enc("EXT-SECRET")), dqt, sos, data, [0xff, 0xd9]);
+    const out = stripImageMetadata("image/jpeg", odd)!;
+    expect(has(out, "APP5-SECRET") || has(out, "EXT-SECRET")).toBe(false);
+    expect(Buffer.from(out).equals(Buffer.from(cat([0xff, 0xd8], app0, dqt, sos, data, [0xff, 0xd9])))).toBe(true);
+  });
+
+  it("스캔 사이 블록 길이가 넘치거나 데이터 밖에 재시작 표지만 있으면 null", () => {
+    expect(stripImageMetadata("image/jpeg", cat([0xff, 0xd8], app0, sos, data, [0xff, 0xe1, 0x7f, 0xff], enc("짧음")))).toBeNull();
+    expect(stripImageMetadata("image/jpeg", cat([0xff, 0xd8], app0, [0xff, 0xd0], sos, data, [0xff, 0xd9]))).toBeNull();
+  });
+
   it("부가 정보가 없으면 그대로, 구조가 깨지면 null(원본을 보내지 않음)", () => {
     const plain = cat([0xff, 0xd8], app0, dqt, sos, data, [0xff, 0xd9]);
     expect(Buffer.from(stripImageMetadata("image/jpeg", plain)!).equals(Buffer.from(plain))).toBe(true);
@@ -52,6 +78,12 @@ describe("PNG", () => {
     for (const s of ["GPS-SECRET", "AUTHOR-SECRET", "XMP-SECRET", "TRAILING-SECRET", "tIME"]) expect(has(out, s), s).toBe(false);
     for (const s of ["IHDR", "IDAT", "PIXELS", "IEND"]) expect(has(out, s), s).toBe(true);
   });
+  it("허용 목록 밖 조각(사설 prVt)은 빼고, 색 정보(sRGB·pHYs)는 남긴다", () => {
+    const out = stripImageMetadata("image/png", cat(SIG, chunk("IHDR", new Uint8Array(13)), chunk("sRGB", new Uint8Array(1)), chunk("prVt", enc("PRIVATE-SECRET")), chunk("pHYs", new Uint8Array(9)), chunk("IDAT", enc("PIXELS")), chunk("IEND", new Uint8Array(0))))!;
+    expect(has(out, "PRIVATE-SECRET")).toBe(false);
+    for (const s of ["sRGB", "pHYs", "PIXELS"]) expect(has(out, s), s).toBe(true);
+  });
+
   it("IEND 없거나 길이가 넘치면 null", () => {
     expect(stripImageMetadata("image/png", cat(SIG, chunk("IHDR", new Uint8Array(13))))).toBeNull();
     expect(stripImageMetadata("image/png", cat(SIG, [0, 0, 0xff, 0xff], enc("IDAT")))).toBeNull();
@@ -72,6 +104,14 @@ describe("WebP", () => {
     expect(out[20] & 0x0c).toBe(0); // VP8X 데이터 첫 바이트(12+8): EXIF·XMP 꺼짐
     expect(out[20] & 0x10).toBe(0x10); // 알파 표시는 그대로
   });
+  it("허용 목록 밖 조각(모르는 ABCD)도 빼고 RIFF 크기를 맞춘다", () => {
+    const b2 = cat(chunk("VP8L", enc("PIXELS!")), chunk("ABCD", enc("UNKNOWN-SECRET")));
+    const out = stripImageMetadata("image/webp", cat(enc("RIFF"), le(4 + b2.length), enc("WEBP"), b2))!;
+    expect(has(out, "UNKNOWN-SECRET")).toBe(false);
+    expect(has(out, "PIXELS!")).toBe(true);
+    expect(out[4] | (out[5] << 8) | (out[6] << 16) | (out[7] << 24)).toBe(out.length - 8);
+  });
+
   it("RIFF 크기가 파일보다 크면 null", () => {
     expect(stripImageMetadata("image/webp", cat(enc("RIFF"), le(9999), enc("WEBP"), body))).toBeNull();
   });
