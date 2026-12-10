@@ -151,6 +151,9 @@ export const LATER_TABLES = [
   "crm_followups",
   // 20261123010000_public_inquiries(NADAUM-BRAND-BACKEND-01 나다움 공개 상담 — P4 inquiries 와 별개, 연락처 포함이라 백업 파일 보관 주의)
   "public_inquiries",
+  // 20261211005000_autokit_image(관리자 자동화 도구. api_key 는 암호문, 원본 이미지 autokit-images 버킷은 30일 보관이라 파일 백업 안 함)
+  "autokit_api_keys",
+  "autokit_sda_analyses",
 ] as const;
 
 export const TABLES = [

@@ -1,0 +1,101 @@
+/*
+ * 자동화 도구 전용 Tailwind. 원본 화면을 그대로 보이게 하되 다른 관리자 화면은 건드리지 않는다.
+ * - 테마 변수는 inline reference 라 :root 에 아무것도 심지 않고, preflight(전역 초기화)는 .autokit 안에만 둔다
+ * - important: 앱 전역 a·h1 규칙이 유틸리티를 이기지 않게 한다
+ */
+@import "tailwindcss/theme.css" theme(inline reference);
+@import "tailwindcss/utilities.css" important source(none);
+@source "./";
+@source "../../../features/autokit";
+
+.autokit { line-height: 1.5; }
+:where(.autokit) :where(*, ::before, ::after) { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+:where(.autokit) :where(h1, h2, h3, h4) { font-size: inherit; font-weight: inherit; }
+.autokit a { color: inherit; text-decoration: inherit; }
+:where(.autokit) :where(button, input, select, textarea) { font: inherit; color: inherit; background: transparent; border-radius: 0; }
+:where(.autokit) :where(button) { cursor: pointer; }
+:where(.autokit) :where(ul, ol) { list-style: none; }
+:where(.autokit) :where(img, svg, video, canvas) { display: block; vertical-align: middle; }
+:where(.autokit) :where(img, video) { max-width: 100%; height: auto; }
+:where(.autokit) :where(table) { border-collapse: collapse; }
+
+/* 이미지 분석: 원본 globals.css 의 어두운 톤 */
+.ak-image { background: #0c0f17; color: #f8fafc; }
+.ak-image {
+  /* 다크 아틀리에 스타일 DNA 랩 덮어쓰기 */
+  & .bg-gray-50\/60,
+  & .bg-gray-50,
+  & .bg-neutral-50 {
+    background-color: #0c0f17 !important;
+  }
+  
+  & .bg-white {
+    background-color: #131824 !important;
+  }
+  
+  & .bg-neutral-100,
+  & .bg-gray-100 {
+    background-color: #182030 !important;
+  }
+  
+  & .hover\:bg-neutral-50:hover,
+  & .hover\:bg-gray-50:hover {
+    background-color: #182030 !important;
+  }
+  
+  & .hover\:bg-neutral-100:hover,
+  & .hover\:bg-gray-100:hover {
+    background-color: #222d42 !important;
+  }
+  
+  & .border-neutral-200,
+  & .border-gray-200,
+  & .border-slate-200,
+  & .border-neutral-100,
+  & .border-gray-100 {
+    border-color: #222d42 !important;
+  }
+  
+  & .text-neutral-900,
+  & .text-gray-900,
+  & .text-slate-900 {
+    color: #f8fafc !important;
+  }
+  
+  & .text-neutral-800,
+  & .text-gray-800,
+  & .text-neutral-700,
+  & .text-gray-700 {
+    color: #e2e8f0 !important;
+  }
+  
+  & .text-neutral-600,
+  & .text-gray-600,
+  & .text-neutral-500,
+  & .text-gray-500 {
+    color: #94a3b8 !important;
+  }
+  
+  & .text-neutral-400,
+  & .text-gray-400 {
+    color: #64748b !important;
+  }
+  
+  /* 폼 요소 다크화 */
+  & input, & textarea, & select {
+    background-color: #182030 !important;
+    color: #f8fafc !important;
+    border-color: #2e3b55 !important;
+  }
+  
+  & input:focus, & textarea:focus, & select:focus {
+    border-color: #06b6d4 !important;
+    outline: none;
+  }
+
+  /* 원본이 빠뜨린 slate·연보라 계열도 어두운 톤으로(밝은 배경에 흐린 글자가 되던 곳) */
+  & .bg-slate-50, & [class*="bg-slate-50/"], & .bg-slate-100, & [class*="bg-slate-100/"], & .bg-violet-50, & [class*="bg-violet-50/"] { background-color: #182030 !important; }
+  & .text-slate-800, & .text-slate-700 { color: #e2e8f0 !important; }
+  & .text-slate-600, & .text-slate-500 { color: #94a3b8 !important; }
+  & .text-violet-700, & .text-violet-800 { color: #c4b5fd !important; }
+}
