@@ -157,6 +157,13 @@ export const LATER_TABLES = [
   // 20261211006000_autokit_video
   "autokit_svs_saved_prompts",
   "autokit_svs_projects",
+  // 20261211007000_autokit_threads(access_token·password 는 암호문)
+  "autokit_threads_accounts",
+  "autokit_threads_posts",
+  "autokit_threads_categories",
+  "autokit_threads_candidates",
+  "autokit_newsblur_accounts",
+  "autokit_member_scheduler",
 ] as const;
 
 export const TABLES = [

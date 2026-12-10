@@ -22,6 +22,44 @@ const addVideo = (uid: string) =>
   });
 const addFile = (uid: string, name: string) => asUser(db, uid, (tx) => tx.query("insert into storage.objects (bucket_id, name) values ('autokit-images', $1)", [name]));
 
+describe("쓰레드 예약 실행", () => {
+  const TOKEN = "ak_" + "a".repeat(64);
+  const anon = (sql: string, args: unknown[]) => asUser(db, null, (tx) => tx.query<{ r: never }>(`select ${sql} as r`, args)).then((x) => x.rows[0]!.r as unknown);
+  const post = (uid: string, at: string, content: string) =>
+    asUser(db, uid, (tx) => tx.query("insert into public.autokit_threads_posts (user_id, content, status, scheduled_at) values ($1, $3, 'scheduled', now() + $2::interval)", [uid, at, content]));
+  const statusOf = async (content: string) => (await db.query<{ status: string }>("select status from public.autokit_threads_posts where content = $1", [content])).rows[0]!.status;
+
+  it("토큰 주인의 시각이 된 글만 한 번 가져가고, 결과를 적고, 남은 예약이 없으면 쉰다", async () => {
+    await asUser(db, admin, (tx) => tx.query("insert into public.autokit_member_scheduler (user_id, program, token_hash, active) values ($1, 'threads', encode(sha256(convert_to($2, 'UTF8')), 'hex'), true)", [admin, TOKEN]));
+    await post(admin, "-1 minute", "지금");
+    await post(admin, "-25 hours", "늦음");
+    await post(admin, "1 hour", "나중");
+    await post(admin2, "-1 minute", "남의 글");
+    expect(await anon("public.autokit_threads_claim($1)", ["ak_" + "b".repeat(64)])).toBeNull();
+    const c = (await anon("public.autokit_threads_claim($1)", [TOKEN])) as { userId: string; posts: { id: string; content: string }[] };
+    expect([c.userId, c.posts.map((x) => x.content)]).toEqual([admin, ["지금"]]);
+    expect([await statusOf("늦음"), await statusOf("나중"), await statusOf("남의 글")]).toEqual(["failed", "scheduled", "scheduled"]);
+    expect(((await anon("public.autokit_threads_claim($1)", [TOKEN])) as typeof c).posts).toEqual([]);
+    await anon("public.autokit_threads_finish($1, $2, $3)", [TOKEN, c.posts[0]!.id, JSON.stringify({ ok: true, threadsPostId: "t1" })]);
+    expect(await statusOf("지금")).toBe("published");
+    expect(await anon("public.autokit_threads_idle($1)", [TOKEN])).toBe(false);
+    await db.query("update public.autokit_threads_posts set status = 'draft' where content = '나중'");
+    expect(await anon("public.autokit_threads_idle($1)", [TOKEN])).toBe(true);
+  });
+  it("일시정지면 글을 내주지 않고, 관리자에서 빠지면 토큰이 무효다", async () => {
+    await post(admin, "-1 minute", "정지 중");
+    await asUser(db, admin, (tx) => tx.query("update public.autokit_member_scheduler set paused = true"));
+    expect(await anon("public.autokit_threads_claim($1)", [TOKEN])).toMatchObject({ paused: true, posts: [] });
+    await db.query("delete from app.admins where user_id = $1", [admin]);
+    expect(await anon("public.autokit_threads_claim($1)", [TOKEN])).toBeNull();
+    await db.query("insert into app.admins (user_id) values ($1)", [admin]);
+  });
+  it("비관리자는 쓰레드 표에 못 쓰고, Meta 콜백 함수는 서버 서명이 없으면 거절한다", async () => {
+    await expect(post(member, "1 hour", "x")).rejects.toThrow();
+    await expect(anon("public.autokit_threads_meta('t', null, 1, gen_random_uuid(), 'bad')", [])).rejects.toThrow(/BAD_SIGNATURE/);
+  });
+});
+
 describe("자동화 도구 권한", () => {
   it("관리자는 본인 것을 저장하고 본인만 본다", async () => {
     await addKey(admin);

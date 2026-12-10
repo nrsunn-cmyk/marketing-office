@@ -15,8 +15,9 @@ import { safeReturnPath } from "@/server/auth/redirect";
 // 로그인 없이 열 수 있는 화면. /reset-password 는 재설정 메일 링크로 로그인된 뒤에만 연다.
 // 루트 경로("/")는 공개 메인이며 업무실 현황("/workspace")과 관리자 화면("/admin")은 로그인이 필요하다.
 // /api/notify/dispatch: 알림 주기 재발송(ADM-A3). 라우트가 CRON_SECRET 머리글을 직접 확인하고 틀리면 404 다(QA-ADM-A3-NOTIFY-01 D1)
+// /api/autokit/: 예약 발행·Meta 콜백. 로그인 대신 예약 전용 토큰·Meta 서명을 라우트가 직접 확인한다(AUTOKIT-RESTORE-01)
 // /robots.txt·/sitemap.xml: 검색 로봇이 로그인 없이 읽는 공개 파일(SEO-10-FOUNDATION-01). 내용은 src/app/robots.ts·sitemap.ts 가 색인 설정대로 정한다
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/api/notify/dispatch", "/robots.txt", "/sitemap.xml"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/api/notify/dispatch", "/api/autokit/", "/robots.txt", "/sitemap.xml"];
 
 function isPublic(pathname: string): boolean {
   // /progress: 고객 진행 조회(CLIENT-PROGRESS-FRONT-01). 접수번호·전화 뒤 4자리로만 조회하고 서버가 잠금·서명을 확인한다. 정확히 일치만

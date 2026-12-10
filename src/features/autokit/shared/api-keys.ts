@@ -3,8 +3,20 @@ import { decryptKey, encryptKey } from "./crypto";
 import { createClient } from "./supabase";
 
 /** 자동화 도구 공용 API 키. 한 번 등록하면 모든 도구가 같이 쓴다. DB에는 암호문만 둔다. */
-export type ApiKeyProvider = "openai" | "gemini" | "anthropic" | "youtube_api_key";
-export const ALL_PROVIDERS: ApiKeyProvider[] = ["openai", "gemini", "anthropic", "youtube_api_key"];
+export const PROVIDER_LABELS = {
+  openai: "OpenAI (GPT — 글 생성)",
+  gemini: "Google Gemini (이미지 생성·분석)",
+  anthropic: "Anthropic Claude",
+  youtube_api_key: "YouTube Data API",
+  perplexity: "Perplexity (실시간 주제 수집)",
+  threads_app_id: "Threads 앱 ID (Meta 앱 설정 > 기본 설정 하단의 Threads 앱 ID — 맨 위 '앱 ID' 아님)",
+  threads_app_secret: "Threads 앱 시크릿 코드 (기본 설정 하단의 Threads 앱 시크릿 코드)",
+  cronjob_org_api_key: "cron-job.org API 키 (예약 발행)",
+  pixabay: "Pixabay API 키 (무료 사진)",
+  pexels: "Pexels API 키 (무료 사진)",
+} as const;
+export type ApiKeyProvider = keyof typeof PROVIDER_LABELS;
+export const ALL_PROVIDERS = Object.keys(PROVIDER_LABELS) as ApiKeyProvider[];
 
 export async function getUserApiKey(userId: string, provider: ApiKeyProvider): Promise<string | null> {
   const { data, error } = await (await createClient()).from("autokit_api_keys").select("api_key").eq("user_id", userId).eq("provider", provider).maybeSingle();
