@@ -83,6 +83,33 @@ describe("옮기기", () => {
     expect(JSON.stringify(log)).not.toMatch(/김합성|010-8400/);
     expect(await conversion(q.id)).toMatchObject({ clientId: r.clientId, projectId: r.projectId, convertedBy: "cv-admin@example.test" });
   });
+  it("P5: 신규 상담은 옮기면 '연락함'으로(변경 시각·사람·감사 기록, 의뢰 진행 단계도 상담 중으로)", async () => {
+    const q = await submit();
+    const st = () => one<{ status: string; by: string | null; at: string | null }>(db, "select status, status_changed_by as by, status_changed_at as at from public.public_inquiries where id = $1", [q.id]);
+    expect((await st()).status).toBe("new");
+    await convert(q.id);
+    expect(await st()).toMatchObject({ status: "contacted", by: admin.userId });
+    expect((await st()).at).not.toBeNull();
+    const logs = await db.query<{ rpc: string; params: Record<string, unknown> }>("select rpc, params from public.admin_access_log where params ->> 'id' = $1 order by seq", [q.id]);
+    expect(logs.rows.map((l) => l.rpc)).toEqual(["admin_set_public_inquiry_status", "admin_convert_public_inquiry"]);
+    expect(logs.rows[0]!.params).toEqual({ id: q.id, from: "new", to: "contacted", via: "convert" });
+    const stages = await db.query<{ stage: string }>("select stage from app.request_projects where inquiry_id = $1", [q.id]);
+    expect(stages.rows.length).toBeGreaterThan(0);
+    expect(stages.rows.every((r) => r.stage === "consulting")).toBe(true);
+  });
+  it("P5: 이미 연락함 이상이면 그대로(뒤로 가지 않음), 다시 옮겨도 상태·기록 그대로", async () => {
+    for (const s of ["contacted", "quoted", "closed"]) {
+      const q = await submit();
+      await asUser(db, admin.userId, (tx) => tx.query("select * from public.admin_set_public_inquiry_status($1, $2, 'new')", [q.id, s]));
+      const before = await one<{ status: string; at: string }>(db, "select status, status_changed_at::text as at from public.public_inquiries where id = $1", [q.id]);
+      await convert(q.id);
+      await convert(q.id);
+      expect(await one(db, "select status, status_changed_at::text as at from public.public_inquiries where id = $1", [q.id])).toEqual(before);
+      expect(before.status).toBe(s);
+      const n = await one<{ n: number }>(db, "select count(*)::int as n from public.admin_access_log where rpc = 'admin_set_public_inquiry_status' and params ->> 'id' = $1", [q.id]);
+      expect(n.n).toBe(1); // 수동 변경 1번뿐
+    }
+  });
   it("두 번 옮기면 처음 고객·프로젝트를 돌려주고 새로 만들지 않는다", async () => {
     const q = await submit();
     const a = await convert(q.id);
