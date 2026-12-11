@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthHtmlDark } from "./auth-html-dark";
 import a from "./auth.module.css";
+import { LegalFooter } from "./legal-footer";
+import l from "./legal.module.css";
 import s from "./client-shell.module.css";
 
 /** FLOW-D D2 고객 전용 화면 틀(초대 가입·로그인). 업무 로그인과 같은 퍼플 카드, 머리글만 고객용(AGY flow-d-client-invite 1안) */
@@ -21,6 +23,9 @@ export function ClientShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className={a.container}>{children}</main>
+      <footer className={l.clientFoot}>
+        <LegalFooter />
+      </footer>
     </div>
   );
 }

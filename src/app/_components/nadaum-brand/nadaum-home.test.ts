@@ -190,7 +190,7 @@ describe("나다움브랜드 공개 화면", () => {
     // NADAUM-BRAND-CONNECT-01: 접수 서버 동작 연결(저장 확인 때만 성공)
     // ADMIN-BATCH1 ⑤: 관리자 접수 켜기·끄기도 함께 넘긴다
     expect(page).toContain("submit={submitNadaumInquiry}");
-    expect(page).toContain("<ContactForm submit={submitNadaumInquiry} intake={intake} />");
+    expect(page).toContain("<ContactForm submit={submitNadaumInquiry} intake={intake} privacyLink={!!legal.privacy} />");
     // 한 요청에 접수 상태를 한 번만 읽어 상담 폼과 푸터 대표 전화가 같은 값을 쓴다(BRAND-PHONE-01)
     expect(page).toContain("const readIntake = cache(getPublicInquiryIntake);");
     expect(page.match(/await readIntake\(\)/g)).toHaveLength(2);

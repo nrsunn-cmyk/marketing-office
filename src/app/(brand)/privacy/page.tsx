@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LEGAL_DOCS } from "../../_components/legal-docs";
+import { cachedLegalDocs } from "@/features/legal/public";
 import { LegalView } from "../../_components/legal-view";
 import { WorksShell } from "../../_components/nadaum-brand/works-shell";
 
 export const metadata: Metadata = { title: "개인정보 처리방침 | NADAUM" };
 
-/** 확정 문안(LEGAL_DOCS)이 없으면 404 */
-export default function PrivacyPage() {
-  const doc = LEGAL_DOCS.privacy;
-  if (!doc) notFound();
+/** 관리자가 게시한 문안이 없으면 404 */
+export default async function PrivacyPage() {
+  const docs = await cachedLegalDocs();
+  if (!docs.privacy) notFound();
   return (
     <WorksShell>
-      <LegalView kind="privacy" doc={doc} other={LEGAL_DOCS.terms ? "terms" : null} />
+      <LegalView kind="privacy" doc={docs.privacy} other={docs.terms ? "terms" : null} />
     </WorksShell>
   );
 }

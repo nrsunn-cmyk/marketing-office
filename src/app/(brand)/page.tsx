@@ -3,8 +3,10 @@ import { Suspense, cache } from "react";
 import { BRAND_INDEXABLE, BRAND_META } from "../_components/nadaum-brand/brand-copy";
 import { brandRobots } from "../_components/nadaum-brand/brand-seo";
 import { AuthHtmlDark } from "../_components/auth-html-dark";
+import { LegalFooter } from "../_components/legal-footer";
 import { ContactForm, ContactPending } from "../_components/nadaum-brand/brand-contact";
 import { FooterPhone, FooterPhonePending, NadaumHome } from "../_components/nadaum-brand/nadaum-home";
+import { cachedLegalDocs } from "@/features/legal/public";
 import { getPublicInquiryIntake } from "@/features/public-inquiries/server";
 import { railItems } from "../_components/nadaum-brand/portfolio-data";
 import { cachedPublicCases } from "../_components/nadaum-brand/works-data";
@@ -37,6 +39,7 @@ export default async function HomePage() {
       <AuthHtmlDark />
       <NadaumHome
         works={works}
+        legal={<LegalFooter />}
         submit={submitNadaumInquiry}
         contact={
           <Suspense fallback={<ContactPending />}>
@@ -59,7 +62,8 @@ const readIntake = cache(getPublicInquiryIntake);
 /** 접수 상태를 읽어 상담 폼에 넘긴다(읽기 실패는 켜짐으로 본다) */
 async function IntakeAwareContact() {
   const intake = await readIntake();
-  return <ContactForm submit={submitNadaumInquiry} intake={intake} />;
+  const legal = await cachedLegalDocs();
+  return <ContactForm submit={submitNadaumInquiry} intake={intake} privacyLink={!!legal.privacy} />;
 }
 
 /** 푸터 대표 전화: 관리자 설정 「대표 전화번호」, 비었거나 읽기 실패면 기본값(BRAND-PHONE-01) */

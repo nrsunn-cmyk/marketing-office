@@ -4,6 +4,8 @@ import { AuthForm, EmailField, NewPasswordFields, PasswordField } from "./auth-f
 import a from "./auth.module.css";
 import { ClientCard } from "./client-shell";
 import s from "./client-shell.module.css";
+import type { LegalKind } from "./legal-docs";
+import { LegalFullLink } from "./legal-links";
 import type { FormState } from "./form-state";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
@@ -17,7 +19,7 @@ const AGREEMENTS = [
 ] as const;
 
 /** 필수 동의 2종. 본문과 판은 DB 에서만 온다(여기서 법률 문구를 짓지 않는다) */
-function Agreements({ consent }: { consent: ConsentTexts }) {
+function Agreements({ consent, legal }: { consent: ConsentTexts; legal?: LegalKind[] }) {
   return AGREEMENTS.map((g) => (
     <div key={g.name} className={s.agree}>
       <input type="hidden" name={`${g.key}Version`} value={consent[g.key].version} />
@@ -30,6 +32,7 @@ function Agreements({ consent }: { consent: ConsentTexts }) {
         <strong>{consent[g.key].title}</strong>
         <p>{consent[g.key].body}</p>
       </details>
+      {legal?.includes(g.key) && <LegalFullLink kind={g.key} />}
     </div>
   ));
 }
@@ -39,6 +42,7 @@ export function ClientJoin({
   token,
   invite,
   consent,
+  legal,
   sessionEmail,
   signupAction,
   acceptAction,
@@ -48,6 +52,8 @@ export function ClientJoin({
   invite: InviteCheck;
   /** 동의 글이 아직 없으면 null → 가입·연결 칸을 닫는다 */
   consent: ConsentTexts | null;
+  /** 공개 전문 화면이 있는 문서 */
+  legal?: LegalKind[];
   /** 이미 로그인했으면 그 이메일 → 가입 대신 「연결하기」 */
   sessionEmail: string | null;
   signupAction: Action;
@@ -91,7 +97,7 @@ export function ClientJoin({
       <ClientCard title={title} lead={`지금 ${sessionEmail} 계정으로 로그인되어 있습니다. 초대받은 이메일(${invite.emailMasked})과 같으면 연결해 주세요.`}>
         <AuthForm action={acceptAction} submitLabel="이 계정에 의뢰 연결하기" pendingLabel="연결하는 중…">
           <input type="hidden" name="token" value={token} />
-          <Agreements consent={consent} />
+          <Agreements consent={consent} legal={legal} />
         </AuthForm>
         <form action={signOutAction} className={s.hint}>
           <p>초대받은 이메일이 아니라면 로그아웃한 뒤, 초대 링크를 다시 열어 주세요.</p>
@@ -108,7 +114,7 @@ export function ClientJoin({
         <input type="hidden" name="token" value={token} />
         <EmailField label="초대받은 이메일" />
         <NewPasswordFields label="비밀번호" help={PASSWORD_HELP} />
-        <Agreements consent={consent} />
+        <Agreements consent={consent} legal={legal} />
       </AuthForm>
       <p className={s.hint}>
         이미 나다움 고객 계정이 있으신가요? 다시 가입하지 말고 로그인해 주세요. 이 초대의 동의만 확인하면 기존 계정에 연결됩니다.{" "}

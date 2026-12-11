@@ -2,6 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("./legal-footer", () => ({ LegalFooter: () => null }));
+
 const S = vi.hoisted(() => ({
   myReview: vi.fn(), myCancelReview: vi.fn(), myComment: vi.fn(), myDeleteComment: vi.fn(), myCaseRequests: vi.fn(), myCaseConsent: vi.fn(), myCaseWithdraw: vi.fn(), myProgressFileLink: vi.fn(),
   revalidatePath: vi.fn(), updateTag: vi.fn(),

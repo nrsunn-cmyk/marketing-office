@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./legal-footer", () => ({ LegalFooter: () => null }));
 import { ClientJoin, ClientJoinSent, ClientLogin } from "./client-join";
 
 const TOKEN = "a".repeat(43);

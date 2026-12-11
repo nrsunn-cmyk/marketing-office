@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./legal-footer", () => ({ LegalFooter: () => null }));
 import { ClientLogin } from "./client-join";
 import { ClientForgot, ClientForgotSent, ClientReset } from "./client-recovery";
 

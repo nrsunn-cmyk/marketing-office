@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthHtmlDark } from "../auth-html-dark";
-import { LegalFooterLinks } from "../legal-links";
+import { LegalFooter } from "../legal-footer";
 import { FOOTER, PROGRESS_NAV } from "./brand-copy";
 import s from "./nadaum.module.css";
 
@@ -39,7 +39,7 @@ export function WorksShell({ children }: { children: ReactNode }) {
         <div className={`${s.container} ${s.footerInner}`}>
           <span>{FOOTER.copyright}</span>
           <div className={s.footerEnd}>
-            <LegalFooterLinks />
+            <LegalFooter />
           </div>
         </div>
       </footer>
