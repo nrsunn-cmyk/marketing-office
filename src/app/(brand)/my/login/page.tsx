@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ClientLogin } from "../../../_components/client-join";
 import { ClientCard, ClientShell } from "../../../_components/client-shell";
 import s from "../../../_components/client-shell.module.css";
-import { clientLoginAction } from "../../client-auth-placeholder";
+import { clientLoginAction } from "@/features/client-accounts/auth-actions";
 
 /** FLOW-D D2 고객 전용 로그인(업무용 /login 과 따로). 초대 토큰이 주소에 올 수 있어 referrer 를 밖으로 넘기지 않는다 */
 export const metadata: Metadata = { title: "고객 로그인 | NADAUM", robots: { index: false, follow: false }, referrer: "same-origin" };

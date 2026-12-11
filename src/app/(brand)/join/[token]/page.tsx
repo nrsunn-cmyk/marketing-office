@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { checkClientInvite } from "@/features/client-accounts/server";
+import { clientAcceptInviteAction, clientSignOutAction, clientSignupAction } from "@/features/client-accounts/auth-actions";
+import { checkClientInvite, clientConsentTexts, clientSessionEmail } from "@/features/client-accounts/server";
 import { ClientJoin, ClientJoinSent } from "../../../_components/client-join";
 import { ClientShell } from "../../../_components/client-shell";
-import { clientAcceptInviteAction, clientConsentTexts, clientSessionEmail, clientSignOutAction, clientSignupAction } from "../../client-auth-placeholder";
 
 /** FLOW-D D2 고객 초대 가입. 주소에 토큰이 있어 다른 사이트로 주소를 넘기지 않고(referrer) 검색에도 싣지 않는다 */
 export const metadata: Metadata = { title: "고객 초대 가입 | NADAUM", robots: { index: false, follow: false }, referrer: "same-origin" };
