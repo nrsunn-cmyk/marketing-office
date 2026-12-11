@@ -63,7 +63,7 @@ describe("권한", () => {
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and (p.proname like 'client\\_%' or p.proname like '%client_invite%' or p.proname in ('my_client_account', 'admin_list_client_accounts', 'admin_unlink_client_account'))`,
     );
-    expect(fns.rows).toHaveLength(16); // 로그인 15 + 익명 초대 확인 1
+    expect(fns.rows).toHaveLength(17); // 로그인 16 + 익명 초대 확인 1
     expect(fns.rows.filter((f) => f.anon).map((f) => f.name)).toEqual(["public_check_client_invite"]);
     for (const f of fns.rows) {
       expect(f.auth, f.name).toBe(true);
@@ -191,6 +191,44 @@ describe("고객 경로", () => {
     await rpc(adminId, "public.admin_create_client_invite($1, $2, $3)", [q.id, "ca-path@example.test", t]);
     expect(await rpc(me, "public.accept_client_invite($1)", [t])).toMatchObject({ ok: true });
     expect((await rpc<{ inquiries: Json[] }>(me, "public.client_my_progress()")).inquiries).toHaveLength(1);
+  });
+});
+
+describe("파일 받기", () => {
+  it("연결된 의뢰의 공개 파일만. 남의 의뢰·섞기·비공개·숨김·파일 없음은 NOT_FOUND, 업무·정지 계정과 로그인 없는 호출은 거절", async () => {
+    const q = await inquiry();
+    const other = await inquiry();
+    const add = async (pid: string, file: string | null) => {
+      const i = await rpc<{ id: string }>(adminId, "public.admin_save_request_project_item($1, null, $2)", [pid, JSON.stringify({ kind: "deliverable", title: "시안", client_visible: true })]);
+      if (file) await db.query("update app.request_project_items set file_key = $2, file_name = '시안.png', file_mime = 'image/png', file_bytes = 10 where id = $1", [i.id, file]);
+      return i.id;
+    };
+    const mine = await add(q.pid, `${q.pid}/a.png`);
+    const bare = await add(q.pid, null);
+    const theirs = await add(other.pid, `${other.pid}/b.png`);
+    const me = await joinAsClient(q.id, "ca-file@example.test");
+    const get = (uid: string | null, inq: string | null, item: string) => rpc(uid, "public.client_progress_file($1, $2)", [inq, item]);
+    const none = { ok: false, error: "NOT_FOUND" };
+
+    expect(await get(me, q.id, mine)).toEqual({ ok: true, storage_key: `${q.pid}/a.png`, file_name: "시안.png" });
+    for (const [inq, item] of [[q.id, theirs], [other.id, theirs], [other.id, mine], [null, mine], [q.id, bare], [q.id, randomUUID()]] as const)
+      expect(await get(me, inq, item), `${inq} ${item}`).toEqual(none);
+    expect(await get(staffId, q.id, mine)).toEqual({ ok: false, error: "NOT_CLIENT" });
+    expect(await get(adminId, q.id, mine)).toEqual({ ok: false, error: "NOT_CLIENT" });
+    await expectDbError(get(null, q.id, mine), /permission denied/);
+
+    await db.query("update app.request_project_items set client_visible = false where id = $1", [mine]);
+    expect(await get(me, q.id, mine)).toEqual(none);
+    await db.query("update app.request_project_items set client_visible = true, hidden_at = now() where id = $1", [mine]);
+    expect(await get(me, q.id, mine)).toEqual(none);
+    await db.query("update app.request_project_items set hidden_at = null where id = $1", [mine]);
+    expect(await get(me, q.id, mine)).toMatchObject({ ok: true });
+
+    await rpc(adminId, "public.admin_suspend_account($1, null)", ["ca-file@example.test"]);
+    expect(await get(me, q.id, mine)).toEqual({ ok: false, error: "SUSPENDED" });
+    await rpc(adminId, "public.admin_resume_account($1)", [me]);
+    await rpc(adminId, "public.admin_unlink_client_account($1, $2)", [me, q.id]);
+    expect(await get(me, q.id, mine)).toEqual(none);
   });
 });
 

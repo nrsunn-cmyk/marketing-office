@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { allowedEmailsFromEnv, isAllowedEmail } from "@/server/auth/allowlist";
+import { myClientAccount } from "@/features/client-accounts/server";
 import { safeNextPath } from "@/server/auth/redirect";
 import { getSignedInHome } from "@/server/auth/session";
 import { siteUrl } from "@/server/env";
@@ -12,9 +13,11 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
  * 2) ?token_hash=…&type=… : 우리 메일 양식(supabase/templates). 다른 기기에서 열어도 된다.
  * 세션을 만든 뒤 허용 계정인지 다시 확인한다.
  * 고객(FLOW-D): 허용 목록에 없다. 초대 화면(/join/<토큰>)으로 돌아오는 링크만 로그인을 살려 초대를 받게 하고,
+ * 비밀번호 재설정 링크(/reset-password)는 고객 계정이 확인되면 고객용 재설정 화면으로 보내고,
  * 토큰이 없는 우리 메일 양식의 가입 확인은 로그아웃한 뒤 고객 로그인 화면에서 초대 링크를 다시 열게 안내한다.
  */
 const CLIENT_JOIN = /^\/join\/[A-Za-z0-9_-]{43}$/;
+const CLIENT_RESET_PATH = "/my/reset-password";
 const OTP_TYPES = new Set<EmailOtpType>(["signup", "email", "recovery", "invite", "email_change"]);
 
 export async function GET(request: NextRequest) {
@@ -42,6 +45,10 @@ export async function GET(request: NextRequest) {
 
   if (!isAllowedEmail(email, allowedEmailsFromEnv())) {
     if (CLIENT_JOIN.test(next)) return to(next);
+    if (next === "/reset-password") {
+      const me = await myClientAccount();
+      if (me?.client && !me.suspended) return to(CLIENT_RESET_PATH);
+    }
     await supabase.auth.signOut();
     if (type === "signup") return to("/my/login?confirmed=1");
     return to("/login?error=not_allowed");

@@ -25,8 +25,8 @@ function isPublic(pathname: string): boolean {
   if (pathname === "/" || pathname === "/progress") return true;
   // /works·/works/<slug>: 공개 포트폴리오(FLOW-B-FE-01). 공개 + 고객 동의된 사례만 DB 가 준다. 한 단계 아래 주소만
   if (pathname === "/works" || /^\/works\/[^/]+$/.test(pathname)) return true;
-  // /join/<토큰>: 고객 초대 가입, /my/login: 고객 로그인(FLOW-D D2)
-  if (pathname === "/my/login" || /^\/join\/[^/]+$/.test(pathname)) return true;
+  // /join/<토큰>: 고객 초대 가입, /my/login·/my/forgot-password: 고객 로그인·비밀번호 찾기(FLOW-D D2)
+  if (pathname === "/my/login" || pathname === "/my/forgot-password" || /^\/join\/[^/]+$/.test(pathname)) return true;
   return PUBLIC_PATHS.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p));
 }
 

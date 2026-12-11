@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { clientHashOf, clientIpFrom } from "@/features/public-inquiries/server";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { withDownloadName } from "@/server/storage/download-name";
-import { serviceSignedUrlMaker } from "@/server/supabase/service-storage";
+import { serviceSignedUrlMaker, type ServiceSignedUrl } from "@/server/supabase/service-storage";
 import {
   isDocStatus,
   isItemKind,
@@ -179,7 +179,7 @@ export type ProgressFileLinkResult =
   | { ok: false; reason: "invalid" | "not_found" | "rate_limited" | "unavailable" | "error"; message: string };
 
 const FILE_MSG = { ...LOOKUP_MSG, not_found: "파일을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주세요." } as const;
-const fileFailed = (reason: Exclude<ProgressFileLinkResult, { ok: true }>["reason"]): ProgressFileLinkResult => ({ ok: false, reason, message: FILE_MSG[reason] });
+export const fileFailed = (reason: Exclude<ProgressFileLinkResult, { ok: true }>["reason"]): ProgressFileLinkResult => ({ ok: false, reason, message: FILE_MSG[reason] });
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -218,6 +218,11 @@ export async function progressFileLink(refCode: unknown, last4: unknown, itemId:
     if (d.error === "INVALID") return fileFailed("invalid");
     return fileFailed("not_found");
   }
+  return fileLinkOf(sign, d);
+}
+
+/** DB 가 확인해 준 자료(storage_key·file_name)의 5분 링크. 접수번호 조회와 고객 계정(/my)이 같이 쓴다 */
+export async function fileLinkOf(sign: ServiceSignedUrl, d: Record<string, unknown>): Promise<ProgressFileLinkResult> {
   const fileName = String(d.file_name ?? "file");
   const signed = await sign("client-progress", String(d.storage_key), PROGRESS_FILE_LINK_SECONDS);
   if (!signed) {
