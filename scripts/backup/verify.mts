@@ -6,6 +6,7 @@
  * - 확정 견적의 항목 합계를 다시 계산해 고정 금액과 같음
  */
 import { createHash } from "node:crypto";
+import { BUCKET_POLICY, checkBucketCoverage, LIST_BUCKETS_SQL } from "./buckets.mts";
 import { admin, BUCKET, checkTableCoverage, DESIGN_BUCKET, compareCounts, listDbTables, ORPHAN_CHECK_SQL, psql, tableCounts, type Manifest } from "./common.mts";
 
 export async function verify(manifest: Manifest): Promise<void> {
@@ -16,6 +17,7 @@ export async function verify(manifest: Manifest): Promise<void> {
   let tables: string[];
   try {
     tables = checkTableCoverage(listDbTables());
+    checkBucketCoverage(psql(LIST_BUCKETS_SQL).split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
   } catch (e) {
     throw new Error(`복원 검증 실패:\n- 표 목록 대조: ${(e as Error).message}`);
   }
@@ -41,14 +43,16 @@ export async function verify(manifest: Manifest): Promise<void> {
     for (const k of designSum.keys()) if (!backedUp.has(k)) problems.push(`디자인 자산 파일이 백업에 없음: ${k}`);
   }
   for (const f of manifest.files) {
-    const design = f.bucket === DESIGN_BUCKET;
-    const { data, error } = await sb.storage.from(design ? DESIGN_BUCKET : BUCKET).download(f.key);
+    const bucket = f.bucket ?? BUCKET;
+    const { data, error } = await sb.storage.from(bucket).download(f.key);
     if (error || !data) {
-      problems.push(`파일 열기 실패: ${f.key}`);
+      problems.push(`파일 열기 실패: ${bucket}/${f.key}`);
       continue;
     }
     const sha = createHash("sha256").update(Buffer.from(await data.arrayBuffer())).digest("hex");
-    if (sha !== f.sha256 || sha !== (design ? designSum.get(f.key) : dbSum.get(f.key))) problems.push(`파일 체크섬 불일치: ${f.key}`);
+    // DB 에 sha 를 적는 버킷은 DB 값과도 맞춘다. 통째로 받는 버킷(BUCKET_POLICY all)은 백업 목록 값과만 맞춘다
+    const dbSha = bucket === DESIGN_BUCKET ? designSum.get(f.key) : bucket === BUCKET ? dbSum.get(f.key) : BUCKET_POLICY[bucket]?.backup === "all" ? f.sha256 : undefined;
+    if (sha !== f.sha256 || sha !== dbSha) problems.push(`파일 체크섬 불일치: ${bucket}/${f.key}`);
   }
 
   // 확정 견적 금액을 항목에서 다시 계산 (앱 코드와 독립적으로 DB 안에서 같은 규칙으로)

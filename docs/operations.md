@@ -36,6 +36,12 @@ npm run backup:verify -- <백업 폴더>           # 현재 상태와 백업 비
 RESTORE_DRILL_CONFIRM=local npm run backup:restore-drill -- <백업 폴더>   # 로컬 복원 훈련
 ```
 
+- **받는 범위(BACKUP-POST-IMAGES-01):** DB 는 `public`·`auth` 스키마다. 저장소 버킷마다 받을지·뺄지와 이유는 `scripts/backup/buckets.mts` 의 `BUCKET_POLICY` 에 있다. 정책에 없는 버킷이 DB 에 생기면 백업·검증이 시작 전에 멈춘다.
+  - 받음: `source-assets`·`design-assets`(DB 의 크기·sha256 과 맞춰), `autokit-post-images`(통째로. 인스타 `<uid>/insta/`·블로그 `<uid>/blog/` 그림은 지우는 규칙이 없는 영구 자료, 쓰레드 `<uid>/` 는 30일 정리 뒤 남은 것. 받을 때 sha256 을 계산해 목록에 적고 원래 경로·형식 그대로 다시 올린다).
+  - 뺌: `autokit-images`(이미지 분석 원본, 30일 지나면 지우는 임시 파일. 복원하면 분석 기록만 남고 화면이 「30일이 지나 삭제」로 안내), `video-files`(Master 결정 ⑥, 메타만 백업).
+  - **아직 빠짐(별도 결정 대기):** `app` 스키마 표, `client-progress`(고객 진행 파일), `public-cases`(공개 사례 그림). 지금 백업으로 복원하면 이 자료는 비어 있다.
+  - 예전 백업(버킷 칸 없는 목록)도 그대로 검증·복원된다(버킷이 없으면 `source-assets`).
+- **새 프로젝트로 복원할 때 그림 주소:** 자동화 도구 글은 그림을 공개 주소 전체(`https://<프로젝트>.supabase.co/storage/v1/object/public/autokit-post-images/…`)로 적는다. 다른 프로젝트로 옮기면 `autokit_threads_posts.image_url`, `autokit_insta_posts.cover_image_url`, `autokit_insta_post_slides.image_url`·`image_urls`, `autokit_blog_posts.content` 안의 옛 주소를 새 주소로 바꿔야 한다(`replace(칸, '<옛 주소>', '<새 주소>')`). 같은 프로젝트로 되돌릴 때는 필요 없다.
 - 백업 폴더에는 고객 자료가 들어 있다. 암호가 걸린 저장 장치 등 안전한 곳에 두고 공유하지 않는다.
 - 복원 훈련은 **로컬 DB를 비우고** 다시 넣은 뒤 검증한다(행 수·외래키 고아 행·파일 체크섬·견적 금액 재계산). 운영 DB에는 쓰지 않는다.
 - 로컬 복원 훈련 환경에는 `BACKUP_DB_URL`을 넣지 않는다. 원격 DB 주소가 함께 있으면 초기화 전에 중단한다.

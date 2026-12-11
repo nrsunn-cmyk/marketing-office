@@ -10,7 +10,8 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { admin, BUCKET, checkTableCoverage, DESIGN_BUCKET, storedFilePath, listDbTables, resolveBackupTarget, runDump, TABLE_LIST_VERSION, tableCounts, type Manifest, type StoredFile } from "./common.mts";
+import { bucketsToCopyWhole, checkBucketCoverage, LIST_BUCKETS_SQL, listAllObjects } from "./buckets.mts";
+import { admin, BUCKET, checkTableCoverage, DESIGN_BUCKET, storedFilePath, listDbTables, psql, resolveBackupTarget, runDump, TABLE_LIST_VERSION, tableCounts, type Manifest, type StoredFile } from "./common.mts";
 
 const out = process.argv[2];
 if (!out) {
@@ -28,8 +29,11 @@ try {
 console.log(`백업 대상: ${target.kind === "local" ? "로컬 시험 DB" : `운영 프로젝트 ${target.label}`}`);
 // BACKUP-P2-TABLES-01: 대상 DB 의 public 표가 모두 백업 목록에 있는지 먼저 확인한다(누락이면 폴더도 만들지 않고 멈춤)
 let tables: string[];
+const dbBuckets = () => psql(LIST_BUCKETS_SQL).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 try {
   tables = checkTableCoverage(listDbTables());
+  // BACKUP-POST-IMAGES-01: 버킷마다 받을지·뺄지가 정해져 있는지(새 버킷이면 멈춤)
+  checkBucketCoverage(dbBuckets());
 } catch (e) {
   console.error(`백업을 시작하지 않았습니다: ${(e as Error).message}`);
   process.exit(1);
@@ -76,6 +80,20 @@ if (tables.includes("design_asset_versions")) {
     const sha = createHash("sha256").update(buf).digest("hex");
     if (sha !== v.sha256 || buf.length !== Number(v.file_size_bytes)) throw new Error(`디자인 자산 파일 크기·체크섬 불일치: ${v.storage_key}`);
     const f: StoredFile = { bucket: DESIGN_BUCKET, key: v.storage_key, mime: v.mime_type, bytes: buf.length, sha256: sha };
+    const path = join(out, "files", storedFilePath(f));
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, buf);
+    files.push(f);
+  }
+}
+
+// 2-3) 버킷 전체를 받는 버킷(BACKUP-POST-IMAGES-01, 지금은 autokit-post-images). 크기·sha 를 적은 DB 칸이 없어 받으면서 계산한다
+for (const bucket of bucketsToCopyWhole(dbBuckets())) {
+  for (const o of await listAllObjects(sb, bucket)) {
+    const { data, error: dlError } = await sb.storage.from(bucket).download(o.key);
+    if (dlError || !data) throw new Error(`파일 받기 실패: ${bucket}/${o.key}: ${dlError?.message}`);
+    const buf = Buffer.from(await data.arrayBuffer());
+    const f: StoredFile = { bucket, key: o.key, mime: o.mime, bytes: buf.length, sha256: createHash("sha256").update(buf).digest("hex") };
     const path = join(out, "files", storedFilePath(f));
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, buf);
