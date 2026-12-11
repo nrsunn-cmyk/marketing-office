@@ -4,12 +4,13 @@
  * 구조를 끝까지 읽지 못하면 null — 부르는 쪽은 원본을 보내지 않고 거절한다(빼지 못한 채 보내는 것보다 안전).
  */
 import type { ImageAnalysisMime } from ".";
+import { readOrientation, withOrientation } from "./orientation";
 
+/** 부가 정보를 모두 지운 뒤, 사진 방향 값(2~8)만 다시 넣는다(IMAGE-ANALYSIS-ORIENT-01, 주인님 8번 승인) */
 export function stripImageMetadata(mime: ImageAnalysisMime, bytes: Uint8Array): Uint8Array | null {
   try {
-    if (mime === "image/jpeg") return stripJpeg(bytes);
-    if (mime === "image/png") return stripPng(bytes);
-    return stripWebp(bytes);
+    const clean = mime === "image/jpeg" ? stripJpeg(bytes) : mime === "image/png" ? stripPng(bytes) : stripWebp(bytes);
+    return clean && withOrientation(mime, clean, readOrientation(mime, bytes));
   } catch {
     return null;
   }
