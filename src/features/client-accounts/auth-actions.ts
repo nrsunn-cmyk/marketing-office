@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { fieldErrors, type FormState } from "@/app/_components/form-state";
-import { loginInputSchema, signupInputSchema } from "@/contracts";
+import { loginEmailSchema, loginInputSchema, passwordPairSchema, signupInputSchema } from "@/contracts";
 import { siteUrl } from "@/server/env";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { ACCEPT_MSG, CLIENT_JOIN_PATH, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent } from "./server";
@@ -14,6 +14,7 @@ import { ACCEPT_MSG, CLIENT_JOIN_PATH, acceptClientInvite, myClientAccount, reco
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 const normEmail = (fd: FormData) => text(fd, "email").trim().toLowerCase();
+const WEAK_PASSWORD = "비밀번호가 너무 쉽습니다. 영문과 숫자를 섞어 8자 이상으로 정해 주세요.";
 const TRY_LATER = "잠시 후 다시 시도해 주세요.";
 
 /** 동의 체크 두 칸. 빠진 칸만 오류로 돌려준다 */
@@ -46,7 +47,7 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
   // 이미 가입된 이메일인지 알려 주지 않는다(업무 가입과 같음)
   if (error && error.code !== "user_already_exists") {
     console.error("[clientSignup]", error.status, error.code);
-    if (error.code === "weak_password") return { errors: { password: "비밀번호가 너무 쉽습니다. 영문과 숫자를 섞어 8자 이상으로 정해 주세요." } };
+    if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
     if (error.status === 429) return { message: `메일 발송 한도에 걸렸습니다. ${TRY_LATER}` };
     return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
   }
@@ -89,6 +90,33 @@ export async function clientAcceptInviteAction(_prev: FormState, fd: FormData): 
   const r = await acceptClientInvite(text(fd, "token"));
   if (!r.ok) return { message: r.message };
   redirect("/my");
+}
+
+/** /my/forgot-password. 칸: email. 계정이 있는지, 한도에 걸렸는지 알려 주지 않는다(같은 안내로 보낸다) */
+export async function clientForgotPasswordAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = loginEmailSchema.safeParse(normEmail(fd));
+  if (!parsed.success) return { errors: { email: parsed.error.issues[0]!.message } };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
+  if (error) console.error("[clientForgot]", error.status, error.code);
+  redirect("/my/forgot-password?sent=1");
+}
+
+/** /my/reset-password. 칸: password, passwordConfirm. 메일 링크로 로그인된 고객만 */
+export async function clientResetPasswordAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await myClientAccount();
+  if (!me?.client || me.suspended) redirect("/my/login");
+  const parsed = passwordPairSchema.safeParse({ password: text(fd, "password"), passwordConfirm: text(fd, "passwordConfirm") });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error.issues) };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "same_password") return { errors: { password: "지금 쓰는 비밀번호와 다른 비밀번호로 정해 주세요." } };
+    if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
+    console.error("[clientReset]", error.status, error.code);
+    return { message: `비밀번호를 바꾸지 못했습니다. ${TRY_LATER}` };
+  }
+  return { ok: true, message: "비밀번호를 바꿨습니다. 다음부터 새 비밀번호로 로그인해 주세요." };
 }
 
 export async function clientSignOutAction(): Promise<void> {

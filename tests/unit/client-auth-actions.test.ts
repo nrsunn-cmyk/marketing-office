@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** FLOW-D D2: 고객 가입·로그인 서버 동작. Supabase·DB 함수는 흉내 낸다 */
-const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn() }));
+const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn(), forgot: vi.fn(), update: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`이동:${u}`); } }));
-vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut } }) }));
+vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut, resetPasswordForEmail: M.forgot, updateUser: M.update } }) }));
 vi.mock("@/features/client-accounts/server", () => ({
   ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
 }));
-const { clientSignupAction, clientLoginAction, clientAcceptInviteAction } = await import("@/features/client-accounts/auth-actions");
+const { clientSignupAction, clientLoginAction, clientAcceptInviteAction, clientForgotPasswordAction, clientResetPasswordAction } = await import("@/features/client-accounts/auth-actions");
 
 const T = "a".repeat(43);
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
@@ -78,4 +78,31 @@ it("로그인한 채 연결하기: 본인 동의를 남긴 뒤에만 연결하�
   await expect(clientAcceptInviteAction({}, fd(agreed))).rejects.toThrow("이동:/my");
   expect(M.mine).toHaveBeenLastCalledWith(T, "t1", "p1");
   expect(M.consent).not.toHaveBeenCalled();
+});
+
+describe("고객 비밀번호 재설정", () => {
+  it("요청: 성공이든 한도·오류든 같은 안내로 보내고, 잘못된 이메일은 보내지 않는다", async () => {
+    expect((await clientForgotPasswordAction({}, fd({ email: "x" }))).errors).toHaveProperty("email");
+    expect(M.forgot).not.toHaveBeenCalled();
+    for (const error of [null, { status: 429, code: "over_email_send_rate_limit" }]) {
+      M.forgot.mockResolvedValue({ error });
+      await expect(clientForgotPasswordAction({}, fd({ email: " C@Example.com " }))).rejects.toThrow("이동:/my/forgot-password?sent=1");
+    }
+    expect(M.forgot).toHaveBeenCalledWith("c@example.com", { redirectTo: "http://localhost:3000/auth/callback?next=/reset-password" });
+  });
+  it("변경: 고객이 아니거나 정지·확인 실패면 바꾸지 않고 로그인으로, 고객만 바꾼다", async () => {
+    const pw = { password: "abcd1234", passwordConfirm: "abcd1234" };
+    for (const v of [null, { client: false, suspended: false }, { client: true, suspended: true }]) {
+      M.me.mockResolvedValue(v);
+      await expect(clientResetPasswordAction({}, fd(pw))).rejects.toThrow("이동:/my/login");
+    }
+    M.me.mockResolvedValue({ client: true, suspended: false });
+    expect((await clientResetPasswordAction({}, fd({ ...pw, passwordConfirm: "다름" }))).errors).toHaveProperty("passwordConfirm");
+    expect(M.update).not.toHaveBeenCalled();
+    M.update.mockResolvedValue({ error: { code: "same_password" } });
+    expect((await clientResetPasswordAction({}, fd(pw))).errors).toHaveProperty("password");
+    M.update.mockResolvedValue({ error: null });
+    expect((await clientResetPasswordAction({}, fd(pw))).ok).toBe(true);
+    expect(M.update).toHaveBeenLastCalledWith({ password: "abcd1234" });
+  });
 });

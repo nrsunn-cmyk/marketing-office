@@ -171,8 +171,8 @@ describe("Proxy 고객 영역 가르기(FLOW-D D2)", () => {
   const path = (r: Response) => new URL(r.headers.get("location") ?? "http://x/none").pathname;
 
   it("비로그인: /join/<토큰>·/my/login 은 열리고 /my 아래는 /my/login 으로", async () => {
-    for (const p of [`/join/${T}`, "/my/login"]) expect((await proxy(req(p))).status, p).toBe(200);
-    for (const p of ["/my", "/my/x"]) expect(path(await proxy(req(p))), p).toBe("/my/login");
+    for (const p of [`/join/${T}`, "/my/login", "/my/forgot-password"]) expect((await proxy(req(p))).status, p).toBe(200);
+    for (const p of ["/my", "/my/x", "/my/reset-password"]) expect(path(await proxy(req(p))), p).toBe("/my/login");
     for (const p of ["/join", `/join/${T}/x`, "/myx"]) expect(path(await proxy(req(p))), p).toBe("/login");
   });
 
