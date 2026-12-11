@@ -46,9 +46,18 @@ const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
     items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }],
   },
 ];
+/** 자동화 도구(AUTOKIT-RESTORE-01). href 가 없으면 아직 옮기는 중이라 「예정」 자리만 보인다 */
+const AUTOKIT: readonly { label: string; href?: string }[] = [
+  { label: "쓰레드", href: "/admin/autokit/threads" },
+  { label: "인스타", href: "/admin/autokit/insta" },
+  { label: "블로그", href: "/admin/autokit/blog" },
+  { label: "이미지 분석", href: "/admin/autokit/image" },
+  { label: "음악 분석", href: "/admin/autokit/audio" },
+  { label: "영상 분석", href: "/admin/autokit/video" },
+];
 const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
 
-export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs";
+export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
 
 /** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
 export const ADMIN_PURPOSE: Record<AdminHref, string> = {
@@ -63,6 +72,12 @@ export const ADMIN_PURPOSE: Record<AdminHref, string> = {
   "/admin/usage": "기간별 업무실의 작업·결과물·브리프·AI 문구·자료 수와 AI 실행 횟수·예상 비용·월 상한(80% 경고)을 확인합니다.",
   "/admin/p3": "내부 마케팅 업무실의 프로젝트별 제작 브리프·홈페이지 문구 작성 상태와 한도·경고 건수를 집계해 봅니다.",
   "/admin/p4": "내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.",
+  "/admin/autokit/threads": "쓰레드에 올릴 주제를 모아 AI로 글과 이미지를 만들고, 연결한 본인 계정에 즉시 또는 예약으로 게시합니다.",
+  "/admin/autokit/insta": "인스타그램에 올릴 주제를 모아 AI로 캡션과 이미지(1장 또는 카드뉴스 4장)를 만들고, 연결한 본인 계정에 즉시 또는 예약으로 게시합니다.",
+  "/admin/autokit/blog": "네이버 블로그에 올릴 주제를 모아 AI로 글과 이미지를 만들고 다듬은 뒤, 크롬 확장이 네이버 글쓰기 화면에 대신 입력합니다(마지막 발행은 직접).",
+  "/admin/autokit/image": "이미지 한 장의 카메라·조명·색감·스타일을 분석해 재현용 프롬프트를 만들고, 시험 생성한 결과를 원본과 비교합니다.",
+  "/admin/autokit/audio": "음원이나 녹음 파일을 올려 장르·조성·구조와 Suno 프롬프트, 또는 화자별 전사와 회의록을 얻습니다.",
+  "/admin/autokit/video": "조회수가 잘 나온 쇼츠를 찾아 구조를 분석하고, 새 소재·대본·이미지와 영상 프롬프트까지 만듭니다.",
   "/admin/dev-docs": "AI 개발팀(CLI)의 작업 지침·진행 동기화·개발 승인을 관리하는 개발자 전용 도구입니다.",
 };
 
@@ -168,6 +183,22 @@ export function AdminHeader({
                   {i < FLOW.length - 1 && (
                     <span className={ad.flowArrow} aria-hidden="true">
                       →
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className={ad.navRow}>
+            <span className={ad.navGroupLabel}>자동화 도구</span>
+            <ul className={ad.tabs}>
+              {AUTOKIT.map((t) => (
+                <li key={t.label}>
+                  {t.href ? (
+                    <NavTab item={{ href: t.href, label: t.label }} current={current} />
+                  ) : (
+                    <span className={`${ad.tab} ${ad.navPillSoon}`} aria-disabled="true">
+                      {t.label} <span className={ad.soonBadge}>예정</span>
                     </span>
                   )}
                 </li>
