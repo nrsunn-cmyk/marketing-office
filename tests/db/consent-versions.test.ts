@@ -48,15 +48,16 @@ describe("동의 판", () => {
     await expectDbError(list(ownerId), /FORBIDDEN/);
     await expectDbError(asUser(db, ownerId, (tx) => tx.query("select * from app.public_inquiry_consent_versions")), /permission denied/);
   });
-  it("최신 순 두 판, 판별 동의 건수", async () => {
+  it("최신 순 세 판, 판별 동의 건수", async () => {
     await submit();
     await submit();
     const v = await list();
     expect(v.map((x) => [x.version, x.known, x.inquiryCount])).toEqual([
-      ["privacy-v2-20261124", true, 2],
+      ["privacy-v3-20261211", true, 2],
+      ["privacy-v2-20261124", true, 0],
       ["privacy-v1-20261123", true, 0],
     ]);
-    expect(v[1]!.retention).toBe("접수일로부터 1년 보관 후 파기 (관계 법령에 따라 보존이 필요한 경우 해당 기간 보관)");
+    expect(v[2]!.retention).toBe("접수일로부터 1년 보관 후 파기 (관계 법령에 따라 보존이 필요한 경우 해당 기간 보관)");
   });
   it("표에 없는 판 이름으로 들어온 상담도 known=false 로 보인다", async () => {
     await db.query("update public.public_inquiries set consent_version = 'privacy-v0-legacy' where id = (select id from public.public_inquiries limit 1)");
