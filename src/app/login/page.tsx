@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { safeReturnPath } from "@/server/auth/redirect";
@@ -60,6 +61,16 @@ async function LoginStatus({ searchParams }: { searchParams: PageProps<"/login">
       {error && (
         <p className={s.error} role="alert">
           {error}
+        </p>
+      )}
+      {/* 만료된 메일 링크는 누구 것인지 알 수 없어 고객도 이 화면으로 온다(FLOW-D-CLIENT-RESET-01) */}
+      {params.error === "link_invalid" && (
+        <p className={s.help}>
+          고객 계정이라면{" "}
+          <Link href="/my/login" className={s.link}>
+            고객 로그인
+          </Link>
+          에서 다시 시도해 주세요.
         </p>
       )}
     </div>

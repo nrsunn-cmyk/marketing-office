@@ -1,0 +1,127 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { fieldErrors, type FormState } from "@/app/_components/form-state";
+import { loginEmailSchema, loginInputSchema, passwordPairSchema, signupInputSchema } from "@/contracts";
+import { siteUrl } from "@/server/env";
+import { createSupabaseServerClient } from "@/server/supabase/server";
+import { ACCEPT_MSG, CLIENT_JOIN_PATH, CLIENT_SUSPENDED_MSG, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent } from "./server";
+
+/**
+ * 고객 가입·로그인(FLOW-D D2). 업무용 src/app/login/actions.ts 는 ALLOWED_USER_EMAILS 밖을 거절하므로 따로 둔다.
+ * 가입은 열린 초대가 있는 이메일만 DB 트리거가 허용하고, 고객이 되는 것(초대 수락)과 동의 확인도 DB 가 한다.
+ */
+
+const text = (fd: FormData, k: string) => String(fd.get(k) ?? "");
+const normEmail = (fd: FormData) => text(fd, "email").trim().toLowerCase();
+const WEAK_PASSWORD = "비밀번호가 너무 쉽습니다. 영문과 숫자를 섞어 8자 이상으로 정해 주세요.";
+const TRY_LATER = "잠시 후 다시 시도해 주세요.";
+
+/** 동의 체크 두 칸. 빠진 칸만 오류로 돌려준다 */
+function missingConsent(fd: FormData): Record<string, string> {
+  return {
+    ...(text(fd, "agreeTerms") === "on" ? {} : { agreeTerms: "이용약관에 동의해 주세요." }),
+    ...(text(fd, "agreePrivacy") === "on" ? {} : { agreePrivacy: "개인정보 수집·이용에 동의해 주세요." }),
+  };
+}
+/** record: 가입 전이면 링크로(recordClientConsent), 로그인했으면 본인 계정으로(recordMyClientConsent) */
+async function saveConsent(fd: FormData, record: typeof recordMyClientConsent): Promise<FormState | null> {
+  const r = await record(text(fd, "token"), text(fd, "termsVersion"), text(fd, "privacyVersion"));
+  if (r.ok) return null;
+  if (r.reason === "version") return { message: "동의 문구가 바뀌었습니다. 화면을 새로 고쳐 다시 확인해 주세요." };
+  return { message: ACCEPT_MSG[r.reason] };
+}
+
+/** /join/<토큰> 가입. 칸: token, email, password, passwordConfirm + 동의 칸 4개 */
+export async function clientSignupAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = signupInputSchema.safeParse({ email: normEmail(fd), password: text(fd, "password"), passwordConfirm: text(fd, "passwordConfirm") });
+  const errors = { ...(parsed.success ? {} : fieldErrors(parsed.error.issues)), ...missingConsent(fd) };
+  if (!parsed.success || Object.keys(errors).length) return { errors };
+  const bad = await saveConsent(fd, recordClientConsent);
+  if (bad) return bad;
+
+  const join = `${CLIENT_JOIN_PATH}${text(fd, "token")}`;
+  const { email, password } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl()}/auth/callback?next=${join}` } });
+  // 이미 가입된 이메일인지 알려 주지 않는다(업무 가입과 같음)
+  if (error && error.code !== "user_already_exists") {
+    console.error("[clientSignup]", error.status, error.code);
+    if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
+    if (error.status === 429) return { message: `메일 발송 한도에 걸렸습니다. ${TRY_LATER}` };
+    return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
+  }
+  // 메일 확인을 끈 환경에서는 바로 로그인된다
+  if (data?.session && !(await saveConsent(fd, recordMyClientConsent)) && (await acceptClientInvite(text(fd, "token"))).ok) redirect("/my");
+  redirect(`${join}?sent=1`);
+}
+
+/** /my/login·/join/<토큰> 로그인. 칸: email, password, token(초대 화면에서만). 고객이 아니면 이 브라우저에서만 로그아웃한다 */
+export async function clientLoginAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = loginInputSchema.safeParse({ email: normEmail(fd), password: text(fd, "password") });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error.issues) };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    if (error.code === "email_not_confirmed") return { message: "메일 인증이 아직 끝나지 않았습니다. 가입할 때 받은 메일의 링크를 눌러 주세요." };
+    if (error.code === "invalid_credentials") return { message: "이메일 또는 비밀번호가 올바르지 않습니다." };
+    console.error("[clientLogin]", error.status, error.code);
+    return { message: error.status === 429 ? `요청이 너무 많습니다. ${TRY_LATER}` : `로그인하지 못했습니다. ${TRY_LATER}` };
+  }
+  const token = text(fd, "token");
+  const accepted = token ? await acceptClientInvite(token) : null;
+  if (accepted?.ok) redirect("/my");
+  // 동의만 남았으면 로그인을 살려 초대 화면에서 동의하게 한다(초대 이메일과 같은 것이 이미 확인된 사람)
+  if (accepted?.reason === "consent") redirect(`${CLIENT_JOIN_PATH}${token}`);
+  const me = await myClientAccount();
+  // 이미 고객이면 이번 초대 연결만 실패한 것이라 로그인은 살린다
+  if (me?.client) redirect(accepted ? `/my?invite=${accepted.reason}` : "/my");
+  await supabase.auth.signOut({ scope: "local" });
+  if (me?.suspended) return { message: CLIENT_SUSPENDED_MSG };
+  if (!me) return { message: `로그인하지 못했습니다. ${TRY_LATER} 계속되면 나다움에 문의해 주세요.` };
+  return { message: accepted ? accepted.message : "고객 계정이 아닙니다. 처음이라면 받은 초대 링크로 들어와 주세요." };
+}
+
+/** 로그인한 채 /join/<토큰> 에 온 사람의 「연결하기」. 칸: token + 동의 칸 4개. 본인 동의를 남긴 뒤에만 연결한다 */
+export async function clientAcceptInviteAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const errors = missingConsent(fd);
+  if (Object.keys(errors).length) return { errors };
+  const bad = await saveConsent(fd, recordMyClientConsent);
+  if (bad) return bad;
+  const r = await acceptClientInvite(text(fd, "token"));
+  if (!r.ok) return { message: r.message };
+  redirect("/my");
+}
+
+/** /my/forgot-password. 칸: email. 계정이 있는지, 한도에 걸렸는지 알려 주지 않는다(같은 안내로 보낸다) */
+export async function clientForgotPasswordAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = loginEmailSchema.safeParse(normEmail(fd));
+  if (!parsed.success) return { errors: { email: parsed.error.issues[0]!.message } };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
+  if (error) console.error("[clientForgot]", error.status, error.code);
+  redirect("/my/forgot-password?sent=1");
+}
+
+/** /my/reset-password. 칸: password, passwordConfirm. 메일 링크로 로그인된 고객만 */
+export async function clientResetPasswordAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await myClientAccount();
+  if (!me?.client || me.suspended) redirect("/my/login");
+  const parsed = passwordPairSchema.safeParse({ password: text(fd, "password"), passwordConfirm: text(fd, "passwordConfirm") });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error.issues) };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "same_password") return { errors: { password: "지금 쓰는 비밀번호와 다른 비밀번호로 정해 주세요." } };
+    if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
+    console.error("[clientReset]", error.status, error.code);
+    return { message: `비밀번호를 바꾸지 못했습니다. ${TRY_LATER}` };
+  }
+  return { ok: true, message: "비밀번호를 바꿨습니다. 다음부터 새 비밀번호로 로그인해 주세요." };
+}
+
+export async function clientSignOutAction(): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/my/login");
+}
