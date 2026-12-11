@@ -23,6 +23,8 @@ function isPublic(pathname: string): boolean {
   if (pathname === "/" || pathname === "/progress") return true;
   // /works·/works/<slug>: 공개 포트폴리오(FLOW-B-FE-01). 공개 + 고객 동의된 사례만 DB 가 준다. 한 단계 아래 주소만
   if (pathname === "/works" || /^\/works\/[^/]+$/.test(pathname)) return true;
+  // 개인정보 처리방침·이용약관(LEGAL-PRIVACY-TERMS-FE-01). 문안 확정 전에는 화면이 404 를 낸다. 정확히 일치만
+  if (pathname === "/privacy" || pathname === "/terms") return true;
   return PUBLIC_PATHS.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p));
 }
 

@@ -159,6 +159,11 @@ describe("Proxy 로그인 돌아갈 주소(next)", () => {
     }
   });
 
+  it("/privacy·/terms 는 로그인 없이 연다(LEGAL-PRIVACY-TERMS-FE-01). 비슷한 주소는 그대로 /login", async () => {
+    for (const p of ["/privacy", "/terms", "/privacy?x=1"]) expect((await proxy(req(p))).status, p).toBe(200);
+    for (const p of ["/privacy/x", "/terms/x", "/termsx", "/privacyx", "/admin/terms"]) expect((await proxy(req(p))).status, p).toBe(307);
+  });
+
   it("공개 포트폴리오 /works·/works/<slug> 는 로그인 없이 연다(FLOW-B-FE-01). 더 깊은 주소·비슷한 주소는 그대로 /login", async () => {
     for (const p of ["/works", "/works/acme-home"]) expect((await proxy(req(p))).status, p).toBe(200);
     for (const p of ["/works/a/b", "/worksx", "/admin/works"]) expect((await proxy(req(p))).status, p).toBe(307);
