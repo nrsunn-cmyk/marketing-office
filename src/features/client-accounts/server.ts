@@ -22,8 +22,10 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-async function call(fn: string, args: Record<string, unknown> = {}) {
-  const sb = (await createSupabaseServerClient()) as unknown as Rpc;
+/** 초대 화면이 DB 를 기다리는 한도 */
+const JOIN_WAIT_MS = 4000;
+async function call(fn: string, args: Record<string, unknown> = {}, timeoutMs?: number) {
+  const sb = (await createSupabaseServerClient({ timeoutMs })) as unknown as Rpc;
   return sb.rpc(fn, args);
 }
 
@@ -36,10 +38,10 @@ export const CLIENT_JOIN_PATH = "/join/";
 /** /join/<토큰> 화면: 쓸 수 있는 링크인지(이유는 나누지 않는다) */
 export async function checkClientInvite(token: unknown): Promise<{ ok: true; emailMasked: string; companyName: string } | { ok: false }> {
   if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false };
-  const { data, error } = await call("public_check_client_invite", { p_token_hash: inviteTokenHash(token) });
+  const { data, error } = await call("public_check_client_invite", { p_token_hash: inviteTokenHash(token) }, JOIN_WAIT_MS);
   if (error) {
     console.error("[checkClientInvite]", error.code ?? "UNKNOWN");
-    return { ok: false };
+    throw new Error("INVITE_CHECK_FAILED"); // 장애를 「쓸 수 없는 링크」로 알리지 않고 다시 시도하는 오류 화면을 보인다
   }
   const d = (data ?? {}) as Record<string, unknown>;
   return d.ok === true ? { ok: true, emailMasked: String(d.email_masked ?? ""), companyName: String(d.company_name ?? "") } : { ok: false };
@@ -74,7 +76,7 @@ export interface ClientConsentText {
 }
 /** 가입 화면에 보일 필수 동의 2종. 문구가 아직 없거나 오류면 null → 화면은 가입 칸을 닫는다 */
 export async function clientConsentTexts(): Promise<{ terms: ClientConsentText; privacy: ClientConsentText } | null> {
-  const { data, error } = await call("public_client_consent_texts");
+  const { data, error } = await call("public_client_consent_texts", {}, JOIN_WAIT_MS);
   if (error) {
     console.error("[clientConsentTexts]", error.code ?? "UNKNOWN");
     return null;
