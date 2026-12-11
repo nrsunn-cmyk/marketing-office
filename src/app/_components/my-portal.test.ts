@@ -10,6 +10,7 @@ vi.mock("@/features/client-accounts/server", () => S);
 vi.mock("next/cache", () => ({ revalidatePath: S.revalidatePath, updateTag: S.updateTag, cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("./nadaum-brand/works-data", () => ({ PUBLIC_CASES_TAG: "public-cases" }));
 
+const { MY_LOST, keepOnThrow } = await import("./my-form");
 const { MyNotice, MyPortal } = await import("./my-portal");
 const A = await import("../(brand)/my/actions");
 
@@ -93,6 +94,10 @@ describe("FLOW-D /my 동작", () => {
     S.myReview.mockResolvedValue({ ok: false, reason: "stale", message: "바뀜" });
     expect(await A.myReviewAction({}, fd({ intent: "revise" }))).toEqual({ message: "바뀜" });
     expect(S.revalidatePath).not.toHaveBeenCalled();
+  });
+  it("폼: 로그인이 풀려 동작이 던져도 안내로 바꾼다(쓴 글 유지)", async () => {
+    expect(await keepOnThrow(async () => { throw new Error("x"); })({}, new FormData())).toEqual({ message: MY_LOST });
+    expect(await keepOnThrow(async () => ({ ok: true }))({}, new FormData())).toEqual({ ok: true });
   });
   it("파일 받기: 성공은 그대로, 실패는 문구만", async () => {
     const link = { ok: true, url: "https://x/f", fileName: "f", expiresIn: 300 };
