@@ -22,6 +22,27 @@ const APP_DIRECT_WRITES: Record<string, string[]> = {
   project_profiles: ["INSERT"],
   supplier_profiles: ["INSERT"],
   tasks: ["INSERT"],
+  // AUTOKIT-RESTORE-01: 관리자 자동화 도구. 본인 행이면서 admin_whoami() 인 사람만 쓰는 RLS 로 막는다(tests/db/autokit.test.ts)
+  autokit_api_keys: ["DELETE", "INSERT", "UPDATE"],
+  autokit_blog_authors: ["DELETE", "INSERT", "UPDATE"],
+  autokit_blog_candidates: ["DELETE", "INSERT", "UPDATE"],
+  autokit_blog_categories: ["DELETE", "INSERT", "UPDATE"],
+  autokit_blog_extension_tokens: ["DELETE", "INSERT", "UPDATE"],
+  autokit_blog_post_categories: ["DELETE", "INSERT", "UPDATE"],
+  autokit_blog_posts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_insta_accounts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_insta_candidates: ["DELETE", "INSERT", "UPDATE"],
+  autokit_insta_post_slides: ["DELETE", "INSERT", "UPDATE"],
+  autokit_insta_posts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_member_scheduler: ["DELETE", "INSERT", "UPDATE"],
+  autokit_newsblur_accounts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_sda_analyses: ["DELETE", "INSERT", "UPDATE"],
+  autokit_svs_projects: ["DELETE", "INSERT", "UPDATE"],
+  autokit_svs_saved_prompts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_threads_accounts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_threads_candidates: ["DELETE", "INSERT", "UPDATE"],
+  autokit_threads_categories: ["DELETE", "INSERT", "UPDATE"],
+  autokit_threads_posts: ["DELETE", "INSERT", "UPDATE"],
 };
 
 describe("authenticated 쓰기 권한", () => {

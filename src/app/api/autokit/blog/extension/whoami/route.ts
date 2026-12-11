@@ -1,0 +1,16 @@
+import { extensionRpc, extensionToken, unauthorized } from "@/features/autokit/blog/extension-api";
+import { privateJson } from "@/features/autokit/blog/utils/privateResponse";
+import { APP_VERSION } from "@/features/autokit/blog/utils/version";
+
+/** 크롬 확장 연결 확인 */
+export async function GET(request: Request) {
+  const token = extensionToken(request);
+  if (!token) return unauthorized();
+  try {
+    const email = await extensionRpc<string>("me", token);
+    if (!email) return unauthorized();
+    return privateJson({ email, isAdmin: true, latestVersion: APP_VERSION, downloadUrl: "/admin/autokit/blog/api/extension-zip" });
+  } catch {
+    return privateJson({ error: "연결을 확인하지 못했습니다." }, { status: 503 });
+  }
+}

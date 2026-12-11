@@ -1,0 +1,809 @@
+/*
+ * 자동화 도구 전용 Tailwind. 원본 화면을 그대로 보이게 하되 다른 관리자 화면은 건드리지 않는다.
+ * - 테마 변수는 inline reference 라 :root 에 아무것도 심지 않고, preflight(전역 초기화)는 .autokit 안에만 둔다
+ * - important: 앱 전역 a·h1 규칙이 유틸리티를 이기지 않게 한다
+ */
+@import "tailwindcss/theme.css" theme(inline reference);
+@import "tailwindcss/utilities.css" important source(none);
+@source "./";
+@source "../../../features/autokit";
+
+.autokit { line-height: 1.5; }
+:where(.autokit) :where(*, ::before, ::after) { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+:where(.autokit) :where(h1, h2, h3, h4) { font-size: inherit; font-weight: inherit; }
+.autokit a { color: inherit; text-decoration: inherit; }
+:where(.autokit) :where(button, input, select, textarea) { font: inherit; color: inherit; background: transparent; border-radius: 0; }
+:where(.autokit) :where(button) { cursor: pointer; }
+:where(.autokit) :where(ul, ol) { list-style: none; }
+:where(.autokit) :where(img, svg, video, canvas) { display: block; vertical-align: middle; }
+:where(.autokit) :where(img, video) { max-width: 100%; height: auto; }
+:where(.autokit) :where(table) { border-collapse: collapse; }
+
+/* 이미지 분석: 원본 globals.css 의 어두운 톤 */
+.ak-image { background: #0c0f17; color: #f8fafc; }
+.ak-image {
+  /* 다크 아틀리에 스타일 DNA 랩 덮어쓰기 */
+  & .bg-gray-50\/60,
+  & .bg-gray-50,
+  & .bg-neutral-50 {
+    background-color: #0c0f17 !important;
+  }
+  
+  & .bg-white {
+    background-color: #131824 !important;
+  }
+  
+  & .bg-neutral-100,
+  & .bg-gray-100 {
+    background-color: #182030 !important;
+  }
+  
+  & .hover\:bg-neutral-50:hover,
+  & .hover\:bg-gray-50:hover {
+    background-color: #182030 !important;
+  }
+  
+  & .hover\:bg-neutral-100:hover,
+  & .hover\:bg-gray-100:hover {
+    background-color: #222d42 !important;
+  }
+  
+  & .border-neutral-200,
+  & .border-gray-200,
+  & .border-slate-200,
+  & .border-neutral-100,
+  & .border-gray-100 {
+    border-color: #222d42 !important;
+  }
+  
+  & .text-neutral-900,
+  & .text-gray-900,
+  & .text-slate-900 {
+    color: #f8fafc !important;
+  }
+  
+  & .text-neutral-800,
+  & .text-gray-800,
+  & .text-neutral-700,
+  & .text-gray-700 {
+    color: #e2e8f0 !important;
+  }
+  
+  & .text-neutral-600,
+  & .text-gray-600,
+  & .text-neutral-500,
+  & .text-gray-500 {
+    color: #94a3b8 !important;
+  }
+  
+  & .text-neutral-400,
+  & .text-gray-400 {
+    color: #8b9ab0 !important;
+  }
+  
+  /* 폼 요소 다크화 */
+  & input, & textarea, & select {
+    background-color: #182030 !important;
+    color: #f8fafc !important;
+    border-color: #2e3b55 !important;
+  }
+  
+  & input:focus, & textarea:focus, & select:focus {
+    border-color: #06b6d4 !important;
+    outline: none;
+  }
+
+  /* 원본이 빠뜨린 slate·연보라 계열도 어두운 톤으로(밝은 배경에 흐린 글자가 되던 곳) */
+  & .bg-slate-50, & [class*="bg-slate-50/"], & .bg-slate-100, & [class*="bg-slate-100/"], & .bg-violet-50, & [class*="bg-violet-50/"] { background-color: #182030 !important; }
+  & .text-slate-800, & .text-slate-700 { color: #e2e8f0 !important; }
+  & .text-slate-600, & .text-slate-500 { color: #94a3b8 !important; }
+  & .text-violet-700, & .text-violet-800 { color: #c4b5fd !important; }
+}
+
+/* 음악 분석: 원본 globals.css 의 네온 어두운 톤 */
+.ak-audio {
+  --brand: #00f0ff;
+  --brand-glow: rgba(0, 240, 255, 0.25);
+  background: #060911;
+  color: #f1f5f9;
+  color-scheme: dark;
+  & .neon-border {
+    border-color: var(--brand);
+    box-shadow: 0 0 15px var(--brand-glow);
+  }
+
+  & .neon-text {
+    color: var(--brand);
+    text-shadow: 0 0 8px var(--brand-glow);
+  }
+
+  & .studio-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    background: linear-gradient(135deg, #0d1627 0%, #080d1a 50%, #050811 100%);
+    box-shadow: 0 0 35px rgba(0, 240, 255, 0.12);
+  }
+
+  & .studio-hero::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  & .kpi-card {
+    border-radius: 0.75rem;
+    border: 1px solid #1a2333;
+    background-color: #0d121f;
+    padding: 1rem;
+    transition: all 0.2s ease-in-out;
+  }
+
+  & .kpi-card:hover {
+    border-color: rgba(0, 240, 255, 0.4);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.1);
+  }
+
+  & .console-card {
+    border-radius: 1rem;
+    border: 1px solid #1a2333;
+    background-color: #0d121f;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar-track {
+    background: #060911;
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #1e293b;
+    border-radius: 20px;
+  }
+
+  & .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #334155;
+  }
+
+
+  & .animate-fadeIn {
+    animation: akFadeIn 0.25s ease-out forwards;
+  }
+
+  /* FAQ 아코디언 스타일 */
+  & .gd-faq[open] summary {
+    border-bottom: 1px solid #1a2333;
+    color: #00f0ff;
+  }
+
+  & .gd-faq summary::-webkit-details-marker {
+    display: none;
+  }
+}
+@keyframes akFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 영상 분석: 원본 globals.css(빨강·흰색 스튜디오). CSS 중첩이라 이 도구 안에만 적용된다 */
+.ak-video {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --brand: #ff0000;
+  --brand-strong: #cc0000;
+  --brand-soft: rgba(255, 0, 0, 0.08);
+  --brand-line: rgba(255, 0, 0, 0.22);
+  --ok: #15803d;
+  --ok-soft: #f0fdf4;
+  --warn: #a16207;
+  --warn-soft: #fffbeb;
+  --err: #b91c1c;
+  --err-soft: #fef2f2;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+  --input: #ffffff;
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--fg);
+  .btn-3d-yt-red, button.primary, .button.primary {
+    background: linear-gradient(180deg, #ff2a2a 0%, #d90429 100%) !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 0 #9b0018, 0 8px 16px rgba(217, 4, 41, 0.35) !important;
+    transition: all 0.12s ease !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+  }
+  .btn-3d-yt-red:hover, button.primary:hover, .button.primary:hover {
+    background: linear-gradient(180deg, #ff4444 0%, #ea042e 100%) !important;
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 5px 0 #9b0018, 0 10px 20px rgba(217, 4, 41, 0.45) !important;
+  }
+  .btn-3d-yt-red:active, button.primary:active, .button.primary:active {
+    transform: translateY(3px) !important;
+    box-shadow: 0 1px 0 #9b0018, 0 2px 4px rgba(217, 4, 41, 0.2) !important;
+  }
+
+  .btn-3d-slate {
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%) !important;
+    color: #334155 !important;
+    font-weight: 700 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 3px 0 #94a3b8, 0 6px 12px rgba(148, 163, 184, 0.25) !important;
+    transition: all 0.12s ease !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .btn-3d-slate:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #edf2f7 100%) !important;
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 4px 0 #94a3b8, 0 8px 14px rgba(148, 163, 184, 0.35) !important;
+  }
+  .btn-3d-slate:active {
+    transform: translateY(2px) !important;
+    box-shadow: 0 1px 0 #94a3b8, 0 2px 4px rgba(148, 163, 184, 0.15) !important;
+  }
+
+  .btn-create-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 750;
+    padding: 5px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .btn-create-key:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #dc2626;
+    transform: translateY(-1px);
+  }
+
+  .phone-viewfinder-deck {
+    width: 320px;
+    height: 600px;
+    background: #000;
+    border-radius: 36px;
+    border: 7px solid #1e293b;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .phone-viewfinder-deck::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 18px;
+    background: #1e293b;
+    border-radius: 10px;
+    z-index: 20;
+  }
+
+  .badge-viral-pulse {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid #fca5a5;
+  }
+  .badge-viral-pulse::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #ef4444;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ef4444;
+  }
+}
+
+/* 쓰레드: 원본 globals.css 의 모노 다크 콘솔. 원본이 어두운 바탕에 어두운 글자를 쓴 곳(밝은 상자 밖)만 밝게 바로잡는다 */
+.ak-threads {
+  background: #171717;
+  color: #f5f5f5;
+  & :is(.text-neutral-900, .text-neutral-700, .text-neutral-600):not(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-blue-50, .bg-amber-50), :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-blue-50, .bg-amber-50) *) { color: #e5e5e5 !important; }
+  & :is(.text-neutral-500, .text-neutral-400):not(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50), :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50) *) { color: #a3a3a3 !important; }
+  & :is(.text-neutral-500, .text-neutral-400):is(:is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50), :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-blue-50) *) { color: #636363 !important; }
+  & :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { background-color: #ffffff; color: #171717 !important; }
+  & :is(.bg-neutral-900, .bg-black) { outline: 1px solid #a3a3a3; }
+  & :is(input[type="checkbox"], input[type="radio"]) { color-scheme: light; }
+  & button.bg-white { border: 1px solid #d4d4d4; }
+}
+
+/* 인스타(원본 globals.css 의 바탕·입체 단추) */
+.ak-insta {
+  background: #0d0f17;
+  color: #f1f5f9;
+  & .btn-3d-primary, & .btn-3d-insta-sunset { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: linear-gradient(135deg, #c9245d 0%, #d81414 100%); color: #ffffff !important; font-weight: 800; border-radius: 0.75rem; border-bottom: 4px solid #9e1045; box-shadow: 0 4px 15px rgba(225, 48, 108, 0.4); cursor: pointer; }
+  & :is(.btn-3d-primary, .btn-3d-insta-sunset):hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  & :is(.btn-3d-primary, .btn-3d-insta-sunset):disabled { opacity: 0.6; cursor: not-allowed; }
+  & :is(.btn-create-key, .btn-platform-signup) { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 8px; white-space: nowrap; color: #cbd5e1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); }
+  & .btn-create-key { color: #38bdf8; background: rgba(14, 165, 233, 0.12); border-color: rgba(56, 189, 248, 0.35); }
+  & :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { color-scheme: dark; }
+}
+
+/* 블로그: 원본 globals.css */
+@keyframes ak-blog-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.ak-blog { background: #f8fafc; color: #171717; --background: #ffffff; --foreground: #171717; --primary: #005acc; --primary-hover: #004bb9; --primary-light: #e8effd; --border: #e4e7ec; --muted: #667085; --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04); --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.08); }
+.ak-blog {
+  /* ========== Category Tag Chips ========== */
+  .category-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  .category-tag[data-category="React"] { background: #dbeafe; color: #1d4ed8; }
+  .category-tag[data-category="아키텍처"] { background: #e0e7ff; color: #4338ca; }
+  .category-tag[data-category="Rust"] { background: #fee2e2; color: #dc2626; }
+  .category-tag[data-category="DevOps"] { background: #d1fae5; color: #059669; }
+  .category-tag[data-category="Kubernetes"] { background: #cffafe; color: #0891b2; }
+  .category-tag[data-category="TypeScript"] { background: #dbeafe; color: #2563eb; }
+  .category-tag[data-category="성능"] { background: #fef3c7; color: #d97706; }
+  .category-tag[data-category="JavaScript"] { background: #fef9c3; color: #a16207; }
+  .category-tag[data-category="Go"] { background: #ccfbf1; color: #0d9488; }
+  .category-tag[data-category="Docker"] { background: #e0e7ff; color: #4f46e5; }
+  .category-tag[data-category="데이터베이스"] { background: #ede9fe; color: #7c3aed; }
+  .category-tag[data-category="보안"] { background: #fce7f3; color: #db2777; }
+
+  /* ========== Skeleton Loading ========== */
+  .skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: ak-blog-shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+
+  /* ========== Post Content (article body) ========== */
+  .post-content {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #344054;
+  }
+  .post-content h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #101828;
+    margin-top: 32px;
+    margin-bottom: 12px;
+  }
+  .post-content p {
+    margin-bottom: 16px;
+  }
+  .post-content blockquote {
+    border-left: 3px solid var(--primary);
+    background: var(--primary-light);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    font-style: italic;
+    color: #344054;
+    margin: 20px 0;
+  }
+  .post-content pre {
+    background: #1d2939;
+    color: #e4e7ec;
+    padding: 16px 20px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 20px 0;
+  }
+  .post-content pre code {
+    font-family: var(--font-mono), monospace;
+  }
+  .post-content ul {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ========== Flow Wizard Blog Publishing Edition ========== */
+  .studio-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 50%, #f5f3ff 100%);
+    border: 1px solid rgba(37, 99, 235, 0.15);
+    box-shadow: 0 10px 30px -10px rgba(37, 99, 235, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .studio-hero::before {
+    content: "";
+    position: absolute;
+    top: -60px;
+    right: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .stat-card {
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.1);
+    border-color: #93c5fd;
+  }
+
+  .pipeline-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.15s ease;
+  }
+
+  .guide-card {
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease;
+  }
+
+  .guide-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.08);
+  }
+
+  /* ==========================================================================
+     ⬇ 사이드바 3D 확장 프로그램 다운로드 버튼 (.nav-download)
+     ========================================================================== */
+  .nav-download {
+    margin: 6px 0 8px;
+    padding: 12px 14px;
+    border: 1px solid #008a44;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #08c963 0%, #009b4d 100%);
+    color: #ffffff !important;
+    font-size: 13.5px;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: 0 5px 0 #007338, 0 9px 18px rgba(0, 155, 77, 0.28);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    display: block;
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  .nav-download:hover {
+    color: #ffffff !important;
+    background: linear-gradient(180deg, #0bd46a 0%, #00a352 100%);
+    transform: translateY(-1.5px);
+    box-shadow: 0 6.5px 0 #007338, 0 12px 22px rgba(0, 155, 77, 0.35);
+  }
+  .nav-download:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #007338, 0 3px 8px rgba(0, 155, 77, 0.25);
+  }
+
+  /* ==========================================================================
+     🔑 API 키 등록 / 플랫폼 연동 2단 퀵 버튼 (AI 자동 블로그 모던 스타일)
+     ========================================================================== */
+  .btn-create-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6.5px 12px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 750;
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    color: #ffffff !important;
+    border: 1px solid #1d4ed8;
+    box-shadow: 0 3px 0 #1e40af, 0 4px 8px rgba(37, 99, 235, 0.2);
+    text-decoration: none !important;
+    transition: all 0.12s ease;
+    cursor: pointer;
+  }
+  .btn-create-key:hover {
+    transform: translateY(-1.5px);
+    background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+    box-shadow: 0 4.5px 0 #1e40af, 0 6px 12px rgba(37, 99, 235, 0.3);
+  }
+  .btn-create-key:active {
+    transform: translateY(2.5px);
+    box-shadow: 0 0.5px 0 #1e40af;
+  }
+
+  .btn-platform-signup {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6.5px 12px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 650;
+    background: #ffffff;
+    color: #3f3f46 !important;
+    border: 1px solid #d4d4d8;
+    box-shadow: 0 2.5px 0 #e4e4e7, 0 2px 4px rgba(0, 0, 0, 0.04);
+    text-decoration: none !important;
+    transition: all 0.12s ease;
+    cursor: pointer;
+  }
+  .btn-platform-signup:hover {
+    transform: translateY(-1px);
+    background: #fafafa;
+    color: #18181b !important;
+    border-color: #a1a1aa;
+    box-shadow: 0 3.5px 0 #d4d4d8, 0 4px 8px rgba(0, 0, 0, 0.06);
+  }
+  .btn-platform-signup:active {
+    transform: translateY(2px);
+    box-shadow: 0 0.5px 0 #d4d4d8;
+  }
+
+  /* ==========================================================================
+     📖 가이드 페이지 럭셔리 3D 확장 다운로드 배너
+     ========================================================================== */
+  .card-download-banner {
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%) !important;
+    border: 1px solid rgba(16, 185, 129, 0.4) !important;
+    color: #ffffff !important;
+    border-radius: 18px !important;
+    padding: 24px 28px !important;
+    box-shadow: 0 12px 32px rgba(6, 78, 59, 0.25) !important;
+    margin-bottom: 28px;
+  }
+  .download-banner-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .download-banner-text {
+    flex: 1 1 420px;
+  }
+  .download-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.25);
+    border: 1px solid rgba(110, 231, 183, 0.4);
+    color: #a7f3d0;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .download-banner-text h2 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #ffffff !important;
+    margin: 0 0 6px;
+    letter-spacing: -0.02em;
+  }
+  .download-banner-text p {
+    margin: 0;
+    color: #d1fae5;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  .download-banner-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .guide-3d-download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 22px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    border: 1px solid #34d399;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    box-shadow: 0 5.5px 0 #047857, 0 12px 22px rgba(5, 150, 105, 0.45);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    cursor: pointer;
+  }
+  .guide-3d-download-btn:hover {
+    background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 7.5px 0 #047857, 0 16px 26px rgba(5, 150, 105, 0.55);
+  }
+  .guide-3d-download-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1.5px 0 #047857, 0 4px 10px rgba(5, 150, 105, 0.35);
+  }
+  .guide-3d-download-btn .btn-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  .guide-3d-download-btn .btn-text {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+  }
+  .guide-3d-download-btn .btn-text strong {
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .guide-3d-download-btn .btn-text small {
+    font-size: 11px;
+    color: #d1fae5;
+    font-weight: 500;
+  }
+
+  /* ==========================================================================
+     ⚡ 주요 실행 3D 버튼 표준 (.btn-3d-primary)
+     ========================================================================== */
+  .btn-3d-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+    border: 1px solid #1e40af;
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 4.5px 0 #172554, 0 8px 16px rgba(37, 99, 235, 0.28);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    cursor: pointer;
+    text-decoration: none !important;
+  }
+  .btn-3d-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 0 #172554, 0 12px 20px rgba(37, 99, 235, 0.38);
+  }
+  .btn-3d-primary:active:not(:disabled) {
+    transform: translateY(3.5px);
+    box-shadow: 0 1px 0 #172554, 0 2px 6px rgba(37, 99, 235, 0.2);
+  }
+  .btn-3d-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: 0 2px 0 #172554 !important;
+  }
+
+
+  /* ==========================================================================
+     네이버 스마트 그린 저널 스타일 3D 엠보싱 버튼 (.btn-3d-green, .btn-3d-blue)
+     ========================================================================== */
+  .btn-3d-green {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff !important;
+    font-weight: 800;
+    box-shadow: 0 5px 0 #065f46, 0 8px 16px rgba(5, 150, 105, 0.35);
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    text-decoration: none !important;
+  }
+  .btn-3d-green:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    box-shadow: 0 7px 0 #065f46, 0 12px 20px rgba(5, 150, 105, 0.45);
+  }
+  .btn-3d-green:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #065f46, 0 3px 6px rgba(5, 150, 105, 0.25);
+  }
+
+  .btn-3d-blue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff !important;
+    font-weight: 800;
+    box-shadow: 0 5px 0 #1e3a8a, 0 8px 16px rgba(29, 78, 216, 0.35);
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    text-decoration: none !important;
+  }
+  .btn-3d-blue:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    box-shadow: 0 7px 0 #1e3a8a, 0 12px 20px rgba(29, 78, 216, 0.45);
+  }
+  .btn-3d-blue:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #1e3a8a, 0 3px 6px rgba(29, 78, 216, 0.25);
+  }
+  /* 편집기: 원본에 없던 제목·목록 모양(없으면 굵기·글머리가 안 보인다) */
+  .ProseMirror h1 { font-size: 24px; font-weight: 800; margin: 24px 0 10px; }
+  .ProseMirror h2 { font-size: 20px; font-weight: 700; margin: 24px 0 10px; }
+  .ProseMirror h3, .post-content h3 { font-size: 17px; font-weight: 700; margin: 20px 0 8px; }
+  .ProseMirror p { margin-bottom: 12px; }
+  .ProseMirror ul { list-style: disc; padding-left: 20px; }
+  .ProseMirror ol, .post-content ol { list-style: decimal; padding-left: 20px; }
+  .ProseMirror blockquote { border-left: 3px solid var(--primary); padding-left: 14px; }
+  .ProseMirror a, .post-content a { color: var(--primary); text-decoration: underline; }
+  .ProseMirror td, .ProseMirror th, .post-content td, .post-content th { border: 1px solid #d0d5dd; padding: 6px 10px; }
+}
+
+/* 원본의 흐린 글자를 글자 대비 기준(4.5:1)에 맞춘다 */
+:is(.ak-blog, .ak-video) {
+  & :is(.text-slate-400, .text-slate-500):not(:is(.bg-black, [class*="bg-black/"], .bg-slate-900, .from-slate-900) *) { color: #55637a !important; }
+  & .text-emerald-600 { color: #00704e !important; }
+  & .text-red-600 { color: #c10007 !important; }
+  & .text-amber-600 { color: #973c00 !important; }
+}
+.ak-blog .bg-green-600 { background-color: #008236 !important; }
+.ak-image .bg-cyan-600 { background-color: #007595 !important; }
+:is(.ak-audio, .ak-insta) .text-slate-500 { color: #8b9ab0 !important; }
+.ak-insta .bg-white :is(.text-neutral-400, .text-neutral-500) { color: #636363 !important; }
+:is(.ak-threads, .ak-insta) {
+  & .text-red-600 { color: #ff8a8a !important; }
+  & .text-red-600:is(:is(.bg-white, .bg-red-50, .bg-neutral-50, .bg-neutral-100), :is(.bg-white, .bg-red-50, .bg-neutral-50, .bg-neutral-100) *) { color: #c10007 !important; }
+}

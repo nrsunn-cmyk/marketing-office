@@ -151,6 +151,31 @@ export const LATER_TABLES = [
   "crm_followups",
   // 20261123010000_public_inquiries(NADAUM-BRAND-BACKEND-01 나다움 공개 상담 — P4 inquiries 와 별개, 연락처 포함이라 백업 파일 보관 주의)
   "public_inquiries",
+  // 20261211005000_autokit_image(관리자 자동화 도구. api_key 는 암호문, 원본 이미지 autokit-images 버킷은 30일 보관이라 파일 백업 안 함)
+  "autokit_api_keys",
+  "autokit_sda_analyses",
+  // 20261211006000_autokit_video
+  "autokit_svs_saved_prompts",
+  "autokit_svs_projects",
+  // 20261211007000_autokit_threads(access_token·password 는 암호문)
+  "autokit_threads_accounts",
+  "autokit_threads_posts",
+  "autokit_threads_categories",
+  "autokit_threads_candidates",
+  "autokit_newsblur_accounts",
+  "autokit_member_scheduler",
+  // 20261211008000_autokit_insta(access_token 은 암호문)
+  "autokit_insta_accounts",
+  "autokit_insta_posts",
+  "autokit_insta_post_slides",
+  "autokit_insta_candidates",
+  // 20261211009000_autokit_blog(연결 코드는 해시)
+  "autokit_blog_authors",
+  "autokit_blog_categories",
+  "autokit_blog_posts",
+  "autokit_blog_post_categories",
+  "autokit_blog_candidates",
+  "autokit_blog_extension_tokens",
 ] as const;
 
 export const TABLES = [
