@@ -41,7 +41,7 @@ it("게시: 확인 체크와 날짜를 보고, 성공하면 공개 화면 캐시
   expect(M.tag).toHaveBeenCalledWith("legal-docs");
 });
 
-it("공개 읽기: 처리방침은 policy 에서 읽고, 없거나 오류면 null", async () => {
+it("공개 읽기: 처리방침은 policy 에서 읽고, 없으면 null, 오류면 던진다", async () => {
   M.rpc.mockImplementation(async (_fn: string, a: { p_kind: string }) =>
     a.p_kind === "policy" ? { data: { version: "policy-1", title: "처리방침", body: "머리말\n## 가 [공개 상담]\n본문", effective_at: "2026-12-31T15:00:00Z" }, error: null } : { data: null, error: null });
   expect(await cachedLegalDocs()).toMatchObject({
@@ -50,5 +50,8 @@ it("공개 읽기: 처리방침은 policy 에서 읽고, 없거나 오류면 nul
   });
   vi.spyOn(console, "error").mockImplementation(() => {});
   M.rpc.mockImplementation(async () => ({ data: null, error: { code: "PGRST202", message: "x" } }));
+  await expect(cachedLegalDocs()).rejects.toThrow("LEGAL_DOCS_READ_FAILED"); // 오류는 캐시하지 않는다
+  vi.stubEnv("NEXT_PHASE", "phase-production-build");
   expect(await cachedLegalDocs()).toEqual({ privacy: null, terms: null });
+  vi.unstubAllEnvs();
 });

@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { parseLegalBody, type LegalBlock } from "./parse";
 import { getPublicLegalDoc, LEGAL_TAG } from "./server";
 
-/** 공개 화면(/privacy·/terms·푸터 링크)용. 게시한 문안이 없거나 못 읽으면 null → 화면은 404, 링크는 숨김 */
+/** 공개 화면(/privacy·/terms·푸터 링크)용. 게시한 문안이 없으면 null → 화면은 404, 링크는 숨김 */
 export interface PublicLegalDoc {
   title: string;
   /** 시행일 YYYY-MM-DD(한국 시각) */
@@ -15,7 +15,13 @@ const BADGE = { all: "공통", consult: "공개 상담", client: "고객 계정"
 
 async function read(kind: "terms" | "policy"): Promise<PublicLegalDoc | null> {
   const r = await getPublicLegalDoc(kind);
-  if (!r.ok || !r.data) return null;
+  if (!r.ok) {
+    // 오류를 「게시 없음」으로 캐시하면 게시한 처리방침이 404 가 된다. 던지면 앞서 만든 화면이 남는다(QA-LEGAL-ADMIN-01 L1).
+    // 빌드 때는 남길 화면이 없으므로 null
+    if (process.env.NEXT_PHASE === "phase-production-build") return null;
+    throw new Error("LEGAL_DOCS_READ_FAILED");
+  }
+  if (!r.data) return null;
   const { title, version, body, effectiveAt } = r.data;
   return {
     title,
