@@ -30,6 +30,7 @@
 /* 공통 링크색(0,2,1)보다 앞서게 */
 :root a.cross.cross.cross, :root a.fullLink.fullLink.fullLink, :root a.footStrong.footStrong.footStrong { color: #e879f9; }
 :root a.footLink.footLink:not(.footStrong) { color: #b5acc6; }
-@media print { .body[hidden] { display: block; } }
+/* 인쇄하거나 스크립트를 끈 브라우저에서는 접힌 조항도 모두 보인다 */
+@media print, (scripting: none) { .body[hidden] { display: block; } }
 /* 고객 초대·로그인 화면의 바닥 */
 .clientFoot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; padding: 8px 20px 24px; }
