@@ -9,7 +9,7 @@ import ad from "../admin.module.css";
 import { AiUsageSection } from "./ai-usage";
 import { aiUsageNotice } from "./ai-usage-calc";
 
-export const generateMetadata = () => adminMetadata("이용 현황");
+export const generateMetadata = () => adminMetadata("AI 사용량·비용");
 
 /** 관리자 ② 이용 현황: 한국 날짜 기간(끝일 포함, 최대 366일), 업무실별 수치와 합계. 업무 내용 글은 없다 */
 export default function AdminUsagePage({ searchParams }: PageProps<"/admin/usage">) {
@@ -52,7 +52,7 @@ async function Usage({ searchParams }: { searchParams: PageProps<"/admin/usage">
 
   return (
     <>
-      <AdminHeader current="/admin/usage" title="이용 현황" lead="기간을 골라 업무실별 작업·결과물·브리프·AI 문구·자료 수를 봅니다. 날짜는 한국 날짜이고 끝일을 포함합니다(최대 366일)." />
+      <AdminHeader current="/admin/usage" title="AI 사용량·비용" lead="기간을 골라 업무실별 작업·결과물·브리프·AI 문구·자료 수를 봅니다. 날짜는 한국 날짜이고 끝일을 포함합니다(최대 366일)." />
 
       <section className={styles.section} aria-labelledby="usage-range">
         <h2 id="usage-range" className={styles.subtitle}>

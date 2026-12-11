@@ -46,7 +46,7 @@ export function opsItems(s: AdminOpsStatus): OpsItem[] {
   const pi = s.publicInquiries;
   const inquiries: OpsItem = {
     key: "inquiries",
-    label: "공개 상담",
+    label: "상담 신청",
     value: `신규 ${n(pi.new)}건`,
     note: `전체 ${n(pi.total)}건 · 마지막 접수 ${when(pi.lastReceivedAt)}`,
     tone: pi.new > 0 ? "warn" : "info",

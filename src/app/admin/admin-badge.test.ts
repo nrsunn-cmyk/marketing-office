@@ -14,7 +14,7 @@ const draw = async (active: boolean) => {
   return el ? renderToString(el) : "";
 };
 
-describe("공개 상담 탭 신규 배지", () => {
+describe("상담 신청 탭 신규 배지", () => {
   beforeEach(() => counts.mockReset());
 
   it("글자: 0건은 없음, n건은 '신규 n', 99 초과는 '신규 99+'", () => {

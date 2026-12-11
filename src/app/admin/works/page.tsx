@@ -14,7 +14,7 @@ import { CaseEditor, type EditorCase, type ProjectOption } from "./case-editor";
 import { FILTERS, matchFilter, projectOptions, STATUS_LABEL, type FilterKey } from "./works-filter";
 import w from "./works.module.css";
 
-export const generateMetadata = () => adminMetadata("결과물 공개");
+export const generateMetadata = () => adminMetadata("사례 공개");
 
 /**
  * FLOW-B-FE-01 관리자 「③ 결과물 공개」(AGY 1안 화면 ③). 왼쪽 사례 목록(상태 필터) / 오른쪽 편집·동의 요청·공개·내리기.
@@ -60,7 +60,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/works">[
   const shown = r.ok ? r.data.filter((c) => matchFilter(c, f)) : [];
   return (
     <>
-      <AdminHeader current="/admin/works" title="결과물 공개" lead="완성 사례를 고객 동의를 받아 공개 포트폴리오에 올립니다." notice="" />
+      <AdminHeader current="/admin/works" title="사례 공개" lead="완성 사례를 고객 동의를 받아 공개 포트폴리오에 올립니다." notice="" />
       {!r.ok ? (
         <p className={styles.error} role="alert">
           {r.message}

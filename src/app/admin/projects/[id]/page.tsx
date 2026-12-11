@@ -139,7 +139,7 @@ async function WorkLinkBar({ inquiryId }: { inquiryId: string }) {
     </p>
   ) : (
     <p className={`${pr.workLink} ${styles.muted}`}>
-      아직 업무실로 옮기지 않은 의뢰입니다. <Link href={link.href}>공개 상담에서 업무실로 옮기기</Link>
+      아직 업무실로 옮기지 않은 의뢰입니다. <Link href={link.href}>상담 신청에서 업무실로 옮기기</Link>
     </p>
   );
 }
@@ -175,7 +175,7 @@ function HeroCard({ p }: { p: RequestProjectDetail }) {
         {p.title}
       </h2>
       <p className={pr.meta}>
-        {p.companyName} · <Link className={pr.touchLink} href={`/admin/inquiries?id=${p.inquiryId}`}>신청서(공개 상담) 보기</Link>
+        {p.companyName} · <Link className={pr.touchLink} href={`/admin/inquiries?id=${p.inquiryId}`}>상담 신청 보기</Link>
       </p>
       <div className={pr.actions}>
         {next ? <StageForm p={p} to={next} label={`다음 단계로 → ${STAGE_LABELS[next]}`} /> : null}
@@ -453,7 +453,7 @@ function HiddenItemPurge({ p, it }: { p: RequestProjectDetail; it: ProjectItem }
       cells={[
         { label: "저장소 원본 파일", value: it.hasFile ? (it.fileName ?? "파일") : "없음", ...(it.hasFile ? { sub: formatBytes(it.fileBytes ?? 0) } : {}) },
         { label: "연결된 중간 결과 첨부", value: `${attached}건`, sub: "기록은 남고 이 자료 연결만 빠집니다" },
-        { label: "보존되는 감사 기록", value: "그대로 보존", sub: "자료를 만들고 고친 관리자 열람 기록" },
+        { label: "보존되는 활동 기록", value: "그대로 보존", sub: "자료를 만들고 고친 관리자 열람 기록" },
       ]}
       confirmLabel={`확인을 위해 「${HIDDEN_PURGE_CONFIRM}」라고 입력하세요`}
       confirmExpected={HIDDEN_PURGE_CONFIRM}
