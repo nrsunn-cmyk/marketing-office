@@ -115,7 +115,8 @@ export async function proxy(request: NextRequest) {
   if (
     loggedIn && typeof email === "string" && !isAllowedEmail(email, allowedEmailsFromEnv()) &&
     (request.method === "GET" || request.method === "HEAD") &&
-    !isPublic(pathname) && !isClientPath(pathname) && !isAdminPath(pathname) && pathname !== "/suspended"
+    !isPublic(pathname) && !isClientPath(pathname) && !isAdminPath(pathname) && pathname !== "/suspended" &&
+    pathname !== NOT_FOUND_PATH // 관리자 거절의 내부 이동(rewrite)도 proxy 를 다시 거친다
   ) {
     return redirectTo("/my");
   }

@@ -185,6 +185,8 @@ describe("Proxy 고객 영역 가르기(FLOW-D D2)", () => {
     }
     for (const p of ["/my", "/my/login", `/join/${T}`, "/", "/progress", "/suspended"]) expect((await proxy(req(p))).status, p).toBe(200);
     expect((await proxy(req("/admin"))).status).toBe(404);
+    // 404 는 내부 주소로 rewrite 되고, 그 요청이 proxy 를 다시 거친다(QA-FLOWD-MY-03 F1)
+    expect((await proxy(req("/_admin-not-found"))).status).toBe(200);
   });
 
   it("업무 계정은 그대로(대소문자 무시)", async () => {
