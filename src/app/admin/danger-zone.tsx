@@ -111,7 +111,7 @@ export function DangerZone({
               <input key={k} type="hidden" name={k} value={v} />
             ))}
             <div className={ad.dangerField}>
-              <label htmlFor={`${uid}-reason`}>삭제 사유(감사 기록에 남습니다, {reasonMax}자 이하)</label>
+              <label htmlFor={`${uid}-reason`}>삭제 사유(활동 기록에 남습니다, {reasonMax}자 이하)</label>
               <input
                 id={`${uid}-reason`}
                 name="reason"

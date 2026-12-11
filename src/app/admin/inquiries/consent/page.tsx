@@ -41,7 +41,7 @@ async function Body() {
         lead="홈페이지 상담 폼의 개인정보 동의 문구가 바뀔 때마다 판으로 남깁니다. 상담마다 어느 판에 동의했는지 함께 저장됩니다."
       />
       <p>
-        <Link href="/admin/inquiries">공개 상담으로 돌아가기</Link>
+        <Link href="/admin/inquiries">상담 신청으로 돌아가기</Link>
       </p>
       <ConsentVersionsView rows={r.ok ? r.data : null} />
     </>

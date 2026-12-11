@@ -52,7 +52,7 @@ async function Account({ params }: { params: PageProps<"/admin/accounts/[userId]
       <AdminHeader current="/admin" title="계정 상세" lead="이용 정지한 계정의 상태와 영구 삭제(계정은 익명 처리)를 다룹니다." notice="영구 삭제는 되돌릴 수 없습니다. 실행 전 견적·거래 기록을 내려받아 따로 보관해 주세요." noticeTone="warn" />
       <p>
         <Link href="/admin" className={ad.tab}>
-          ← 가입자·업무실로
+          ← 업무실 계정으로
         </Link>
       </p>
       <section className={styles.section} aria-labelledby="acc-info">
@@ -86,7 +86,7 @@ async function Account({ params }: { params: PageProps<"/admin/accounts/[userId]
         cells={[
           { label: "연쇄 삭제 업무실·프로젝트", value: `${p.rowsTotal.toLocaleString("ko-KR")}건`, sub: `프로젝트 ${p.projects}개 · 고객 ${p.clients}명 · 표 ${p.tables.length}개` },
           { label: "함께 파기되는 저장소 파일", value: `${p.files.count}개`, sub: formatBytes(p.files.bytes) },
-          { label: "보존되는 감사 기록", value: `${p.auditKept.toLocaleString("ko-KR")}건`, sub: "업무실 줄은 「삭제된 업무실」로 남습니다" },
+          { label: "보존되는 활동 기록", value: `${p.auditKept.toLocaleString("ko-KR")}건`, sub: "업무실 줄은 「삭제된 업무실」로 남습니다" },
         ]}
         exportSlot={
           legal ? (

@@ -13,7 +13,7 @@ import { NotifySettingsSection } from "./notify-settings";
 
 export const generateMetadata = () => adminMetadata("접수 설정");
 
-const NOTICE = "홈페이지 상담 접수를 잠시 끄거나 다시 켭니다. 끄는 동안 새 상담은 저장되지 않고, 홈페이지에 안내 문구와 대체 연락처가 보입니다. 바꾼 기록은 감사 기록에 남습니다.";
+const NOTICE = "홈페이지 상담 접수를 잠시 끄거나 다시 켭니다. 끄는 동안 새 상담은 저장되지 않고, 홈페이지에 안내 문구와 대체 연락처가 보입니다. 바꾼 기록은 활동 기록에 남습니다.";
 
 /** ADMIN-BATCH1-UI-01 관리자 ⑦ 상담 접수 켜기·끄기 + 대체 연락처(ADM-A4). 관리자가 아니면 404 */
 export default function AdminSettingsPage() {

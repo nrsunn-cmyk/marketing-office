@@ -7,7 +7,7 @@ import styles from "../../ui.module.css";
 import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404, shortId, TableWrap } from "../admin-parts";
 import ad from "../admin.module.css";
 
-export const generateMetadata = () => adminMetadata("감사 기록");
+export const generateMetadata = () => adminMetadata("활동 기록");
 
 const PAGE = 100;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -63,13 +63,13 @@ async function Audit({ searchParams }: { searchParams: PageProps<"/admin/audit">
 
   return (
     <>
-      <AdminHeader current="/admin/audit" title="감사 기록" lead="생성·수정·승인 같은 기록을 최신 순으로 봅니다. 기간·동작 이름·업무실로 거를 수 있습니다." />
+      <AdminHeader current="/admin/audit" title="활동 기록" lead="생성·수정·승인 같은 기록을 최신 순으로 봅니다. 기간·동작 이름·업무실로 거를 수 있습니다." />
 
       <section className={styles.section} aria-labelledby="audit-filter">
         <h2 id="audit-filter" className={styles.subtitle}>
           조회 조건
         </h2>
-        <form className={ad.filters} aria-label="감사 기록 거르기">
+        <form className={ad.filters} aria-label="활동 기록 거르기">
           <div className={styles.field}>
             <label htmlFor="audit-from">시작일</label>
             <input id="audit-from" name="from" type="date" defaultValue={from} />
@@ -117,9 +117,9 @@ async function Audit({ searchParams }: { searchParams: PageProps<"/admin/audit">
             <strong>{filtered ? "조건에 맞는 기록이 없습니다." : "아직 기록이 없습니다."}</strong>
           </div>
         ) : (
-          <TableWrap label="감사 기록">
+          <TableWrap label="활동 기록">
             <table className={styles.table}>
-              <caption className={styles.srOnly}>감사 기록 {res.data.rows.length}개</caption>
+              <caption className={styles.srOnly}>활동 기록 {res.data.rows.length}개</caption>
               <thead>
                 <tr>
                   <th scope="col">발생 시각</th>

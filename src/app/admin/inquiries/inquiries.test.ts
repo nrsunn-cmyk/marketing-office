@@ -62,7 +62,7 @@ const render = (p: Partial<Parameters<typeof InquiriesView>[0]> = {}) =>
   renderToString(createElement(InquiriesView, { counts, rows: [row(), row({ id: ID2, refCode: "ND-261123-BBBBBB", status: "closed" })], nextCursor: null, status: null, cursor: null, selectedId: null, action, deleteAction: action, ...p })).replaceAll("<!-- -->", "");
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
-describe("관리자 공개 상담 화면", () => {
+describe("관리자 상담 신청 화면", () => {
   it("상태 탭: 전체(합계)·신규·연락함·견적 발송·종료 건수, 현재 상태 표시", () => {
     const t = text(render({ status: "closed" }));
     for (const s of ["전체 7건", "신규 2건", "연락함 1건", "견적 발송 0건", "종료 4건"]) expect(t).toContain(s);
