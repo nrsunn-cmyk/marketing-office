@@ -125,8 +125,8 @@ describe("대기열 처리", () => {
     expect(r).toEqual({ claimed: 2, sent: 1, failed: 1, channels: ["email", "sms"] });
     const [fn, args] = st.calls[0]!;
     expect(fn).toBe("notify_claim");
-    expect(args).toMatchObject({ p_channels: ["email", "sms"], p_limit: 20 });
-    const sig = createHmac("sha256", FULL.PUBLIC_INQUIRY_SIGNING_KEY).update(`notify_claim|${args!.p_signed_at}|${args!.p_nonce}|email,sms|20`).digest("hex");
+    expect(args).toMatchObject({ p_channels: ["email", "sms", "client_sms"], p_limit: 20 });
+    const sig = createHmac("sha256", FULL.PUBLIC_INQUIRY_SIGNING_KEY).update(`notify_claim|${args!.p_signed_at}|${args!.p_nonce}|email,sms,client_sms|20`).digest("hex");
     expect(args!.p_signature).toBe(sig);
     expect(st.calls.slice(1).map(([f, a]) => [f, a!.p_id, a!.p_ok, a!.p_error])).toEqual([
       ["notify_report", "i1", true, null],
@@ -156,4 +156,12 @@ describe("주기 호출 주소 /api/notify/dispatch", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     vi.unstubAllEnvs();
   });
+});
+
+it("고객 문자(client_sms)는 고객용 문구로 번호에 보낸다", async () => {
+  Object.assign(st, { calls: [], error: null, claim: [{ id: "c1", channel: "client_sms", recipient: "01012345678", ref_code: "ND-261211-ABCDEF", summary: "진행 소식", received_at: "2026-12-11T00:00:00Z", kind: "client_update", item_count: 1 }] });
+  const bodies: string[] = [];
+  const r = await dispatchNotifications({ env: { ...FULL, NEXT_PUBLIC_SITE_URL: "https://example.test" }, fetcher: async (_u, i) => (bodies.push(i.body), { ok: true, status: 200, text: async () => "" }) });
+  expect(r).toMatchObject({ claimed: 1, sent: 1 });
+  expect(JSON.parse(bodies[0]!).message).toEqual({ to: "01012345678", from: FULL.SOLAPI_SENDER, text: "[나다움] ND-261211-ABCDEF 진행 소식이 있습니다. example.test/progress" });
 });

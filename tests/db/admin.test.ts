@@ -191,6 +191,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_ai_usage·admin_ai_month_status 는 ADM-C2(20261204001000)
     // admin_list_feedback_inbox·admin_get_project_feedback·admin_ack_feedback·admin_reply_feedback·admin_hide_feedback_comment 는 FLOW-C-IMPL-01(20261211001000)
     // admin_create_client_invite·admin_revoke_client_invite·admin_list_client_accounts·admin_unlink_client_account 는 FLOW-D-IMPL-01(20261211002000)
+    // admin_preview_client_notice·admin_send_client_notice 는 FLOW-C3(20261211019000)
     // admin_today_summary 는 ADMIN-HOME-TODAY-01(20261211003000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_ack_feedback",
@@ -256,6 +257,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_p3_progress",
       "admin_p4_execution",
       "admin_preview_account_purge",
+      "admin_preview_client_notice",
       "admin_preview_hidden_item_purge",
       "admin_project_item_file",
       "admin_public_inquiry_conversion",
@@ -279,6 +281,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_save_request_project_item",
       "admin_save_request_project_update",
       "admin_search_public_inquiries",
+      "admin_send_client_notice",
       "admin_set_inquiry_intake",
       "admin_set_notify_settings",
       "admin_set_public_inquiry_next_contact",

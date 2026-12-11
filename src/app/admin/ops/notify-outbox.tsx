@@ -8,7 +8,7 @@ import ad from "../admin.module.css";
 import { NOTIFY_STATUS } from "../settings/notify-mask";
 import n from "../settings/notify.module.css";
 
-const CHANNEL: Record<NotifyRow["channel"], string> = { email: "메일", sms: "문자", kakao: "카카오톡" };
+const CHANNEL: Record<NotifyRow["channel"], string> = { email: "메일", sms: "문자", kakao: "카카오톡", client_sms: "고객 문자" };
 
 /** ADM-A3 최근 새 상담 알림(운영 상태 화면). 「지금 보내기」와 실패 건 「다시 보내기」 */
 export function NotifyOutbox({ rows, dispatchAction, retryAction }: { rows: NotifyRow[] | null; dispatchAction: (p: FormState, f: FormData) => Promise<FormState>; retryAction: (p: FormState, f: FormData) => Promise<FormState> }) {
