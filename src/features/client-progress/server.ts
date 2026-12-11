@@ -178,7 +178,12 @@ export type ProgressFileLinkResult =
   | { ok: true; url: string; fileName: string; expiresIn: number }
   | { ok: false; reason: "invalid" | "not_found" | "rate_limited" | "unavailable" | "error"; message: string };
 
-const FILE_MSG = { ...LOOKUP_MSG, not_found: "파일을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주세요." } as const;
+const FILE_MSG = {
+  ...LOOKUP_MSG,
+  not_found: "파일을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.",
+  unavailable: "지금은 파일을 받을 수 없습니다. 나다움에 문의해 주세요.",
+  error: "파일을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+} as const;
 export const fileFailed = (reason: Exclude<ProgressFileLinkResult, { ok: true }>["reason"]): ProgressFileLinkResult => ({ ok: false, reason, message: FILE_MSG[reason] });
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
