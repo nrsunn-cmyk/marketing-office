@@ -124,7 +124,8 @@ describe("FLOW-D /my 동작", () => {
     const h = portal({ deleteAccount: action });
     expect(h).toContain('aria-expanded="false"');
     expect(h).toMatch(/<div id="[^"]+" hidden=""/);
-    for (const t of ["되돌릴 수 없습니다", "삭제되지 않고 남습니다", "따로 철회", "고객 계정 영구 탈퇴하기"]) expect(h).toContain(t);
+    for (const t of ["탈퇴(이용 종료) 전 꼭 확인해 주세요", "모든 기기에서 로그아웃", "삭제되지 않고 보관됩니다", "따로 철회", "고객 계정 탈퇴하기 (이용 종료)"]) expect(h).toContain(t);
+    for (const t of ["영구 탈퇴", "되돌릴 수 없", "복구할 수 없"]) expect(h).not.toContain(t);
     for (const n of ['name="email"', 'name="password"', 'name="confirm" value="on"']) expect(h).toContain(n);
     expect(h).not.toContain(" checked");
   });

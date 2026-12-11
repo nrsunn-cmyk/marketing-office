@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { clientSignOutAction } from "@/features/client-accounts/auth-actions";
+import { clientSignOutAction, clientWithdrawAction } from "@/features/client-accounts/auth-actions";
 import { ACCEPT_MSG, clientSessionEmail, myClientAccount, myFeedback, myProgress, type AcceptFail } from "@/features/client-accounts/server";
 import { ClientShell } from "../../_components/client-shell";
 import { MY_COPY, MyNotice, MyPortal } from "../../_components/my-portal";
@@ -48,6 +48,7 @@ async function My({ searchParams }: Pick<PageProps<"/my">, "searchParams">) {
       feedback={feedback.ok ? (feedback.inquiries.find((q) => q.inquiryId === current.inquiryId)?.projects ?? []) : null}
       alert={reason && `${MY_COPY.inviteFailed} ${reason}`}
       signOutAction={clientSignOutAction}
+      deleteAccount={clientWithdrawAction}
       openFile={myFileAction.bind(null, current.inquiryId)}
       actions={{ review: myReviewAction, cancelReview: myCancelReviewAction, comment: myCommentAction, deleteComment: myDeleteCommentAction }}
       consent={{ load: myCaseLoadAction, give: myCaseGiveAction, withdraw: myCaseWithdrawAction }}

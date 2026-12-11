@@ -5,7 +5,7 @@ import { ClientLogin } from "../../../_components/client-join";
 import { ClientCard, ClientShell } from "../../../_components/client-shell";
 import a from "../../../_components/auth.module.css";
 import s from "../../../_components/client-shell.module.css";
-import { DELETE_COPY } from "../../../_components/my-delete";
+import { DELETE_COPY } from "../../../_components/my-delete-copy";
 import { clientLoginAction } from "@/features/client-accounts/auth-actions";
 
 /** FLOW-D D2 고객 전용 로그인(업무용 /login 과 따로). 초대 토큰이 주소에 올 수 있어 referrer 를 밖으로 넘기지 않는다 */

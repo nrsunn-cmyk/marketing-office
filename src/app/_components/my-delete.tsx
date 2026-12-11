@@ -2,31 +2,13 @@
 
 import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
 import { EMPTY_FORM_STATE, type FormState } from "./form-state";
+import { DELETE_COPY } from "./my-delete-copy";
 import m from "./my-portal.module.css";
 import { useHydrated } from "./use-hydrated";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
-/** AGY flow-d-client-delete 1안 문구(주인님 2026-12-12 확정). 보존 기간은 처리방침 확정 전이라 적지 않는다 */
-export const DELETE_COPY = {
-  title: "계정 관리 · 회원 탈퇴",
-  lead: "더 이상 고객 포털 계정을 사용하지 않으실 때 직접 탈퇴할 수 있습니다.",
-  open: "회원 탈퇴 열기",
-  close: "탈퇴 영역 접기",
-  warnTitle: "탈퇴 전 꼭 확인해 주세요 (되돌릴 수 없습니다)",
-  warn: [
-    "계정을 탈퇴하면 즉시 로그아웃되며 복구할 수 없습니다.",
-    "기존 의뢰·의견·동의 기록은 삭제되지 않고 남습니다.",
-    "포트폴리오 공개 동의는 탈퇴와 별개로 따로 철회해야 비공개로 전환됩니다.",
-  ],
-  email: "현재 로그인한 이메일 확인",
-  password: "비밀번호 재확인 (10분 이내 본인 재인증)",
-  confirm: "[필수] 탈퇴는 되돌릴 수 없으며, 의뢰·의견·동의 기록이 남고 공개 동의는 따로 철회해야 함을 확인했습니다.",
-  submit: "고객 계정 영구 탈퇴하기",
-  left: "고객 계정 탈퇴가 완료되었습니다.",
-} as const;
-
-/** /my 맨 아래 탈퇴 구역. 평소 접혀 있고, 서버 동작은 성공하면 /my/login?left=1 로 보낸다(808f922 계약) */
+/** /my 맨 아래 탈퇴 구역. 평소 접혀 있고, 서버 동작(clientWithdrawAction, a0d0557)은 성공하면 /my/login?left=1 로 보낸다 */
 export function MyDeleteAccount({ action }: { action: Action }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
