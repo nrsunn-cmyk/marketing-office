@@ -51,10 +51,19 @@ describe("채널 준비·문구", () => {
     const m = P.buildMessage(item, FULL);
     expect(m.subject).toBe("[나다움] 새 상담 1건 (ND-261130-ABCDEF)");
     expect(m.text).toContain("접수 시각: 2026-11-30 12:05");
-    expect(m.text).toContain("https://www.nadaum.co.kr/admin/inquiries");
     expect(m.sms).toBe("[나다움] 새 상담 ND-261130-ABCDEF (로고 제작). 관리자 화면에서 확인해 주세요.");
     expect(m.kakaoVariables).toEqual({ "#{접수번호}": "ND-261130-ABCDEF", "#{서비스}": "로고 제작", "#{접수시각}": "2026-11-30 12:05" });
     for (const v of Object.keys(m.kakaoVariables!)) expect(P.KAKAO_TEMPLATE_TEXT).toContain(v);
+  });
+  it("관리자 주소: NOTIFY_ADMIN_URL 이 먼저, 없거나 비면 앱 주소", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://site.example.test/");
+    for (const kind of ["inquiry_new", "client_feedback"] as const) {
+      const line = (url?: string) => /관리자 화면: (\S+)/.exec(P.buildMessage({ ...item, kind }, { ...FULL, NOTIFY_ADMIN_URL: url }).text)?.[1];
+      expect(line()).toBe("https://site.example.test/admin/inquiries");
+      expect(line(" ")).toBe("https://site.example.test/admin/inquiries");
+      expect(line("https://other.example.test/x")).toBe("https://other.example.test/x");
+    }
+    vi.unstubAllEnvs();
   });
   it("고객 의견 묶음: 건수·접수번호만, 카카오는 서식이 없어 보내지 않는다", async () => {
     const fb = { ...item, kind: "client_feedback" as const, itemCount: 3, summary: "고객 의견" };

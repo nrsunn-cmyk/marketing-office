@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { siteUrl } from "@/server/env";
 
 /**
  * ADM-A3 새 상담 알림 발송 업체(주인님 결정 2026-11-30): 메일 Resend, 카카오 알림톡·문자 솔라피(Solapi).
@@ -10,7 +11,7 @@ import { createHmac, randomBytes } from "node:crypto";
  *   RESEND_API_KEY, NOTIFY_EMAIL_FROM(예: "나다움 알림 <notify@도메인>", Resend 에서 인증한 도메인)
  *   SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_SENDER(솔라피에 등록한 발신 번호, 숫자만)
  *   SOLAPI_KAKAO_PFID(카카오 비즈니스 채널 연결 ID), SOLAPI_KAKAO_TEMPLATE_ID(승인된 알림톡 템플릿 ID)
- *   NOTIFY_ADMIN_URL(선택, 기본 https://www.nadaum.co.kr/admin/inquiries — 알림에 넣는 관리자 화면 주소)
+ *   NOTIFY_ADMIN_URL(선택, 기본 NEXT_PUBLIC_SITE_URL 의 /admin/inquiries — 알림에 넣는 관리자 화면 주소)
  */
 
 export type NotifyChannel = "email" | "sms" | "kakao";
@@ -45,7 +46,7 @@ const kstText = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : kst.format(d);
 };
-const adminUrl = (env: Env) => v(env, "NOTIFY_ADMIN_URL") || "https://www.nadaum.co.kr/admin/inquiries";
+const adminUrl = (env: Env) => v(env, "NOTIFY_ADMIN_URL") || `${siteUrl()}/admin/inquiries`;
 
 /**
  * 알림 문구(개인정보 없음). 카카오 알림톡은 카카오가 승인한 템플릿과 글자가 정확히 같아야 한다 →
