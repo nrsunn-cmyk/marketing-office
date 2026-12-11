@@ -21,8 +21,11 @@ export type ImageAnalysisMime = (typeof IMAGE_ANALYSIS_MIMES)[number];
 export const isImageAnalysisMime = (m: string | null | undefined): m is ImageAnalysisMime =>
   !!m && (IMAGE_ANALYSIS_MIMES as readonly string[]).includes(m);
 
-/** 프롬프트를 바꾸면 올린다(같은 이미지라도 재사용하지 않게 확인값에 들어간다) */
-export const IMAGE_ANALYSIS_PROMPT_VERSION = 1;
+/**
+ * 프롬프트나 「보내는 바이트를 만드는 방식」을 바꾸면 올린다(같은 이미지라도 옛 결과를 재사용하지 않게 확인값에 들어간다).
+ * 2: 사진 방향 값 보존(IMAGE-ANALYSIS-ORIENT-02) 전 결과가 재사용되지 않게(Tester QA-IMG-ORIENT-02 O3, Master msg_5427535098ed)
+ */
+export const IMAGE_ANALYSIS_PROMPT_VERSION = 2;
 
 /** 분석 대상 자산이 조건에 맞는지(예약 전에 거절해 외부 호출·예약을 하지 않는다). 맞으면 null, 아니면 안내 문구 */
 export function imageAnalysisBlockReason(a: {

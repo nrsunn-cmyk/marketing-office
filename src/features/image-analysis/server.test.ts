@@ -98,6 +98,14 @@ describe("analyzeImage 흐름", () => {
     const h = st.rpc.filter((x) => x.fn === "reserve_image_analysis_run").map((x) => x.args.p_input_hash);
     expect(h[0]).toBe(h[1]);
     expect(new Set(h).size).toBe(3);
+    // O3(QA-IMG-ORIENT-02): 확인값에 프롬프트 판 2가 들어가, 방향 보존 전(판 1) 결과와 겹치지 않는다
+    const { createHash } = await import("node:crypto");
+    const { IMAGE_ANALYSIS_PROMPT_VERSION, imageAnalysisUserText } = await import("@/domain/image-analysis");
+    expect(IMAGE_ANALYSIS_PROMPT_VERSION).toBe(2);
+    const fileHash = createHash("sha256").update(PNG).digest("hex");
+    const hashOf = (v: number) => createHash("sha256").update([fileHash, "anthropic", "claude-sonnet-5-5", v, imageAnalysisUserText("로고는 왼쪽 위")].join("|")).digest("hex");
+    expect(h[0]).toBe(hashOf(2));
+    expect(h[0]).not.toBe(hashOf(1));
   });
 
   it("개인정보·동의 확인이 없으면 예약·호출 전에 거절(시험 호출기를 주입해도 같음)", async () => {
