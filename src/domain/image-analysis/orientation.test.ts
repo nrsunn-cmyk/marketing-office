@@ -130,6 +130,41 @@ describe("방향 값만 보존", () => {
     }
   });
 
+  describe("O1 PNG eXIf 위치(PNG 제3판 §11.3.4.5: IHDR~IEND 어디든, IDAT 사이는 안 됨, 하나만)", () => {
+    const ihdr = pngChunk("IHDR", new Uint8Array(13));
+    const idat = (s: string) => pngChunk("IDAT", enc(s));
+    const iend = pngChunk("IEND", new Uint8Array(0));
+    const exif = (v: number) => pngChunk("eXIf", richTiff(v));
+    const check = (src: Uint8Array, want: number | null) => {
+      expect(readOrientation("image/png", src)).toBe(want);
+      const out = stripImageMetadata("image/png", src)!;
+      expect(out).not.toBeNull();
+      expect(has(out, "MAKE-SECRET") || has(out, "GPS-SECRET")).toBe(false);
+      expect(readOrientation("image/png", out)).toBe(want);
+      const e = exifOf("image/png", out);
+      if (want === null) expect(e).toBeNull();
+      else expect(Buffer.from(e!).equals(Buffer.from(orientationTiff(want)))).toBe(true);
+      return out;
+    };
+    it("IDAT 앞(기존)·IDAT 뒤 IEND 앞(이번 수정) 모두 방향 보존, 결과는 IHDR 바로 뒤로", () => {
+      check(cat(SIG, ihdr, exif(6), idat("P1"), iend), 6);
+      const out = check(cat(SIG, ihdr, idat("P1"), idat("P2"), exif(8), iend), 8);
+      expect(Buffer.from(out).indexOf("eXIf")).toBeLessThan(Buffer.from(out).indexOf("IDAT"));
+    });
+    it("IDAT 사이 eXIf·eXIf 두 개·CRC 불일치는 방향 없음(정보 제거는 그대로)", () => {
+      check(cat(SIG, ihdr, idat("P1"), exif(6), idat("P2"), iend), null);
+      check(cat(SIG, ihdr, exif(6), idat("P1"), exif(3), iend), null);
+      const bad = exif(6);
+      bad[bad.length - 1] ^= 0xff; // CRC 한 바이트 바꿈
+      check(cat(SIG, ihdr, idat("P1"), bad, iend), null);
+    });
+    it("조각 길이가 파일보다 길면(경계 이상) 방향도 결과도 null", () => {
+      const broken = cat(SIG, ihdr, idat("P1"), [0, 0, 0xff, 0xff], enc("eXIf"), richTiff(6));
+      expect(readOrientation("image/png", broken)).toBeNull();
+      expect(stripImageMetadata("image/png", broken)).toBeNull();
+    });
+  });
+
   it("VP8X 없는 WebP 는 방향을 넣을 자리가 없어 그대로(방향만 잃음, 다른 정보 없음)", () => {
     const body = cat(riffChunk("VP8L", enc("PIXELS!")), riffChunk("EXIF", richTiff(6)));
     const out = stripImageMetadata("image/webp", cat(enc("RIFF"), le(4 + body.length), enc("WEBP"), body))!;

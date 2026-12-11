@@ -52,16 +52,33 @@ export function readOrientation(mime: ImageAnalysisMime, b: Uint8Array): number 
       return null;
     }
     if (mime === "image/png") {
+      // PNG 제3판 §11.3.4.5: eXIf 는 IHDR 과 IEND 사이 어디든(IDAT 앞·뒤) 가능, IDAT 조각들 사이는 안 됨, 하나만.
+      // 규격 위반(IDAT 사이·두 개 이상)이나 CRC 불일치면 방향 없음(null). 메타데이터 제거는 그대로 한다.
+      let found: { at: number; len: number } | null = null;
+      let count = 0;
+      let prev = "";
+      let afterIdatExif = false; // 직전 IDAT 뒤에 바로 eXIf 가 왔는지(다음이 IDAT 면 「IDAT 사이」)
       for (let i = 8; i + 12 <= b.length; ) {
         const len = ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
         const type = ascii(b, i + 4, 4);
         const end = i + 12 + len;
         if (end > b.length || end <= i) return null;
-        if (type === "eXIf") return tiffOrientation(b, i + 8, i + 8 + len);
-        if (type === "IDAT" || type === "IEND") return null;
+        if (type === "IDAT" && afterIdatExif) return null; // IDAT 사이 eXIf
+        if (type === "eXIf") {
+          count++;
+          found = { at: i, len };
+          afterIdatExif = prev === "IDAT";
+        } else if (type !== "IDAT") afterIdatExif = false;
+        if (type === "IEND") {
+          if (count !== 1 || !found) return null;
+          const crc = ((b[found.at + 8 + found.len] << 24) | (b[found.at + 9 + found.len] << 16) | (b[found.at + 10 + found.len] << 8) | b[found.at + 11 + found.len]) >>> 0;
+          if (crc !== crc32(b.subarray(found.at + 4, found.at + 8 + found.len))) return null;
+          return tiffOrientation(b, found.at + 8, found.at + 8 + found.len);
+        }
+        prev = type;
         i = end;
       }
-      return null;
+      return null; // IEND 없음
     }
     const riffEnd = Math.min(b.length, 8 + ((b[4] | (b[5] << 8) | (b[6] << 16) | (b[7] << 24)) >>> 0));
     for (let i = 12; i + 8 <= riffEnd; ) {
