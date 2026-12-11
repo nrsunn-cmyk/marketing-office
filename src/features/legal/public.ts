@@ -17,8 +17,9 @@ async function read(kind: "terms" | "policy"): Promise<PublicLegalDoc | null> {
   const r = await getPublicLegalDoc(kind);
   if (!r.ok) {
     // 오류를 「게시 없음」으로 캐시하면 게시한 처리방침이 404 가 된다. 던지면 앞서 만든 화면이 남는다(QA-LEGAL-ADMIN-01 L1).
-    // 빌드 때는 남길 화면이 없으므로 null
-    if (process.env.NEXT_PHASE === "phase-production-build") return null;
+    // 배포 빌드(vercel build 가 VERCEL=1 을 넣는다)도 던져 실패시킨다: 404 가 구워진 채 배포되지 않고 앞 배포가 남는다.
+    // DB 없이 하는 로컬·시험 빌드만 null 로 본다
+    if (process.env.NEXT_PHASE === "phase-production-build" && process.env.VERCEL !== "1") return null;
     throw new Error("LEGAL_DOCS_READ_FAILED");
   }
   if (!r.data) return null;

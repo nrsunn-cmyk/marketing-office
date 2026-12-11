@@ -52,6 +52,9 @@ it("공개 읽기: 처리방침은 policy 에서 읽고, 없으면 null, 오류�
   M.rpc.mockImplementation(async () => ({ data: null, error: { code: "PGRST202", message: "x" } }));
   await expect(cachedLegalDocs()).rejects.toThrow("LEGAL_DOCS_READ_FAILED"); // 오류는 캐시하지 않는다
   vi.stubEnv("NEXT_PHASE", "phase-production-build");
+  vi.stubEnv("VERCEL", "1"); // 배포 빌드는 실패해야 404 가 배포되지 않는다
+  await expect(cachedLegalDocs()).rejects.toThrow("LEGAL_DOCS_READ_FAILED");
+  vi.stubEnv("VERCEL", "");
   expect(await cachedLegalDocs()).toEqual({ privacy: null, terms: null });
   vi.unstubAllEnvs();
 });
