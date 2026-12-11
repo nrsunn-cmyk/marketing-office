@@ -121,3 +121,52 @@ it("상담이 지워지면 보내지 않는다. 대기열 표는 고객 줄에 �
   await db.query("delete from public.public_inquiries where id = $1", [inquiryId]);
   expect((await claim()).filter((r) => r.id === id)).toEqual([]);
 });
+
+// QA-FLOWC3-NOTICE-01 N1 (20261211021000)
+const waiting = async () => {
+  await db.query("update app.notify_outbox set status = 'failed' where channel = 'client_sms'"); // 앞 시험이 남긴 줄
+  return (await send()).id;
+};
+it("대기로 남은 뒤 조건이 바뀌면 가져가지 않고 닫는다", async () => {
+  const changes = [
+    "update public.public_inquiries set consent_version = 'privacy-v2-20261124' where id = $1",
+    "update public.public_inquiries set phone_digits = '0212345678' where id = $1",
+    "update app.request_project_updates set hidden_at = now() where project_id in (select id from app.request_projects where inquiry_id = $1)",
+    "update app.request_project_updates set client_visible = false where project_id in (select id from app.request_projects where inquiry_id = $1)",
+    "delete from app.request_projects where inquiry_id = $1",
+  ];
+  for (const sql of changes) {
+    await db.query("update public.public_inquiries set consent_version = $2, phone_digits = $3 where id = $1", [inquiryId, PUBLIC_INQUIRY_CONSENT_VERSION, phone]);
+    await db.query("update app.request_project_updates set hidden_at = null, client_visible = true where project_id = $1", [projectId]);
+    const id = await waiting();
+    expect(id, sql).toBeTruthy();
+    await db.query(sql, [inquiryId]);
+    expect(await claim(), sql).toEqual([]);
+    expect(await one(db, "select status, last_error, attempts from app.notify_outbox where id = $1", [id])).toEqual({ status: "failed", last_error: "보내지 않음", attempts: 0 });
+  }
+});
+
+it("번호가 다른 휴대전화로 바뀌면 최신 번호로 한 번 보낸다", async () => {
+  await waiting();
+  await db.query("update public.public_inquiries set phone_digits = '01099998888' where id = $1", [inquiryId]);
+  expect(await claim()).toMatchObject([{ recipient: "01099998888" }]);
+  expect(await claim()).toEqual([]);
+});
+
+it("5분 넘게 밀린 줄은 나가지 않고, 31분 뒤 다시 누르면 새 것 1통만 나간다", async () => {
+  const old = await waiting();
+  await db.query("update app.notify_outbox set created_at = now() - interval '31 minutes' where id = $1", [old]);
+  const fresh = await send();
+  expect(fresh).toMatchObject({ ok: true });
+  expect((await claim()).map((r) => r.id)).toEqual([fresh.id]);
+  // 새로 누르지 않아도 밀린 줄은 나가지 않는다
+  const late = await (async () => { const x = await waiting(); await db.query("update app.notify_outbox set created_at = now() - interval '6 minutes' where id = $1", [x]); return x; })();
+  expect(late).toBeTruthy();
+  expect(await claim()).toEqual([]);
+  expect(await preview()).toMatchObject({ block: null, last: { status: "failed" } });
+});
+
+it("관리자 알림(메일·문자)은 그대로다", async () => {
+  await db.query("insert into app.notify_outbox (inquiry_id, ref_code, received_at, channel, recipient, created_at) values ($1, 'ND-261211-AAAAAA', now(), 'email', 'x@example.test', now() - interval '2 hours')", [inquiryId]);
+  expect(await claim(["email"])).toHaveLength(1);
+});
