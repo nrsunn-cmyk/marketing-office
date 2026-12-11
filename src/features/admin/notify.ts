@@ -88,7 +88,8 @@ export async function saveNotifySettings(input: {
 export interface NotifyRow {
   id: string;
   refCode: string;
-  channel: NotifyChannel;
+  /** client_sms: 고객에게 보낸 진행 소식 문자 */
+  channel: NotifyChannel | "client_sms";
   recipient: string;
   status: "pending" | "sending" | "sent" | "failed";
   attempts: number;
@@ -106,8 +107,8 @@ export async function listNotifyOutbox(limit = 30): Promise<Result<NotifyRow[]>>
     ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
       id: String(r.id),
       refCode: String(r.ref_code),
-      channel: r.channel as NotifyChannel,
-      recipient: String(r.recipient),
+      channel: r.channel as NotifyRow["channel"],
+      recipient: r.channel === "client_sms" ? "고객" : String(r.recipient),
       status: r.status as NotifyRow["status"],
       attempts: Number(r.attempts ?? 0),
       lastError: typeof r.last_error === "string" ? r.last_error : null,

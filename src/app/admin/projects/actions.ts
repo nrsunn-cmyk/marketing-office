@@ -14,6 +14,7 @@ import {
   setRequestProjectStage,
   unhideProjectRecord,
 } from "@/features/admin/request-projects";
+import { sendClientNotice } from "@/features/admin/client-notice";
 import type { FormState } from "../../_components/form-state";
 
 /** CLIENT-PROGRESS-01 P2 「신청 프로젝트」 관리자 동작. 계약 함수(request-projects.ts)만 부른다 */
@@ -135,4 +136,12 @@ export async function unhideRecordAction(_prev: FormState, fd: FormData): Promis
   const r = await unhideProjectRecord({ type: s(fd, "type"), id: s(fd, "id"), revision: n(fd, "revision") ?? -1 });
   if (!r.ok) return { message: r.message };
   return done(projectId, "숨김을 풀었습니다. 고객에게 보이려면 「고객에게 보이기」를 다시 체크해 주세요.");
+}
+
+/** FLOW-C3 「고객에게 문자로 알리기」 보내기. 칸: projectId. 미리보기는 화면이 previewClientNotice 로 읽는다 */
+export async function sendClientNoticeAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const projectId = s(fd, "projectId");
+  const r = await sendClientNotice(projectId);
+  if (!r.ok) return { message: r.message };
+  return done(projectId, r.data.sent ? "고객에게 문자를 보냈습니다." : "문자를 보내는 중입니다. 잠시 후 새로 고쳐 확인해 주세요.");
 }
