@@ -44,6 +44,30 @@ describe("고객 가입", () => {
     M.signUp.mockResolvedValue({ data: {}, error: { code: "user_already_exists" } });
     await expect(clientSignupAction({}, fd(join))).rejects.toThrow(`이동:/join/${T}?sent=1`);
   });
+  it("응답이 늦거나 끊기면 8초 안에 「확인하지 못했다」는 안내로 보내고, 한 번만 요청한다", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let late: (v: unknown) => void = () => {};
+    M.signUp.mockReturnValue(new Promise((r) => { late = r; }));
+    const unknown = `이동:/join/${T}?sent=unknown`;
+    const p = clientSignupAction({}, fd(join)).catch((e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(7_900);
+    await expect(Promise.race([p, Promise.resolve("기다림")])).resolves.toBe("기다림");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await p).toBe(unknown);
+    late({ data: { session: null }, error: null }); // 늦게 성공해도 다시 요청하거나 옮기지 않는다
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(M.signUp).toHaveBeenCalledTimes(1);
+    for (const status of [0, 502, 504]) {
+      M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status } });
+      await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
+    }
+    for (const status of [422, 500]) {
+      M.signUp.mockResolvedValue({ data: {}, error: { status } });
+      expect((await clientSignupAction({}, fd(join))).message).toMatch(/^가입하지 못했습니다/);
+    }
+    vi.useRealTimers();
+  });
 });
 
 describe("고객 로그인", () => {

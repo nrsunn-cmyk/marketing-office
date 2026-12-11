@@ -16,6 +16,8 @@ const text = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 const normEmail = (fd: FormData) => text(fd, "email").trim().toLowerCase();
 const WEAK_PASSWORD = "비밀번호가 너무 쉽습니다. 영문과 숫자를 섞어 8자 이상으로 정해 주세요.";
 const TRY_LATER = "잠시 후 다시 시도해 주세요.";
+/** 가입 요청을 기다리는 한도. 넘으면 결과를 모르는 것이라 실패라고 말하지 않는다 */
+const SIGNUP_WAIT_MS = 8000;
 
 /** 동의 체크 두 칸. 빠진 칸만 오류로 돌려준다 */
 function missingConsent(fd: FormData): Record<string, string> {
@@ -41,14 +43,29 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
   if (bad) return bad;
 
   const join = `${CLIENT_JOIN_PATH}${text(fd, "token")}`;
+  // 가입 폼으로 돌려주면 멈춘 DB 를 다시 읽다 오류 화면이 뜬다(쿠키가 바뀌어 화면을 다시 그린다). DB 를 읽지 않는 안내로 보낸다
+  const unsure = `${join}?sent=unknown`;
   const { email, password } = parsed.data;
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl()}/auth/callback?next=${join}` } });
+  const supabase = await createSupabaseServerClient({ timeoutMs: 30_000 });
+  // 8초에 안내하되 요청은 바로 끊지 않는다. 끊으면 메일 링크를 확인할 값(PKCE)이 지워져, 늦게 온 메일의 링크가 열리지 않는다
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<null>((resolve) => { timer = setTimeout(resolve, SIGNUP_WAIT_MS, null); });
+  const result = await Promise.race([
+    supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl()}/auth/callback?next=${join}` } }),
+    waited,
+  ]).finally(() => clearTimeout(timer));
+  if (!result) {
+    console.error("[clientSignup]", "TIMEOUT");
+    redirect(unsure);
+  }
+  const { data, error } = result;
   // 이미 가입된 이메일인지 알려 주지 않는다(업무 가입과 같음)
   if (error && error.code !== "user_already_exists") {
     console.error("[clientSignup]", error.status, error.code);
     if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
     if (error.status === 429) return { message: `메일 발송 한도에 걸렸습니다. ${TRY_LATER}` };
+    // 응답을 못 받았거나(0) 중간 서버가 끊은(502~) 경우도 결과를 모른다
+    if (error.status === 0 || (error.status ?? 0) > 500) redirect(unsure);
     return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
   }
   // 메일 확인을 끈 환경에서는 바로 로그인된다

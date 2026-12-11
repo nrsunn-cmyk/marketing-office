@@ -88,7 +88,7 @@ export async function clientConsentTexts(): Promise<{ terms: ClientConsentText; 
 /** 계정을 만들기 전에 초대 링크로 동의를 남긴다. version: 화면에 보여 준 판이 바뀌었으니 문구를 다시 보여 준다 */
 export async function recordClientConsent(token: unknown, termsVersion: string, privacyVersion: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "version" | "error" }> {
   if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
-  const { data, error } = await call("public_record_client_consent", { p_token_hash: inviteTokenHash(token), p_terms_version: termsVersion, p_privacy_version: privacyVersion });
+  const { data, error } = await call("public_record_client_consent", { p_token_hash: inviteTokenHash(token), p_terms_version: termsVersion, p_privacy_version: privacyVersion }, JOIN_WAIT_MS);
   if (error) {
     console.error("[recordClientConsent]", error.code ?? "UNKNOWN");
     return { ok: false, reason: "error" };

@@ -5,15 +5,16 @@ const M = vi.hoisted(() => ({ rpc: vi.fn(), client: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async (o: unknown) => (M.client(o), { rpc: M.rpc }) }));
-const { acceptClientInvite, checkClientInvite, clientConsentTexts } = await import("@/features/client-accounts/server");
+const { acceptClientInvite, checkClientInvite, clientConsentTexts, recordClientConsent } = await import("@/features/client-accounts/server");
 const token = "a".repeat(43);
 
-it("초대 확인과 동의 문구는 4초 안에 끊고, 수락은 끊지 않는다", async () => {
+it("초대 확인, 동의 문구, 가입 전 동의는 4초 안에 끊고, 수락은 끊지 않는다", async () => {
   M.rpc.mockResolvedValue({ data: { ok: false }, error: null });
   await checkClientInvite(token);
   await clientConsentTexts();
+  await recordClientConsent(token, "t", "p");
   await acceptClientInvite(token);
-  expect(M.client.mock.calls.map(([o]) => (o as { timeoutMs?: number }).timeoutMs)).toEqual([4000, 4000, undefined]);
+  expect(M.client.mock.calls.map(([o]) => (o as { timeoutMs?: number }).timeoutMs)).toEqual([4000, 4000, 4000, undefined]);
 });
 
 it("장애는 오류로, 못 쓰는 링크는 ok:false 로 나눈다", async () => {

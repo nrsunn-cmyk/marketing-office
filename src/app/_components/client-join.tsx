@@ -137,6 +137,22 @@ export function ClientJoinSent() {
   );
 }
 
+/** 가입 요청의 답을 받지 못했을 때. 됐는지 모르므로 실패라고 하지 않고, 자동으로 다시 보내지 않는다 */
+export function ClientJoinUnknown({ token }: { token: string }) {
+  return (
+    <ClientCard title="가입이 끝났는지 확인하지 못했습니다" lead="서버 응답이 늦어지고 있습니다. 가입은 이미 됐을 수 있으니, 먼저 메일함(스팸함 포함)을 확인해 주세요.">
+      <p className={a.notice} role="status">
+        확인 메일이 왔다면 가장 나중에 온 메일의 링크를 누른 뒤, 받은 초대 링크를 다시 열어 로그인해 주세요. 몇 분이 지나도 메일이 없으면 초대 화면에서 같은 이메일과 비밀번호로 다시 신청해 주세요. 계정이 두 개 만들어지지는 않습니다.
+      </p>
+      <div className={s.buttons}>
+        <Link href={`/join/${encodeURIComponent(token)}`} prefetch={false} className={s.btn}>
+          초대 화면 다시 열기
+        </Link>
+      </div>
+    </ClientCard>
+  );
+}
+
 /** /my/login 폼(화면 ③). invite: 초대 화면에서 왔을 때의 토큰 */
 export function ClientLogin({ invite, confirmed, action }: { invite: string | null; confirmed: boolean; action: Action }) {
   return (
