@@ -195,14 +195,19 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
   };
 }
 
+/** 상담에서 옮긴 고객의 메모(admin_convert_public_inquiry 가 만든 글). 담당자 이름·연락처·예산이 들어 있다 */
+const CONVERTED_MEMO = /공개 상담 ND-\S+에서 옮김\(/;
+
 /** 로고 입력 기본값: 고객 정보·최신 프로필에서 채운다 (R02 다시 입력하지 않기). */
 export function logoDefaults(detail: TaskDetail): LogoBriefFormInput {
   const last = detail.versions[0]?.content?.input;
   if (last) return last;
+  // 로고 문구·이미지 프롬프트는 밖으로 나가는 글이라 상담 메모는 넣지 않는다
+  const memo = detail.client?.description ?? null;
   return {
     companyName: detail.client?.name ?? detail.workspaceName,
     industry: detail.client?.industry ?? null,
-    description: detail.client?.description ?? detail.profile?.products ?? null,
+    description: (memo && CONVERTED_MEMO.test(memo) ? null : memo) ?? detail.profile?.products ?? null,
     mainCustomers: detail.profile?.audience ?? null,
     strengths: detail.profile?.strengths ?? [],
     preferredStyles: [],
