@@ -3,7 +3,8 @@
 import { revalidatePath, updateTag } from "next/cache";
 import type { FormState } from "../../_components/form-state";
 import { PUBLIC_CASES_TAG } from "../../_components/nadaum-brand/works-data";
-import { myCancelReview, myCaseConsent, myCaseRequests, myCaseWithdraw, myComment, myDeleteComment, myReview, type ClientFail } from "@/features/client-accounts/server";
+import { myCancelReview, myCaseConsent, myCaseRequests, myCaseWithdraw, myComment, myDeleteComment, myProgressFileLink, myReview, type ClientFail } from "@/features/client-accounts/server";
+import type { ProgressFileLinkResult } from "@/features/client-progress/server";
 import type { CaseScope } from "@/features/showcase/contract";
 import type { ClientCaseFail } from "@/features/showcase/server";
 
@@ -30,6 +31,12 @@ export async function myCommentAction(_prev: FormState, fd: FormData): Promise<F
 /** 칸: inquiryId, commentId */
 export async function myDeleteCommentAction(_prev: FormState, fd: FormData): Promise<FormState> {
   return done(await myDeleteComment(fd.get("inquiryId"), fd.get("commentId")), "지웠습니다.");
+}
+
+/** 파일 받기: 누를 때마다 5분짜리 링크. 소속·공개 여부는 DB 가 확인한다 */
+export async function myFileAction(inquiryId: string, itemId: string): Promise<ProgressFileLinkResult> {
+  const r = await myProgressFileLink(inquiryId, itemId);
+  return r.ok ? r : { ok: false, reason: "error", message: r.message };
 }
 
 // 공개 동의: /progress 의 동의 카드(CaseConsentSection)를 그대로 쓴다. 첫 값 자리에 접수번호 대신 inquiryId 가 온다

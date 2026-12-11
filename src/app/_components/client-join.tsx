@@ -143,7 +143,7 @@ export function ClientLogin({ invite, confirmed, action }: { invite: string | nu
       <AuthForm action={action} submitLabel="고객 포털 로그인" pendingLabel="로그인 중…">
         {invite && <input type="hidden" name="token" value={invite} />}
         <EmailField label="이메일" />
-        <PasswordField name="password" label="비밀번호" autoComplete="current-password" />
+        <PasswordField name="password" label="비밀번호" autoComplete="current-password" labelLink={{ href: "/my/forgot-password", text: "비밀번호 찾기" }} />
       </AuthForm>
     </>
   );

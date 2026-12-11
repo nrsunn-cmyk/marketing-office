@@ -13,7 +13,7 @@ import { CaseConsentSection, type CaseConsentActions } from "./nadaum-brand/case
 import s from "./nadaum-brand/nadaum.module.css";
 import { kstDate } from "./nadaum-brand/progress-model";
 import p from "./nadaum-brand/progress.module.css";
-import { ProgressResult } from "./nadaum-brand/progress-view";
+import { ProgressResult, type OpenFile } from "./nadaum-brand/progress-view";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 export type MyActions = { review: Action; cancelReview: Action; comment: Action; deleteComment: Action };
@@ -23,7 +23,6 @@ type SignOut = () => Promise<void>;
 const TEXT_MAX = 1000;
 export const MY_COPY = {
   inviteFailed: "로그인했지만 새 초대는 연결하지 못했습니다.",
-  fileHint: "파일 받기는 접수번호 조회 화면에서 할 수 있습니다.",
   approveNote: "「확인했어요」는 자료를 보셨다는 표시이며 계약상 효력은 없습니다.",
 } as const;
 const STATE_LABELS: Record<ReviewState, string> = { none: "확인 전", approved: "확인했어요", stale: "자료가 바뀜, 다시 확인", revise: "수정 요청함" };
@@ -78,6 +77,7 @@ export function MyPortal({
   feedback,
   alert,
   signOutAction,
+  openFile,
   actions,
   consent,
 }: {
@@ -89,10 +89,10 @@ export function MyPortal({
   feedback: ClientFeedbackProject[] | null;
   alert: string | null;
   signOutAction: SignOut;
+  openFile: OpenFile;
   actions: MyActions;
   consent: CaseConsentActions;
 }) {
-  const hasFile = current.projects.some((pr) => pr.items.some((i) => i.hasFile));
   return (
     <div className={`${s.root} ${p.screen}`}>
       <AuthHtmlDark />
@@ -129,15 +129,7 @@ export function MyPortal({
             ))}
           </nav>
         )}
-        <ProgressResult key={current.inquiryId} result={{ ok: true, ...current }} />
-        {hasFile && (
-          <p className={m.hint}>
-            {MY_COPY.fileHint}{" "}
-            <Link href={`/progress?ref=${encodeURIComponent(current.refCode)}`} prefetch={false} className={m.link}>
-              접수번호로 조회하기
-            </Link>
-          </p>
-        )}
+        <ProgressResult key={current.inquiryId} result={{ ok: true, ...current }} openFile={openFile} />
         <div className={m.two}>
           <section className={m.panel} aria-labelledby="my-feedback">
             <h2 id="my-feedback" className={m.head}>

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const S = vi.hoisted(() => ({
-  myReview: vi.fn(), myCancelReview: vi.fn(), myComment: vi.fn(), myDeleteComment: vi.fn(), myCaseRequests: vi.fn(), myCaseConsent: vi.fn(), myCaseWithdraw: vi.fn(),
+  myReview: vi.fn(), myCancelReview: vi.fn(), myComment: vi.fn(), myDeleteComment: vi.fn(), myCaseRequests: vi.fn(), myCaseConsent: vi.fn(), myCaseWithdraw: vi.fn(), myProgressFileLink: vi.fn(),
   revalidatePath: vi.fn(), updateTag: vi.fn(),
 }));
 vi.mock("@/features/client-accounts/server", () => S);
@@ -26,7 +26,7 @@ const fb = (o = {}) => [{ id: "p1", items: [{ id: "i1", revision: 2, reviewable:
 const portal = (o: Record<string, unknown> = {}) =>
   draw(
     createElement(MyPortal, {
-      displayName: "합성 고객", inquiries: [inquiry(1)], current: inquiry(1), feedback: fb(), alert: null, signOutAction: async () => {},
+      displayName: "합성 고객", inquiries: [inquiry(1)], current: inquiry(1), feedback: fb(), alert: null, signOutAction: async () => {}, openFile: vi.fn(),
       actions: { review: action, cancelReview: action, comment: action, deleteComment: action },
       consent: { load: vi.fn(), give: vi.fn(), withdraw: vi.fn() }, ...o,
     } as never),
@@ -93,6 +93,14 @@ describe("FLOW-D /my 동작", () => {
     S.myReview.mockResolvedValue({ ok: false, reason: "stale", message: "바뀜" });
     expect(await A.myReviewAction({}, fd({ intent: "revise" }))).toEqual({ message: "바뀜" });
     expect(S.revalidatePath).not.toHaveBeenCalled();
+  });
+  it("파일 받기: 성공은 그대로, 실패는 문구만", async () => {
+    const link = { ok: true, url: "https://x/f", fileName: "f", expiresIn: 300 };
+    S.myProgressFileLink.mockResolvedValue(link);
+    expect(await A.myFileAction("q", "i")).toEqual(link);
+    expect(S.myProgressFileLink).toHaveBeenCalledWith("q", "i");
+    S.myProgressFileLink.mockResolvedValue({ ok: false, reason: "suspended", message: "멈춤" });
+    expect(await A.myFileAction("q", "i")).toEqual({ ok: false, reason: "error", message: "멈춤" });
   });
   it("공개 동의: 고른 의뢰 것만, 철회 성공 때만 공개 캐시를 지운다", async () => {
     S.myCaseRequests.mockResolvedValue({ ok: true, textVersion: "v1", inquiries: [{ inquiryId: "other", requests: [{ id: "x" }], consents: [] }] });
