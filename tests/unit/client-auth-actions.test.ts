@@ -64,7 +64,14 @@ describe("고객 가입", () => {
     }
     M.signUp.mockRejectedValue(new TypeError("합성")); // 인증 오류가 아닌 것은 던져진다
     await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
-    expect(M.signUp).toHaveBeenCalledTimes(7); // 부른 횟수 = 제출 횟수
+    expect(M.signUp).toHaveBeenCalledTimes(7); // 아래 거절 확인 전까지 // 부른 횟수 = 제출 횟수
+    // 초대 밖 이메일: DB 트리거가 거절해 가입이 안 된 것이 확실하다 → 폼 오류. 같은 말이 가운데 있거나 다른 상태면 여전히 결과 불명
+    M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status: 500, message: "SIGNUP_NOT_ALLOWED: 허용되지 않은 이메일은 가입할 수 없습니다" } });
+    expect((await clientSignupAction({}, fd(join))).message).toMatch(/^가입하지 못했습니다/);
+    for (const [status, message] of [[500, "Database error: SIGNUP_NOT_ALLOWED: x"], [504, "SIGNUP_NOT_ALLOWED: x"], [0, "SIGNUP_NOT_ALLOWED: x"], [500, "Database error saving new user"]] as const) {
+      M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status, message } });
+      await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
+    }
     for (const status of [400, 403, 422]) {
       M.signUp.mockResolvedValue({ data: {}, error: { status } });
       expect((await clientSignupAction({}, fd(join))).message).toMatch(/^가입하지 못했습니다/);

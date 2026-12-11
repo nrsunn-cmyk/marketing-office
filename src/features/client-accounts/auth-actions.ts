@@ -66,8 +66,10 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
     console.error("[clientSignup]", error.status, error.code);
     if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
     if (error.status === 429) return { message: `메일 발송 한도에 걸렸습니다. ${TRY_LATER}` };
-    // 응답을 못 받았거나(0, 없음) 서버 오류(5xx)면 이미 가입됐는지 모른다
-    if (!error.status || error.status >= 500) redirect(unsure);
+    // 응답을 못 받았거나(0, 없음) 서버 오류(5xx)면 이미 가입됐는지 모른다.
+    // 예외: 초대 밖 이메일은 DB 트리거가 되돌린다(500, 문구가 SIGNUP_NOT_ALLOWED: 로 시작, QA-JOIN-SUBMIT-01 J1). 라이브러리가 500 의 code 를 버려 문구로 가린다
+    const refused = error.status === 500 && /^SIGNUP_NOT_ALLOWED:/.test(error.message ?? "");
+    if (!refused && (!error.status || error.status >= 500)) redirect(unsure);
     return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
   }
   // 메일 확인을 끈 환경에서는 바로 로그인된다
