@@ -5,7 +5,7 @@ import { fieldErrors, type FormState } from "@/app/_components/form-state";
 import { loginEmailSchema, loginInputSchema, passwordPairSchema, signupInputSchema } from "@/contracts";
 import { siteUrl } from "@/server/env";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import { ACCEPT_MSG, CLIENT_JOIN_PATH, CLIENT_SUSPENDED_MSG, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent } from "./server";
+import { ACCEPT_MSG, CLIENT_JOIN_PATH, CLIENT_SUSPENDED_MSG, CLIENT_WITHDRAWN_MSG, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent, withdrawMyClientAccount } from "./server";
 
 /**
  * 고객 가입·로그인(FLOW-D D2). 업무용 src/app/login/actions.ts 는 ALLOWED_USER_EMAILS 밖을 거절하므로 따로 둔다.
@@ -65,6 +65,7 @@ export async function clientLoginAction(_prev: FormState, fd: FormData): Promise
   if (error) {
     if (error.code === "email_not_confirmed") return { message: "메일 인증이 아직 끝나지 않았습니다. 가입할 때 받은 메일의 링크를 눌러 주세요." };
     if (error.code === "invalid_credentials") return { message: "이메일 또는 비밀번호가 올바르지 않습니다." };
+    if (error.code === "user_banned") return { message: CLIENT_WITHDRAWN_MSG };
     console.error("[clientLogin]", error.status, error.code);
     return { message: error.status === 429 ? `요청이 너무 많습니다. ${TRY_LATER}` : `로그인하지 못했습니다. ${TRY_LATER}` };
   }
@@ -124,4 +125,31 @@ export async function clientSignOutAction(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut({ scope: "local" });
   redirect("/my/login");
+}
+
+/** /my 고객 탈퇴(이용 종료, 데이터는 남는다). 칸: email(확인), password, confirm(on). 성공하면 /my/login?left=1(Front 2b1f199 계약). 비밀번호로 다시 로그인한 세션만 DB 가 받는다 */
+export async function clientWithdrawAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await myClientAccount();
+  if (!me?.client || me.suspended) redirect("/my/login");
+  const supabase = await createSupabaseServerClient();
+  const email = normEmail(fd);
+  const password = text(fd, "password");
+  // 남의 계정으로 로그인이 바뀌지 않게 지금 로그인한 이메일과 같은지 먼저 본다
+  const { data } = await supabase.auth.getUser();
+  const errors = {
+    ...(email && email === data.user?.email?.toLowerCase() ? {} : { email: "로그인한 이메일과 다릅니다." }),
+    ...(password ? {} : { password: "비밀번호를 입력해 주세요." }),
+    ...(text(fd, "confirm") === "on" ? {} : { confirm: "탈퇴 내용을 확인하고 체크해 주세요." }),
+  };
+  if (Object.keys(errors).length) return { errors };
+  const login = await supabase.auth.signInWithPassword({ email, password });
+  if (login.error) {
+    if (login.error.code === "invalid_credentials") return { errors: { password: "비밀번호가 맞지 않습니다." } };
+    console.error("[clientWithdraw]", login.error.status, login.error.code);
+    return { message: `비밀번호를 확인하지 못했습니다. ${TRY_LATER}` };
+  }
+  if (!(await withdrawMyClientAccount(email))) return { message: `탈퇴하지 못했습니다. ${TRY_LATER} 계속되면 나다움에 문의해 주세요.` };
+  // DB 가 세션을 지웠으므로 이 기기의 쿠키만 지운다
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/my/login?left=1");
 }
