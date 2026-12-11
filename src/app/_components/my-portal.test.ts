@@ -119,4 +119,13 @@ describe("FLOW-D /my 동작", () => {
     await A.myCaseWithdrawAction("q", "", "k");
     expect(S.updateTag).toHaveBeenCalledWith("public-cases");
   });
+  it("탈퇴 구역: 동작이 있을 때만, 평소 접힘, 1안 안내 3가지와 계약 칸 3개", () => {
+    expect(portal()).not.toContain("회원 탈퇴");
+    const h = portal({ deleteAccount: action });
+    expect(h).toContain('aria-expanded="false"');
+    expect(h).toMatch(/<div id="[^"]+" hidden=""/);
+    for (const t of ["되돌릴 수 없습니다", "삭제되지 않고 남습니다", "따로 철회", "고객 계정 영구 탈퇴하기"]) expect(h).toContain(t);
+    for (const n of ['name="email"', 'name="password"', 'name="confirm" value="on"']) expect(h).toContain(n);
+    expect(h).not.toContain(" checked");
+  });
 });

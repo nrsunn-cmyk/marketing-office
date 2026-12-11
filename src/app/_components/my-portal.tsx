@@ -7,6 +7,7 @@ import { AuthHtmlDark } from "./auth-html-dark";
 import { ClientCard, ClientShell } from "./client-shell";
 import cs from "./client-shell.module.css";
 import type { FormState } from "./form-state";
+import { MyDeleteAccount } from "./my-delete";
 import { MyForm } from "./my-form";
 import m from "./my-portal.module.css";
 import { CaseConsentSection, type CaseConsentActions } from "./nadaum-brand/case-consent";
@@ -80,6 +81,7 @@ export function MyPortal({
   openFile,
   actions,
   consent,
+  deleteAccount,
 }: {
   displayName: string | null;
   /** 1건 이상 */
@@ -92,6 +94,8 @@ export function MyPortal({
   openFile: OpenFile;
   actions: MyActions;
   consent: CaseConsentActions;
+  /** 고객 직접 탈퇴(808f922 clientDeleteAccountAction). 없으면 구역을 그리지 않는다 */
+  deleteAccount?: Action;
 }) {
   return (
     <div className={`${s.root} ${p.screen}`}>
@@ -154,6 +158,7 @@ export function MyPortal({
             <CaseConsentSection key={current.inquiryId} refCode={current.inquiryId} last4="" actions={consent} />
           </div>
         </div>
+        {deleteAccount && <MyDeleteAccount action={deleteAccount} />}
       </main>
     </div>
   );
