@@ -35,8 +35,10 @@ function rpcFail<T>(where: string, error: { code?: string; message: string }): R
  */
 export const isAdmin = cache(async function isAdmin(): Promise<boolean> {
   const sb = await createSupabaseServerClient();
-  const { data: auth } = await sb.auth.getUser();
-  if (!auth.user) return false;
+  // getUser 는 매번 인증 서버에 묻는다. 그 서버가 멈추면 관리자 화면이 끝나지 않는다(QA-HANG-GUARD-01 관찰 1).
+  // 서명만 확인하고, 관리자인지는 아래 DB 함수가 다시 확인한다(session.ts 와 같은 방식)
+  const { data: auth } = await sb.auth.getClaims();
+  if (!auth?.claims?.sub) return false;
   const { data, error } = await sb.rpc("admin_whoami");
   if (error) {
     console.error("[isAdmin]", error.code, error.message);

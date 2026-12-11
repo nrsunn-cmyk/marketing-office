@@ -9,7 +9,10 @@ const st = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: st.user } }) },
+    auth: {
+      getClaims: async () => ({ data: st.user ? { claims: { sub: (st.user as { id: string }).id } } : null }),
+      getUser: () => { throw new Error("인증 서버에 직접 묻지 않는다"); },
+    },
     rpc: async (fn: string, args?: Record<string, unknown>) => {
       st.calls.push({ fn, args });
       return st.result[fn] ?? { data: null, error: null };
