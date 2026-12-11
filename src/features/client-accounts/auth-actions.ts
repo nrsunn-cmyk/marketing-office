@@ -5,7 +5,7 @@ import { fieldErrors, type FormState } from "@/app/_components/form-state";
 import { loginEmailSchema, loginInputSchema, passwordPairSchema, signupInputSchema } from "@/contracts";
 import { siteUrl } from "@/server/env";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import { ACCEPT_MSG, CLIENT_JOIN_PATH, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent } from "./server";
+import { ACCEPT_MSG, CLIENT_JOIN_PATH, CLIENT_SUSPENDED_MSG, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent } from "./server";
 
 /**
  * 고객 가입·로그인(FLOW-D D2). 업무용 src/app/login/actions.ts 는 ALLOWED_USER_EMAILS 밖을 거절하므로 따로 둔다.
@@ -77,6 +77,7 @@ export async function clientLoginAction(_prev: FormState, fd: FormData): Promise
   // 이미 고객이면 이번 초대 연결만 실패한 것이라 로그인은 살린다
   if (me?.client) redirect(accepted ? `/my?invite=${accepted.reason}` : "/my");
   await supabase.auth.signOut({ scope: "local" });
+  if (me?.suspended) return { message: CLIENT_SUSPENDED_MSG };
   if (!me) return { message: `로그인하지 못했습니다. ${TRY_LATER} 계속되면 나다움에 문의해 주세요.` };
   return { message: accepted ? accepted.message : "고객 계정이 아닙니다. 처음이라면 받은 초대 링크로 들어와 주세요." };
 }

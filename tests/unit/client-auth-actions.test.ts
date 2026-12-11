@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`이동:${u}`); } }));
 vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut, resetPasswordForEmail: M.forgot, updateUser: M.update } }) }));
 vi.mock("@/features/client-accounts/server", () => ({
-  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
+  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", CLIENT_SUSPENDED_MSG: "정지 안내", acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
 }));
 const { clientSignupAction, clientLoginAction, clientAcceptInviteAction, clientForgotPasswordAction, clientResetPasswordAction } = await import("@/features/client-accounts/auth-actions");
 
@@ -63,6 +63,9 @@ describe("고객 로그인", () => {
       expect((await clientLoginAction({}, fd(login))).message).toBeTruthy();
       expect(M.signOut).toHaveBeenLastCalledWith({ scope: "local" });
     }
+    M.me.mockResolvedValue({ client: false, suspended: true });
+    expect((await clientLoginAction({}, fd(login))).message).toBe("정지 안내");
+    expect(M.signOut).toHaveBeenCalledTimes(3);
   });
 });
 

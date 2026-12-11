@@ -112,10 +112,12 @@ export async function clientSessionEmail(): Promise<string | null> {
   return str(data?.claims?.email);
 }
 
-/** 지금 로그인한 사람이 고객 계정인가(업무 계정이면 client=false). 오류면 null */
+/** 지금 로그인한 사람이 고객 계정인가(업무 계정이면 client=false). 정지면 suspended=true(고객인지는 알 수 없어 client=false, 정지를 먼저 볼 것). 오류면 null */
 export async function myClientAccount(): Promise<{ client: boolean; displayName: string | null; suspended: boolean } | null> {
   const { data, error } = await call("my_client_account");
   if (error) {
+    // 정지 계정은 API 사전 요청 함수가 모든 요청을 거절한다
+    if (/^\s*ACCOUNT_SUSPENDED:/.test(error.message ?? "")) return { client: false, displayName: null, suspended: true };
     console.error("[myClientAccount]", error.code ?? "UNKNOWN");
     return null;
   }
@@ -125,12 +127,13 @@ export async function myClientAccount(): Promise<{ client: boolean; displayName:
 
 // ─────────────── 고객(/my) ───────────────
 
+export const CLIENT_SUSPENDED_MSG = "이용이 멈춘 계정입니다. 나다움에 문의해 주세요.";
 export type ClientFailReason = FeedbackFailReason | "not_client" | "suspended" | "stale_text";
 export type ClientFail = { ok: false; reason: ClientFailReason; message: string };
 const MSG: Record<ClientFailReason, string> = {
   ...FEEDBACK_MSG,
   not_client: "고객 계정으로 로그인해 주세요.",
-  suspended: "이용이 멈춘 계정입니다. 나다움에 문의해 주세요.",
+  suspended: CLIENT_SUSPENDED_MSG,
   stale_text: CLIENT_CASE_MSG.stale_text,
 };
 const no = (reason: ClientFailReason): ClientFail => ({ ok: false, reason, message: MSG[reason] });

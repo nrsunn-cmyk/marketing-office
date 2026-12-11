@@ -30,8 +30,9 @@ async function My({ searchParams }: Pick<PageProps<"/my">, "searchParams">) {
   const notice = (kind: "error" | "staff" | "empty") => <MyNotice kind={kind} signOutAction={clientSignOutAction} />;
   // null 은 오류: 고객으로도 업무 계정으로도 보지 않는다
   if (!me) return notice("error");
-  if (!me.client) return notice("staff");
+  // 정지를 먼저 본다(정지면 고객인지 업무 계정인지 알 수 없다)
   if (me.suspended) return notice("empty");
+  if (!me.client) return notice("staff");
 
   const [progress, feedback] = await Promise.all([myProgress(), myFeedback()]);
   if (!progress.ok) return notice(progress.reason === "suspended" ? "empty" : "error");
