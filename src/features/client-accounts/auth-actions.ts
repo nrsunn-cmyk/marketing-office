@@ -5,7 +5,7 @@ import { fieldErrors, type FormState } from "@/app/_components/form-state";
 import { loginEmailSchema, loginInputSchema, passwordPairSchema, signupInputSchema } from "@/contracts";
 import { siteUrl } from "@/server/env";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import { ACCEPT_MSG, CLIENT_JOIN_PATH, CLIENT_SUSPENDED_MSG, CLIENT_WITHDRAWN_MSG, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent, withdrawMyClientAccount } from "./server";
+import { ACCEPT_MSG, CLIENT_JOIN_PATH, INVITE_EMAIL_MSG, checkInviteEmail, CLIENT_SUSPENDED_MSG, CLIENT_WITHDRAWN_MSG, acceptClientInvite, myClientAccount, recordClientConsent, recordMyClientConsent, withdrawMyClientAccount } from "./server";
 
 /**
  * 고객 가입·로그인(FLOW-D D2). 업무용 src/app/login/actions.ts 는 ALLOWED_USER_EMAILS 밖을 거절하므로 따로 둔다.
@@ -39,6 +39,13 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
   const parsed = signupInputSchema.safeParse({ email: normEmail(fd), password: text(fd, "password"), passwordConfirm: text(fd, "passwordConfirm") });
   const errors = { ...(parsed.success ? {} : fieldErrors(parsed.error.issues)), ...missingConsent(fd) };
   if (!parsed.success || Object.keys(errors).length) return { errors };
+  // 가입 요청 전에 이 초대의 이메일인지 본다(J1). 확인이 안 되면 가입을 부르지 않는다(보내기 전이라 계정이 없는 것이 확실하다)
+  const invite = await checkInviteEmail(text(fd, "token"), parsed.data.email);
+  if (!invite.ok) {
+    if (invite.reason === "email") return { errors: { email: INVITE_EMAIL_MSG.email } };
+    if (invite.reason === "closed") return { message: INVITE_EMAIL_MSG.closed };
+    return { message: ACCEPT_MSG[invite.reason] };
+  }
   const bad = await saveConsent(fd, recordClientConsent);
   if (bad) return bad;
 
@@ -67,9 +74,8 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
     if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
     if (error.status === 429) return { message: `메일 발송 한도에 걸렸습니다. ${TRY_LATER}` };
     // 응답을 못 받았거나(0, 없음) 서버 오류(5xx)면 이미 가입됐는지 모른다.
-    // 예외: 초대 밖 이메일은 DB 트리거가 되돌린다(500, 문구가 SIGNUP_NOT_ALLOWED: 로 시작, QA-JOIN-SUBMIT-01 J1). 라이브러리가 500 의 code 를 버려 문구로 가린다
-    const refused = error.status === 500 && /^SIGNUP_NOT_ALLOWED:/.test(error.message ?? "");
-    if (!refused && (!error.status || error.status >= 500)) redirect(unsure);
+    // 초대 이메일은 위에서 먼저 확인했다. 라이브러리 오류 문구로 거절을 가리지 않는다(J1, QA-JOIN-SUBMIT-02)
+    if (!error.status || error.status >= 500) redirect(unsure);
     return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
   }
   // 메일 확인을 끈 환경에서는 바로 로그인된다

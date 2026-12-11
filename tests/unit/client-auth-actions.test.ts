@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** FLOW-D D2: 고객 가입·로그인 서버 동작. Supabase·DB 함수는 흉내 낸다 */
-const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn(), forgot: vi.fn(), update: vi.fn(), getUser: vi.fn(), leave: vi.fn() }));
+const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn(), forgot: vi.fn(), update: vi.fn(), getUser: vi.fn(), leave: vi.fn(), check: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`이동:${u}`); } }));
 vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut, resetPasswordForEmail: M.forgot, updateUser: M.update, getUser: M.getUser } }) }));
 vi.mock("@/features/client-accounts/server", () => ({
-  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", CLIENT_SUSPENDED_MSG: "정지 안내", CLIENT_WITHDRAWN_MSG: "탈퇴 안내", withdrawMyClientAccount: M.leave, acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
+  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", CLIENT_SUSPENDED_MSG: "정지 안내", CLIENT_WITHDRAWN_MSG: "탈퇴 안내", INVITE_EMAIL_MSG: { email: "이메일 다름", closed: "초대 닫힘" }, checkInviteEmail: M.check, withdrawMyClientAccount: M.leave, acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
 }));
 const { clientSignupAction, clientLoginAction, clientAcceptInviteAction, clientForgotPasswordAction, clientResetPasswordAction, clientWithdrawAction } = await import("@/features/client-accounts/auth-actions");
 
@@ -20,6 +20,7 @@ const no = (reason: string) => ({ ok: false, reason, message: reason });
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+  M.check.mockResolvedValue({ ok: true });
   M.consent.mockResolvedValue({ ok: true });
   M.mine.mockResolvedValue({ ok: true });
   M.signUp.mockResolvedValue({ data: { session: null }, error: null });
@@ -64,12 +65,10 @@ describe("고객 가입", () => {
     }
     M.signUp.mockRejectedValue(new TypeError("합성")); // 인증 오류가 아닌 것은 던져진다
     await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
-    expect(M.signUp).toHaveBeenCalledTimes(7); // 아래 거절 확인 전까지 // 부른 횟수 = 제출 횟수
-    // 초대 밖 이메일: DB 트리거가 거절해 가입이 안 된 것이 확실하다 → 폼 오류. 같은 말이 가운데 있거나 다른 상태면 여전히 결과 불명
-    M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status: 500, message: "SIGNUP_NOT_ALLOWED: 허용되지 않은 이메일은 가입할 수 없습니다" } });
-    expect((await clientSignupAction({}, fd(join))).message).toMatch(/^가입하지 못했습니다/);
-    for (const [status, message] of [[500, "Database error: SIGNUP_NOT_ALLOWED: x"], [504, "SIGNUP_NOT_ALLOWED: x"], [0, "SIGNUP_NOT_ALLOWED: x"], [500, "Database error saving new user"]] as const) {
-      M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status, message } });
+    expect(M.signUp).toHaveBeenCalledTimes(7); // 아래 5xx 확인 전까지 // 부른 횟수 = 제출 횟수
+    // J1: 가입 요청 뒤의 5xx 는 문구가 무엇이든 결과 불명(라이브러리 문구로 거절을 가리지 않는다, QA-JOIN-SUBMIT-02)
+    for (const message of ["SIGNUP_NOT_ALLOWED: 허용되지 않은 이메일은 가입할 수 없습니다", "Database error saving new user"]) {
+      M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status: 500, message } });
       await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
     }
     for (const status of [400, 403, 422]) {
@@ -77,6 +76,28 @@ describe("고객 가입", () => {
       expect((await clientSignupAction({}, fd(join))).message).toMatch(/^가입하지 못했습니다/);
     }
     vi.useRealTimers();
+  });
+});
+
+describe("가입 전 초대 이메일 확인(JOIN-J1-PRECHECK-01)", () => {
+  it("이 초대의 이메일과 같을 때만 동의를 남기고 가입한다(정규화한 이메일로 확인)", async () => {
+    await expect(clientSignupAction({}, fd(join))).rejects.toThrow("이동:/join/");
+    expect(M.check).toHaveBeenCalledWith(T, "c@example.com");
+    expect(M.check.mock.invocationCallOrder[0]!).toBeLessThan(M.consent.mock.invocationCallOrder[0]!);
+    expect(M.signUp).toHaveBeenCalledTimes(1);
+  });
+  it("다르면 이메일 칸 오류, 5번째면 닫힘 안내, 무효면 초대 안내. 모두 동의·가입을 부르지 않는다", async () => {
+    for (const [reason, want] of [["email", { errors: { email: "이메일 다름" } }], ["closed", { message: "초대 닫힘" }], ["invalid", { message: "잘못된 초대" }]] as const) {
+      M.check.mockResolvedValue({ ok: false, reason });
+      expect(await clientSignupAction({}, fd(join))).toEqual(want);
+    }
+    expect(M.consent).not.toHaveBeenCalled();
+    expect(M.signUp).not.toHaveBeenCalled();
+  });
+  it("확인이 실패하거나 시간을 넘기면 가입을 부르지 않고 「잠시 후」 폼 안내(결과 불명 아님)", async () => {
+    M.check.mockResolvedValue({ ok: false, reason: "error" });
+    expect(await clientSignupAction({}, fd(join))).toEqual({ message: "오류" });
+    expect(M.signUp).not.toHaveBeenCalled();
   });
 });
 

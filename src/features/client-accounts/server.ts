@@ -97,6 +97,26 @@ export async function recordClientConsent(token: unknown, termsVersion: string, 
   return d.ok === true ? { ok: true } : { ok: false, reason: d.error === "VERSION" ? "version" : "invalid" };
 }
 
+export const INVITE_EMAIL_MSG = {
+  email: "초대받은 이메일과 다릅니다. 초대 화면에 보이는 주소를 확인해 주세요.",
+  closed: "다른 이메일 입력이 여러 번 있어 이 초대를 닫았습니다. 나다움에 새 초대를 요청해 주세요.",
+} as const;
+/** 가입 요청 전에 이 초대의 이메일과 같은지(JOIN-J1-PRECHECK-01). 안내용이고 권한은 주지 않는다. 토큰·이메일 원문은 기록하지 않는다 */
+export async function checkInviteEmail(token: unknown, email: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "email" | "closed" | "error" }> {
+  if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
+  const r = await call("public_check_invite_email", { p_token_hash: inviteTokenHash(token), p_email: email }, JOIN_WAIT_MS).then(
+    (x) => x,
+    (): { data: unknown; error: DbError } => ({ data: null, error: { code: "TIMEOUT", message: "" } }), // 시간 제한·연결 끊김은 던져질 수 있다
+  );
+  if (r.error) {
+    console.error("[checkInviteEmail]", r.error.code ?? "UNKNOWN");
+    return { ok: false, reason: "error" };
+  }
+  const d = (r.data ?? {}) as Record<string, unknown>;
+  if (d.ok === true) return { ok: true };
+  return { ok: false, reason: d.error === "EMAIL" ? "email" : d.error === "CLOSED" ? "closed" : "invalid" };
+}
+
 /** 로그인한 본인 계정으로 동의를 남긴다. 초대 수락은 이 기록이 있어야 된다(링크로만 남긴 동의로는 안 된다) */
 export async function recordMyClientConsent(token: unknown, termsVersion: string, privacyVersion: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "staff" | "version" | "error" }> {
   if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
