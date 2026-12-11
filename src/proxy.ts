@@ -77,9 +77,10 @@ export async function proxy(request: NextRequest) {
   }
 
   let response = NextResponse.next({ request });
-  const limit = AbortSignal.timeout(AUTH_WAIT_MS);
+  // 화면을 여는 요청만 끊는다. 저장(POST)은 끊지 않는다. 503 을 받으면 화면이 오류로 바뀌어 쓰던 글이 사라진다(QA-HANG-GUARD-01 H1)
+  const limit = request.method === "GET" || request.method === "HEAD" ? AbortSignal.timeout(AUTH_WAIT_MS) : null;
   const supabase = createServerClient(url, key, {
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit }) },
+    ...(limit ? { global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit }) } } : {}),
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -96,7 +97,7 @@ export async function proxy(request: NextRequest) {
   // 세션 갱신. 이 호출과 응답 반환 사이에 다른 코드를 넣지 않는다.
   const checked = await Promise.race([
     supabase.auth.getClaims(),
-    new Promise<null>((done) => limit.addEventListener("abort", () => done(null), { once: true })),
+    ...(limit ? [new Promise<null>((done) => limit.addEventListener("abort", () => done(null), { once: true }))] : []),
   ]);
   if (!checked) {
     console.error("[proxy]", "AUTH_TIMEOUT");
