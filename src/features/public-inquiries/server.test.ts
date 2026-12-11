@@ -9,14 +9,15 @@ const st = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => st.headers.get(k) ?? null }) }));
-vi.mock("@/server/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({
+vi.mock("@/server/supabase/server", () => {
+  const client = async () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
       st.calls.push({ fn, args });
       return st.result;
     },
-  }),
-}));
+  });
+  return { createSupabaseServerClient: client, createSupabaseAnonClient: client };
+});
 const { submitPublicInquiry, submitPublicInquiryFromRequest, submitErrorFromDb, clientIpFrom, clientHashOf, MIN_FILL_MS, deletePublicInquiryAsAdmin } = await import("./server");
 const { normalizePublicInquiryInput, validatePublicInquiry, serviceLabel, PUBLIC_INQUIRY_CONSENT_VERSION } = await import("./contract");
 
@@ -59,6 +60,15 @@ describe("submitPublicInquiry", () => {
     expect(await submitPublicInquiry(input(), { ip: "x", startedAt: NOW - MIN_FILL_MS + 1, now: NOW })).toMatchObject({ ok: false, reason: "rate_limited", message: "너무 빨리 보내셨습니다. 몇 초 뒤 다시 보내 주세요." });
     expect(st.calls).toHaveLength(0);
     expect(await submitPublicInquiry(input(), { ip: "x", startedAt: NOW - MIN_FILL_MS, now: NOW })).toMatchObject({ ok: true });
+  });
+
+  it("시간이 넘어 끊기면 저장 여부를 모른다고 알린다(실패라고 하지 않고, 원문을 기록하지 않음)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    st.result = { data: null, error: { code: "", message: "TimeoutError: The operation was aborted due to timeout" }, status: 0 } as typeof st.result;
+    const r = await submitPublicInquiry(input(), { ip: "x", now: NOW });
+    expect(r).toMatchObject({ ok: false, reason: "error", message: expect.stringContaining("접수됐는지 확인하지 못했습니다") });
+    expect(st.calls).toHaveLength(1);
+    expect(log.mock.calls).toEqual([["[submitPublicInquiry]", "TIMEOUT"]]);
   });
 
   it("입력 오류는 DB 를 부르지 않고 칸별 문구를 돌려준다", async () => {

@@ -59,6 +59,16 @@ function notFoundResponse(request: NextRequest, from: NextResponse): NextRespons
   return res;
 }
 
+/** 인증 서버가 멈췄을 때 기다리는 한도. 라이브러리는 실패한 토큰 갱신을 30초쯤 되풀이해서 fetch 를 끊는 것만으로는 부족하다 */
+const AUTH_WAIT_MS = 5000;
+/** 업무 화면을 열 수 없을 때. 로그인 쿠키를 지우지 않아 다시 열면 이어진다 */
+function authBusyResponse(): NextResponse {
+  return new NextResponse(
+    '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>잠시 후 다시 열어 주세요</title><main><h1>로그인을 확인하지 못했습니다</h1><p>잠시 후 다시 열어 주세요. 로그인은 그대로 남아 있습니다.</p></main></html>',
+    { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "retry-after": "10" } },
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -67,7 +77,9 @@ export async function proxy(request: NextRequest) {
   }
 
   let response = NextResponse.next({ request });
+  const limit = AbortSignal.timeout(AUTH_WAIT_MS);
   const supabase = createServerClient(url, key, {
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit }) },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -82,7 +94,15 @@ export async function proxy(request: NextRequest) {
   });
 
   // 세션 갱신. 이 호출과 응답 반환 사이에 다른 코드를 넣지 않는다.
-  const { data } = await supabase.auth.getClaims();
+  const checked = await Promise.race([
+    supabase.auth.getClaims(),
+    new Promise<null>((done) => limit.addEventListener("abort", () => done(null), { once: true })),
+  ]);
+  if (!checked) {
+    console.error("[proxy]", "AUTH_TIMEOUT");
+    return isPublic(request.nextUrl.pathname) ? NextResponse.next({ request }) : authBusyResponse();
+  }
+  const { data } = checked;
   const loggedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
   const redirectTo = (target: string) => {

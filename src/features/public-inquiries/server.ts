@@ -28,8 +28,12 @@ const signingKey = () => process.env.PUBLIC_INQUIRY_SIGNING_KEY?.trim() || "";
 /** 사람이 폼을 채우는 데 걸리는 최소 시간(ms). 이보다 빠르면 자동 제출로 본다 */
 export const MIN_FILL_MS = 2500;
 
+/** 접수를 기다리는 한도 */
+const SUBMIT_WAIT_MS = 8000;
 const MSG = {
   unavailable: "지금은 온라인 상담 접수를 받을 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  // 끊긴 요청은 저장됐을 수도 있다. 「저장하지 못했다」고 하면 두 번 접수하게 된다
+  timeout: "접수됐는지 확인하지 못했습니다. 다시 보내면 두 번 접수될 수 있으니, 잠시 기다렸다가 다시 시도하거나 나다움에 확인해 주세요. 입력하신 내용은 그대로 있습니다.",
   error: "상담 신청을 저장하지 못했습니다. 입력하신 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.",
   tooFast: "잠시 후 다시 시도해 주세요.",
   fillFast: "너무 빨리 보내셨습니다. 몇 초 뒤 다시 보내 주세요.",
@@ -53,7 +57,7 @@ export function clientIpFrom(h: Pick<Headers, "get">): string {
 }
 
 type RpcCaller = {
-  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null; status?: number }>;
 };
 
 // QA-ADMIN-PURPOSE-01 P6: DB 의 「잠시 후」 거절에 기다릴 기준을 붙인다(창 크기는 submit_public_inquiry 의 10분·1시간 interval)
@@ -120,14 +124,19 @@ export async function submitPublicInquiry(
   const clientHash = clientHashOf(key, meta.ip);
   const nonce = randomUUID();
   const signedAt = now;
-  const sb = (await createSupabaseServerClient()) as unknown as RpcCaller;
-  const { data, error } = await sb.rpc("submit_public_inquiry", {
+  // 로그인 쿠키를 쓰면 토큰 갱신을 되풀이하느라 한도를 넘길 수 있어 익명으로 부른다(접수는 로그인과 무관, 서명으로 확인)
+  const sb = (await createSupabaseAnonClient({ timeoutMs: SUBMIT_WAIT_MS })) as unknown as RpcCaller;
+  const { data, error, status } = await sb.rpc("submit_public_inquiry", {
     p_payload: payload,
     p_client_hash: clientHash,
     p_signed_at: signedAt,
     p_nonce: nonce,
     p_signature: signPublicInquiry(key, signedAt, nonce, clientHash, payload),
   });
+  if (error && dbErrorKind(error, status) === "TIMEOUT") {
+    console.error("[submitPublicInquiry]", "TIMEOUT");
+    return { ok: false, reason: "error", message: MSG.timeout };
+  }
   if (error) return submitErrorFromDb(error);
   const row = (Array.isArray(data) ? data[0] : data) as { ref_code?: unknown; created_at?: unknown } | undefined;
   if (!row || typeof row.ref_code !== "string") {
