@@ -2,7 +2,8 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import { toProgressProjects, type ProgressProject } from "@/features/client-progress/server";
+import { serviceSignedUrlMaker } from "@/server/supabase/service-storage";
+import { fileFailed, fileLinkOf, toProgressProjects, type ProgressFileLinkResult, type ProgressProject } from "@/features/client-progress/server";
 import { FEEDBACK_MSG, FEEDBACK_TEXT_MAX, toClientFeedback, type ClientFeedbackProject, type FeedbackFailReason, type ReviewState } from "@/features/client-progress/feedback";
 import { CLIENT_CASE_MSG, toCaseLists, type CaseConsentRequest, type MyCaseConsent } from "@/features/showcase/server";
 import { isCaseScope } from "@/features/showcase/contract";
@@ -169,6 +170,16 @@ export async function myProgress(): Promise<{ ok: true; inquiries: MyInquiry[] }
       projects: toProgressProjects(q.projects),
     })),
   };
+}
+
+/** 파일 받기 5분 링크. 로그인·정지·의뢰 연결·고객 공개는 DB 가 확인한다. 스위치(CLIENT_PROGRESS_FILE_LINKS)가 꺼져 있으면 DB 를 부르지 않는다 */
+export async function myProgressFileLink(inquiryId: unknown, itemId: unknown): Promise<ProgressFileLinkResult | ClientFail> {
+  const sign = await serviceSignedUrlMaker();
+  if (!sign) return fileFailed("unavailable");
+  if (badId(inquiryId, itemId)) return fileFailed("not_found");
+  const r = await clientRpc("client_progress_file", { p_inquiry_id: inquiryId, p_item_id: itemId });
+  if ("fail" in r) return r.fail.reason === "not_found" ? fileFailed("not_found") : r.fail;
+  return fileLinkOf(sign, r.data);
 }
 
 export async function myFeedback(): Promise<{ ok: true; inquiries: { inquiryId: string; projects: ClientFeedbackProject[] }[] } | ClientFail> {
