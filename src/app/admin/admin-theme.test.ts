@@ -32,6 +32,13 @@ describe("관리자 나다움 테마", () => {
     expect(readFileSync(join(root, "src/app/admin/layout.tsx"), "utf8")).not.toMatch(/features\/admin|isAdmin|supabase/);
   });
 
+  it("notice 를 비우면 안내 상자 없이 「이 화면에서 하는 일」 문장만 한 번(/admin/works 중복 정리)", () => {
+    const h = renderToString(createElement(AdminHeader, { current: "/admin/works", title: "결과물 공개", lead: "설명", notice: "" }));
+    expect(h.split("완료된 의뢰에서 공개 사례 초안을 만들고")).toHaveLength(2);
+    expect(h).not.toMatch(/class="notice readonly/);
+    expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
+  });
+
   it("관리자 머리: 나다움 로고(alt NADAUM)와 '관리자 콘솔' 배지(AGY msg_ed6cda9e89ef), 탭 8개(공개 상담·접수 설정·운영 상태 포함)·제목·기존 읽기 전용 안내", () => {
     const h = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 관리", lead: "설명" }));
     expect(h).toMatch(/<img[^>]*alt="NADAUM"[^>]*src="\/brand\/nadaum\/nadaum-logo\.svg"|src="\/brand\/nadaum\/nadaum-logo\.svg"[^>]*alt="NADAUM"/);
@@ -61,8 +68,9 @@ describe("관리자 나다움 테마", () => {
       "/admin/usage",
       "/admin/p3",
       "/admin/p4",
-      "/workspace",
     ]);
+    // 「업무실 홈 열기」는 상단 「현황」과 같은 /workspace 라 뺐다(주인님 지시 12-10)
+    expect(h).not.toContain("업무실 홈 열기");
     expect(h).toContain("② 의뢰 진행");
     expect(h).not.toContain("신청 프로젝트");
     // ③ 결과물 공개(FLOW-B-FE-01): 예정 자리 → 활성 링크, '예정' 배지 없음

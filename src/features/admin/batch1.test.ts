@@ -8,13 +8,19 @@ const st = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/server", () => ({ after: () => {}, connection: async () => {} }));
 vi.mock("@/server/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({
-    rpc: async (fn: string, args?: Record<string, unknown>) => {
-      st.calls.push({ fn, args });
-      return st.result[fn] ?? { data: null, error: null };
-    },
-  }),
+  ...Object.fromEntries(
+    ["createSupabaseServerClient", "createSupabaseAnonClient"].map((name) => [
+      name,
+      async () => ({
+        rpc: async (fn: string, args?: Record<string, unknown>) => {
+          st.calls.push({ fn, args });
+          return st.result[fn] ?? { data: null, error: null };
+        },
+      }),
+    ]),
+  ),
 }));
 const m = await import("./batch1");
 const pub = await import("@/features/public-inquiries/server");

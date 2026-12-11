@@ -43,7 +43,7 @@ const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
   { label: "시스템", items: [{ href: "/admin/ops", label: "운영 상태" }, { href: "/admin/audit", label: "감사 기록" }, { href: "/admin/usage", label: "이용 현황" }] },
   {
     label: "내부 업무실 바로가기",
-    items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }, { href: "/workspace", label: "업무실 홈 열기 ↗" }],
+    items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }],
   },
 ];
 /** 자동화 도구(AUTOKIT-RESTORE-01). href 가 없으면 아직 옮기는 중이라 「예정」 자리만 보인다 */
@@ -143,7 +143,7 @@ function NavTab({ item, current }: { item: NavItem; current: AdminHref }) {
   );
 }
 
-/** noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
+/** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   current,
   title,
@@ -226,9 +226,11 @@ export function AdminHeader({
         <strong className={ad.purposeLabel}>{current === DEV.href ? "개발자 도구" : "이 화면에서 하는 일"}</strong> {ADMIN_PURPOSE[current]}
       </p>
       <p className={styles.muted}>{lead}</p>
-      <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
-        {notice}
-      </p>
+      {notice && (
+        <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
+          {notice}
+        </p>
+      )}
     </>
   );
 }

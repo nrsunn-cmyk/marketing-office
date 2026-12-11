@@ -8,7 +8,7 @@ import { ActionForm } from "../../_components/action-form";
 import { AppNav } from "../../_components/app-nav";
 import { CATEGORY_CARD } from "../../_components/nadaum-brand/portfolio-data";
 import styles from "../../ui.module.css";
-import { ADMIN_PURPOSE, AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../admin-parts";
+import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404 } from "../admin-parts";
 import { publishCaseAction, requestConsentAction, saveCaseAction, uploadCaseImageAction, withdrawCaseAction, withdrawConsentAction } from "./actions";
 import { CaseEditor, type EditorCase, type ProjectOption } from "./case-editor";
 import { FILTERS, matchFilter, projectOptions, STATUS_LABEL, type FilterKey } from "./works-filter";
@@ -60,7 +60,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/admin/works">[
   const shown = r.ok ? r.data.filter((c) => matchFilter(c, f)) : [];
   return (
     <>
-      <AdminHeader current="/admin/works" title="결과물 공개" lead="완성 사례를 고객 동의를 받아 공개 포트폴리오에 올립니다." notice={ADMIN_PURPOSE["/admin/works"]} />
+      <AdminHeader current="/admin/works" title="결과물 공개" lead="완성 사례를 고객 동의를 받아 공개 포트폴리오에 올립니다." notice="" />
       {!r.ok ? (
         <p className={styles.error} role="alert">
           {r.message}
