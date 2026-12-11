@@ -17,7 +17,7 @@
 .body p { margin: 0 0 8px; }
 .body ul { margin: 0; padding-left: 18px; list-style: disc; display: grid; gap: 4px; color: var(--nd-text-muted); }
 .tableWrap { margin-top: 8px; overflow-x: auto; }
-.tableWrap table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 13px; }
+.tableWrap table { width: 100%; min-width: 440px; overflow-wrap: anywhere; border-collapse: collapse; font-size: 13px; }
 .tableWrap th, .tableWrap td { padding: 8px 10px; border: 1px solid var(--nd-border); text-align: left; vertical-align: top; }
 .tableWrap th { background: rgba(147, 51, 234, 0.14); color: #fff; }
 .tableWrap td { color: var(--nd-text-muted); }
