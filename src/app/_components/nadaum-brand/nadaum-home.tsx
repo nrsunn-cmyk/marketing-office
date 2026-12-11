@@ -7,6 +7,7 @@ import { FaqAccordion } from "./brand-faq";
 import { PortfolioWorks } from "./brand-works";
 import { PORTFOLIO_ITEMS, type PortfolioItem } from "./portfolio-data";
 import { footerPhone, type ContactIntake, type ContactSubmit } from "./contact-model";
+import { LegalFooterLinks } from "../legal-links";
 import s from "./nadaum.module.css";
 
 /**
@@ -229,6 +230,7 @@ export function NadaumHome({
           </div>
           <div className={s.footerEnd}>
             <span>{FOOTER.copyright}</span>
+            <LegalFooterLinks />
             {/* 고객 진행 조회(CLIENT-PROGRESS-FRONT-01). 머리글 메뉴 자리는 AGY P3 시안에서 정한다 */}
             <Link href={FOOTER.progressHref} prefetch={false} className={s.footerLogin}>
               {FOOTER.progress}

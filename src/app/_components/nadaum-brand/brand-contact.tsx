@@ -15,6 +15,7 @@ import {
   type ContactIntake,
   type ContactSubmit,
 } from "./contact-model";
+import { LegalFullLink } from "../legal-links";
 import { useHydrated } from "../use-hydrated";
 import s from "./nadaum.module.css";
 
@@ -309,6 +310,7 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
         </label>
         {/* 오류 문구는 체크박스 바로 아래(안내 카드보다 먼저) */}
         {err("privacy_consent")}
+        <LegalFullLink kind="privacy" />
         {/* 개인정보 보호법 제15조 제2항 고지 4요소: 동의 전에 바로 읽히도록 늘 펼쳐 두고 동의 칸과 aria-describedby 로 잇는다 */}
         <dl id="nd-privacy" className={s.privacyNotice}>
           {CONTACT.privacy.map((p) => (

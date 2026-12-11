@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AUTH_NAV, CTA, FOOTER, NAV, PROGRESS, PROGRESS_NAV } from "./brand-copy";
 import type { CaseConsentActions } from "./case-consent";
 import { ProgressView, type ProgressFileLink, type ProgressLookup } from "./progress-view";
+import { LegalFooterLinks } from "../legal-links";
 import s from "./nadaum.module.css";
 import p from "./progress.module.css";
 
@@ -69,6 +70,7 @@ export function ProgressScreen({ lookup, fileLink, consent }: { lookup?: Progres
       <footer className={s.footer}>
         <div className={`${s.container} ${s.footerInner}`}>
           <span>{FOOTER.copyright}</span>
+          <LegalFooterLinks />
           <Link href="/" prefetch={false} className={s.footerLogin}>
             {PROGRESS.backHome}
           </Link>

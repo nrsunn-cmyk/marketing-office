@@ -1,0 +1,39 @@
+/* LEGAL-PRIVACY-TERMS-01 AGY 3안(모바일 아코디언). 색은 공개 홈 토큰(--nd-*) */
+.page { max-width: 920px; margin: 0 auto; padding: 40px 0 64px; display: grid; gap: 14px; word-break: keep-all; overflow-wrap: anywhere; }
+.eyebrow { margin: 0; color: var(--nd-accent-text); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; }
+.title { margin: 0; font-size: clamp(24px, 2.6vw, 32px); font-weight: 900; line-height: 1.25; }
+.meta { margin: 0; color: var(--nd-text-muted); font-size: 14px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { min-height: 44px; padding: 0 16px; border-radius: var(--nd-radius-pill); border: 1px solid var(--nd-border); background: rgba(255, 255, 255, 0.03); color: var(--nd-text-muted); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tab[aria-pressed="true"] { border-color: var(--nd-accent-text); background: rgba(147, 51, 234, 0.22); color: #fff; }
+.summary { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sumCard { padding: 14px; border-radius: 12px; border: 1px solid var(--nd-border); background: rgba(22, 16, 38, 0.78); }
+.sumCard dt { color: var(--nd-accent-text); font-size: 12px; font-weight: 700; }
+.sumCard dd { margin: 4px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.sumCard dd span { color: var(--nd-text-muted); font-size: 13px; }
+.item { border-radius: 12px; border: 1px solid var(--nd-border); background: rgba(22, 16, 38, 0.78); overflow: hidden; }
+.q { margin: 0; font-size: 15px; }
+.btn { width: 100%; min-height: 48px; padding: 12px 16px; border: 0; background: transparent; color: #fff; font: inherit; font-weight: 700; text-align: left; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; cursor: pointer; }
+.btn:focus-visible { outline-offset: -3px; }
+.btn > :first-child::before { content: "+"; display: inline-block; width: 1.2em; color: var(--nd-accent-text); }
+.btn[aria-expanded="true"] > :first-child::before { content: "−"; }
+.badge { padding: 3px 10px; border-radius: var(--nd-radius-pill); border: 1px solid var(--nd-border-hover); background: rgba(147, 51, 234, 0.2); color: #f5d0fe; font-size: 12px; }
+.body { padding: 0 16px 16px; color: #e6dff6; font-size: 14px; line-height: 1.7; }
+.body p { margin: 0 0 8px; }
+.body ul { margin: 0; padding-left: 18px; list-style: disc; display: grid; gap: 4px; color: var(--nd-text-muted); }
+.tableWrap { margin-top: 8px; overflow-x: auto; }
+.tableWrap table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 13px; }
+.tableWrap th, .tableWrap td { padding: 8px 10px; border: 1px solid var(--nd-border); text-align: left; vertical-align: top; }
+.tableWrap th { background: rgba(147, 51, 234, 0.14); color: #fff; }
+.tableWrap td { color: var(--nd-text-muted); }
+.cross, .footLink, .fullLink { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.cross { justify-self: start; font-weight: 700; }
+.fullLink { font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.footLink { font-size: 12px; }
+.footStrong { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 공통 링크색(0,2,1)보다 앞서게 */
+:root a.cross.cross.cross, :root a.fullLink.fullLink.fullLink, :root a.footStrong.footStrong.footStrong { color: #e879f9; }
+:root a.footLink.footLink:not(.footStrong) { color: #b5acc6; }
+@media (max-width: 860px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print { .body[hidden] { display: block; } }
