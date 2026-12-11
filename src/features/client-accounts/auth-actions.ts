@@ -53,9 +53,11 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
   const result = await Promise.race([
     supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl()}/auth/callback?next=${join}` } }),
     waited,
-  ]).finally(() => clearTimeout(timer));
+  ])
+    .catch(() => null) // auth-js 가 인증 오류가 아닌 것은 던진다. 요청을 보낸 뒤일 수 있어 결과를 모르는 것으로 본다
+    .finally(() => clearTimeout(timer));
   if (!result) {
-    console.error("[clientSignup]", "TIMEOUT");
+    console.error("[clientSignup]", "NO_RESULT");
     redirect(unsure);
   }
   const { data, error } = result;
@@ -64,8 +66,8 @@ export async function clientSignupAction(_prev: FormState, fd: FormData): Promis
     console.error("[clientSignup]", error.status, error.code);
     if (error.code === "weak_password") return { errors: { password: WEAK_PASSWORD } };
     if (error.status === 429) return { message: `메일 발송 한도에 걸렸습니다. ${TRY_LATER}` };
-    // 응답을 못 받았거나(0) 중간 서버가 끊은(502~) 경우도 결과를 모른다
-    if (error.status === 0 || (error.status ?? 0) > 500) redirect(unsure);
+    // 응답을 못 받았거나(0, 없음) 서버 오류(5xx)면 이미 가입됐는지 모른다
+    if (!error.status || error.status >= 500) redirect(unsure);
     return { message: "가입하지 못했습니다. 초대받은 이메일이 맞는지 확인해 주세요." };
   }
   // 메일 확인을 끈 환경에서는 바로 로그인된다

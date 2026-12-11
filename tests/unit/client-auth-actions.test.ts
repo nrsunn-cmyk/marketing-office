@@ -58,11 +58,14 @@ describe("고객 가입", () => {
     late({ data: { session: null }, error: null }); // 늦게 성공해도 다시 요청하거나 옮기지 않는다
     await vi.advanceTimersByTimeAsync(60_000);
     expect(M.signUp).toHaveBeenCalledTimes(1);
-    for (const status of [0, 502, 504]) {
+    for (const status of [undefined, 0, 500, 502, 504]) {
       M.signUp.mockResolvedValue({ data: {}, error: { name: "AuthRetryableFetchError", status } });
       await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
     }
-    for (const status of [422, 500]) {
+    M.signUp.mockRejectedValue(new TypeError("합성")); // 인증 오류가 아닌 것은 던져진다
+    await expect(clientSignupAction({}, fd(join))).rejects.toThrow(unknown);
+    expect(M.signUp).toHaveBeenCalledTimes(7); // 부른 횟수 = 제출 횟수
+    for (const status of [400, 403, 422]) {
       M.signUp.mockResolvedValue({ data: {}, error: { status } });
       expect((await clientSignupAction({}, fd(join))).message).toMatch(/^가입하지 못했습니다/);
     }
