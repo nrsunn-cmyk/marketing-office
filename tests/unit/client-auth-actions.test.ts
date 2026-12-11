@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** FLOW-D D2: 고객 가입·로그인 서버 동작. Supabase·DB 함수는 흉내 낸다 */
-const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn(), forgot: vi.fn(), update: vi.fn() }));
+const M = vi.hoisted(() => ({ signUp: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), accept: vi.fn(), consent: vi.fn(), mine: vi.fn(), me: vi.fn(), forgot: vi.fn(), update: vi.fn(), getUser: vi.fn(), leave: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`이동:${u}`); } }));
-vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut, resetPasswordForEmail: M.forgot, updateUser: M.update } }) }));
+vi.mock("@/server/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signUp: M.signUp, signInWithPassword: M.signIn, signOut: M.signOut, resetPasswordForEmail: M.forgot, updateUser: M.update, getUser: M.getUser } }) }));
 vi.mock("@/features/client-accounts/server", () => ({
-  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", CLIENT_SUSPENDED_MSG: "정지 안내", acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
+  ACCEPT_MSG: { invalid: "잘못된 초대", error: "오류" }, CLIENT_JOIN_PATH: "/join/", CLIENT_SUSPENDED_MSG: "정지 안내", CLIENT_WITHDRAWN_MSG: "탈퇴 안내", withdrawMyClientAccount: M.leave, acceptClientInvite: M.accept, recordClientConsent: M.consent, recordMyClientConsent: M.mine, myClientAccount: M.me,
 }));
-const { clientSignupAction, clientLoginAction, clientAcceptInviteAction, clientForgotPasswordAction, clientResetPasswordAction } = await import("@/features/client-accounts/auth-actions");
+const { clientSignupAction, clientLoginAction, clientAcceptInviteAction, clientForgotPasswordAction, clientResetPasswordAction, clientWithdrawAction } = await import("@/features/client-accounts/auth-actions");
 
 const T = "a".repeat(43);
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
@@ -107,5 +107,41 @@ describe("고객 비밀번호 재설정", () => {
     M.update.mockResolvedValue({ error: null });
     expect((await clientResetPasswordAction({}, fd(pw))).ok).toBe(true);
     expect(M.update).toHaveBeenLastCalledWith({ password: "abcd1234" });
+  });
+});
+
+describe("고객 탈퇴(이용 종료, FLOW-D-WITHDRAW-01)", () => {
+  const ok = { email: " C@Example.com", password: "abcd1234", confirm: "on" };
+  beforeEach(() => {
+    M.me.mockResolvedValue({ client: true, suspended: false });
+    M.getUser.mockResolvedValue({ data: { user: { email: "c@example.com" } } });
+    M.signIn.mockResolvedValue({ error: null });
+    M.leave.mockResolvedValue(true);
+  });
+  it("비밀번호를 다시 확인한 뒤 탈퇴하고 이 기기만 로그아웃한다", async () => {
+    await expect(clientWithdrawAction({}, fd(ok))).rejects.toThrow("이동:/my/login?left=1");
+    expect(M.leave).toHaveBeenCalledWith("c@example.com");
+    expect(M.signIn.mock.invocationCallOrder[0]!).toBeLessThan(M.leave.mock.invocationCallOrder[0]!);
+    expect(M.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+  it("다른 이메일, 빈 비밀번호, 체크 안 함이면 로그인도 시도하지 않는다", async () => {
+    const r = await clientWithdrawAction({}, fd({ email: "other@example.com" }));
+    expect(Object.keys(r.errors ?? {})).toEqual(["email", "password", "confirm"]);
+    expect(M.signIn).not.toHaveBeenCalled();
+  });
+  it("비밀번호가 틀리거나 고객이 아니거나 DB 가 거절하면 탈퇴하지 않는다", async () => {
+    M.signIn.mockResolvedValue({ error: { code: "invalid_credentials", status: 400 } });
+    expect((await clientWithdrawAction({}, fd(ok))).errors).toHaveProperty("password");
+    expect(M.leave).not.toHaveBeenCalled();
+    M.signIn.mockResolvedValue({ error: null });
+    M.leave.mockResolvedValue(false);
+    expect((await clientWithdrawAction({}, fd(ok))).message).toMatch(/탈퇴하지 못했습니다/);
+    expect(M.signOut).not.toHaveBeenCalled();
+    M.me.mockResolvedValue({ client: false });
+    await expect(clientWithdrawAction({}, fd(ok))).rejects.toThrow("이동:/my/login");
+  });
+  it("탈퇴한 계정이 로그인하면(로그인 서버 user_banned) 탈퇴 안내", async () => {
+    M.signIn.mockResolvedValue({ error: { code: "user_banned", status: 400 } });
+    expect(await clientLoginAction({}, fd({ email: "c@example.com", password: "abcd1234" }))).toEqual({ message: "탈퇴 안내" });
   });
 });
