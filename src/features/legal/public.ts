@@ -1,0 +1,35 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { parseLegalBody, type LegalBlock } from "./parse";
+import { getPublicLegalDoc, LEGAL_TAG } from "./server";
+
+/** 공개 화면(/privacy·/terms·푸터 링크)용. 게시한 문안이 없거나 못 읽으면 null → 화면은 404, 링크는 숨김 */
+export interface PublicLegalDoc {
+  title: string;
+  /** 시행일 YYYY-MM-DD(한국 시각) */
+  effective: string;
+  version: string;
+  clauses: { id: string; scope: "all" | "consult" | "client"; badge: string; title: string; blocks: LegalBlock[] }[];
+}
+const BADGE = { all: "공통", consult: "공개 상담", client: "고객 계정" } as const;
+
+async function read(kind: "terms" | "policy"): Promise<PublicLegalDoc | null> {
+  const r = await getPublicLegalDoc(kind);
+  if (!r.ok || !r.data) return null;
+  const { title, version, body, effectiveAt } = r.data;
+  return {
+    title,
+    version,
+    effective: new Date(effectiveAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }),
+    clauses: parseLegalBody(body).map((c, i) => ({ id: `c${i + 1}`, badge: BADGE[c.scope], ...c, title: c.title || "안내" })),
+  };
+}
+
+/** 공개 사례처럼 몇 분 캐시하고, 관리자가 게시하면 바로 지운다(updateTag) */
+export async function cachedLegalDocs(): Promise<{ privacy: PublicLegalDoc | null; terms: PublicLegalDoc | null }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(LEGAL_TAG);
+  const [privacy, terms] = await Promise.all([read("policy"), read("terms")]);
+  return { privacy, terms };
+}
