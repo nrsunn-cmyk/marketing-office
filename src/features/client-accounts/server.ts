@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { connection } from "next/server";
 import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { serviceSignedUrlMaker } from "@/server/supabase/service-storage";
@@ -108,6 +109,7 @@ export async function recordMyClientConsent(token: unknown, termsVersion: string
 
 /** 로그인한 이메일(고객·업무 구분 없음). 업무용 getSessionUser 는 고객을 비로그인으로 보므로 /join·/my 는 이것을 쓴다 */
 export async function clientSessionEmail(): Promise<string | null> {
+  await connection(); // 미리 그리기 중 세션 읽기의 Date.now() 거짓 경보를 막는다(POST85-ERROR-SUPPRESS-01 과 같음)
   const { data } = await (await createSupabaseServerClient()).auth.getClaims();
   return str(data?.claims?.email);
 }
@@ -232,17 +234,20 @@ export async function myDeleteComment(inquiryId: unknown, commentId: unknown): P
   return "fail" in r ? r.fail : { ok: true };
 }
 
+/** 공개 동의의 EXPIRED 는 「요청이 끝남」이다(의견의 「10분 지남」과 다르다) */
+const caseFail = (f: ClientFail): ClientFail => (f.reason === "expired" ? { ...f, message: CLIENT_CASE_MSG.expired } : f);
+
 export async function myCaseConsent(inquiryId: unknown, requestId: unknown, scope: unknown, textVersion: unknown): Promise<{ ok: true } | ClientFail> {
   if (badId(inquiryId, requestId) || !isCaseScope(scope) || typeof textVersion !== "string" || textVersion.length > 60) return no("invalid");
   const r = await clientRpc("client_case_consent", { p_inquiry_id: inquiryId, p_request_id: requestId, p_scope: scope, p_text_version: textVersion });
-  return "fail" in r ? r.fail : { ok: true };
+  return "fail" in r ? caseFail(r.fail) : { ok: true };
 }
 
 /** 철회. 내려간 사진은 관리자 목록이 열릴 때 정리된다(고객은 저장소 지우기 권한이 없다) */
 export async function myCaseWithdraw(inquiryId: unknown, consentId: unknown): Promise<{ ok: true } | ClientFail> {
   if (badId(inquiryId, consentId)) return no("invalid");
   const r = await clientRpc("client_case_withdraw", { p_inquiry_id: inquiryId, p_consent_id: consentId });
-  return "fail" in r ? r.fail : { ok: true };
+  return "fail" in r ? caseFail(r.fail) : { ok: true };
 }
 
 // ─────────────── 관리자 ───────────────
