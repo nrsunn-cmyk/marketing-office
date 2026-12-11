@@ -41,18 +41,18 @@ it("정지(ban) 중이면 세션이 있어도 막히고, 정지가 끝나면 다
   const sid = await session(otherId);
   await db.query("update auth.users set banned_until = now() + interval '1 day' where id = $1", [otherId]);
   expect(await whoami(otherId, sid)).toBe(false);
-  expect(await whoami(otherId, undefined)).toBe(false); // session_id 없는 토큰도 정지는 본다
+  expect(await whoami(otherId, undefined)).toBe(false);
   await expectDbError(call(otherId, sid, "(select count(*) from public.admin_list_admins())"), /FORBIDDEN/);
   await db.query("update auth.users set banned_until = now() - interval '1 second' where id = $1", [otherId]);
   expect(await whoami(otherId, sid)).toBe(true);
 });
 
-it("남의 세션 id, 깨진 값은 거절. session_id 칸이 없는 토큰은 세션 확인만 건너뜀", async () => {
+it("남의 세션 id, 깨진 값, 없는 세션, session_id 칸이 없는 토큰은 모두 거절", async () => {
   const theirs = await session(otherId);
   expect(await whoami(adminId, theirs)).toBe(false);
   for (const bad of ["", "x", "'; select 1 --", "00000000-0000-0000-0000-00000000000g"]) expect(await whoami(adminId, bad)).toBe(false);
   expect(await whoami(adminId, "00000000-0000-4000-8000-000000000000")).toBe(false); // 없는 세션
-  expect(await whoami(adminId, undefined)).toBe(true);
+  expect(await whoami(adminId, undefined)).toBe(false);
 });
 
 it("관리자 명단에서 빼면 지금처럼 바로 막힌다. 일반 계정은 세션이 있어도 아니다", async () => {
@@ -65,4 +65,8 @@ it("관리자 명단에서 빼면 지금처럼 바로 막힌다. 일반 계정�
 
 it("안쪽 확인 함수는 밖에서 부를 수 없다", async () => {
   await expectDbError(call(adminId, undefined, "app.session_alive()"), /permission denied/);
+});
+
+it("시험 하네스(asUser)도 실제 토큰처럼 살아 있는 세션을 넣는다", async () => {
+  expect(await asUser(db, adminId, (tx) => one<{ r: boolean }>(tx, "select public.admin_whoami() as r"))).toEqual({ r: true });
 });

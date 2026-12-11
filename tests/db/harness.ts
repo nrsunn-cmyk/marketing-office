@@ -52,8 +52,24 @@ export async function createUser(db: Db, email: string): Promise<string> {
  */
 export async function asUser<T>(db: Db, userId: string | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
+    // 실제 로그인 토큰처럼 session_id 를 넣는다(관리자 확인은 살아 있는 세션을 본다, ADMIN-SESSION-CHECK-01).
+    // 그 사람의 세션을 하나 재사용하고 없으면 만든다. auth.users 에 없는 id 는 세션 없이 sub 만 넣는다
+    let sid: string | null = null;
+    if (userId) {
+      const r = await tx.query<{ id: string }>(
+        `with u as (select id from auth.users where id = $1::uuid),
+              s as (select s.id from auth.sessions s join u on u.id = s.user_id order by s.created_at, s.id limit 1),
+              n as (insert into auth.sessions (user_id) select id from u where not exists (select 1 from s) returning id)
+         select id from s union all select id from n`,
+        [userId],
+      );
+      sid = r.rows[0]?.id ?? null;
+    }
     await tx.exec(`set local role ${userId ? "authenticated" : "anon"}`);
-    if (userId) await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+    if (userId) {
+      await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(sid ? { sub: userId, session_id: sid } : { sub: userId })]);
+    }
     return fn(tx);
   });
 }
