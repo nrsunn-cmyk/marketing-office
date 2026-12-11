@@ -23,7 +23,7 @@ async function Join({ params, searchParams }: Pick<PageProps<"/join/[token]">, "
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (sp.sent === "1") return <ClientJoinSent />;
   // 링크를 연 것만으로 초대를 쓰지 않는다: 확인만 하고, 수락은 폼을 보낼 때만(틀린 계정 5번이면 초대가 닫힌다)
-  const [invite, consent, sessionEmail, docs] = await Promise.all([checkClientInvite(token), clientConsentTexts(), clientSessionEmail(), cachedLegalDocs()]);
+  const [invite, consent, sessionEmail, docs] = await Promise.all([checkClientInvite(token), clientConsentTexts(), clientSessionEmail(), cachedLegalDocs().catch(() => ({ privacy: null, terms: null }))]);
   return (
     <ClientJoin
       token={token}

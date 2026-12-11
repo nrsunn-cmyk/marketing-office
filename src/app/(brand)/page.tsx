@@ -62,7 +62,8 @@ const readIntake = cache(getPublicInquiryIntake);
 /** 접수 상태를 읽어 상담 폼에 넘긴다(읽기 실패는 켜짐으로 본다) */
 async function IntakeAwareContact() {
   const intake = await readIntake();
-  const legal = await cachedLegalDocs();
+  // 문안을 못 읽어도 상담 폼은 살린다(요청마다 그리는 구역이라 링크 없는 화면이 굳지 않는다)
+  const legal = await cachedLegalDocs().catch(() => ({ privacy: null }));
   return <ContactForm submit={submitNadaumInquiry} intake={intake} privacyLink={!!legal.privacy} />;
 }
 
