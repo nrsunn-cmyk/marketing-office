@@ -55,3 +55,7 @@ next-env.d.ts
 /docs/dev-management/operating-guide.md
 
 .vercel
+
+# Graphify AST map outputs (local only)
+.graphify/
+graphify-out/
