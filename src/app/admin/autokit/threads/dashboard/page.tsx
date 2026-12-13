@@ -45,8 +45,11 @@ export default async function DashboardPage() {
           <p className="text-xs text-neutral-400 mt-0.5">Threads 자동 포스팅 현황 및 예약 스케줄 관리</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin/autokit/threads/posts/new">
-            <Button>새 게시글 작성</Button>
+          <Link
+            href="/admin/autokit/threads/posts/new"
+            className="inline-flex items-center justify-center rounded-lg bg-violet-800 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+          >
+            새 게시글 작성
           </Link>
           <form action={dispatchScheduledPostsAction}>
             <Button type="submit" variant="secondary">
