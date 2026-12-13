@@ -13,7 +13,7 @@ export const generateMetadata = () => adminMetadata("동의 문구 판");
 export default function ConsentVersionsPage() {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

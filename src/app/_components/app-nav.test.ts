@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import { isAdmin } from "@/features/admin/server";
 import { AppNav } from "./app-nav";
 
-vi.mock("@/features/admin/server", () => ({ isAdmin: vi.fn() }));
+vi.mock("@/features/admin/server", () => ({ isAdmin: vi.fn(), countAdminNewPublicInquiries: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/server/auth/session", () => ({ getSessionUser: vi.fn(async () => ({ userId: "u1", email: "owner.very.long.address@nadaum.co.kr" })) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/workspace" }));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));

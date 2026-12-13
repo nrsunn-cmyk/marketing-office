@@ -24,7 +24,7 @@ export const generateMetadata = () => adminMetadata("결과물 공개");
 export default function AdminWorksPage({ searchParams }: PageProps<"/admin/works">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

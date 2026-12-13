@@ -15,7 +15,7 @@ export const generateMetadata = () => adminMetadata("이용 현황");
 export default function AdminUsagePage({ searchParams }: PageProps<"/admin/usage">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

@@ -19,7 +19,7 @@ const NOTICE = "홈페이지 상담 접수를 잠시 끄거나 다시 켭니다.
 export default function AdminSettingsPage() {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

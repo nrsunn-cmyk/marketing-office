@@ -17,7 +17,7 @@ const NOTICE = "고객이 신청한 결과물(웹사이트·프로그램·앱·�
 export default function AdminProjectsPage({ searchParams }: PageProps<"/admin/projects">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

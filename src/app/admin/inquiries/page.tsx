@@ -29,7 +29,7 @@ function kstToday(): string {
 export default function AdminInquiriesPage({ searchParams }: PageProps<"/admin/inquiries">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

@@ -32,7 +32,7 @@ export const DEV_NOTICE = "작업·요청·지침의 원본은 DB 한 곳입니�
 export function DevPage({ children }: { children: ReactNode }) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

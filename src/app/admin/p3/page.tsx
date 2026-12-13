@@ -16,7 +16,7 @@ export const generateMetadata = () => adminMetadata("콘텐츠 제작 현황");
 export default function AdminP3Page() {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

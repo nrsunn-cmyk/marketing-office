@@ -1403,3 +1403,33 @@ a.metaLink {
     margin-left: auto;
   }
 }
+
+
+:global([data-admin-console]) .appHeaderInner {
+  max-width: none;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+:global([data-admin-console]) .headerActions {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  :global([data-admin-console]) .appHeader {
+    position: relative;
+  }
+
+  :global([data-admin-console]) .nav {
+    position: static;
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    box-shadow: none;
+  }
+
+  :global([data-admin-console]) .navLink {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+}

@@ -18,7 +18,7 @@ const TONE: Record<ChipTone, string> = { info: styles.pillInfo, warning: styles.
 export default function AdminP4Page() {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

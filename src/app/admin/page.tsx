@@ -5,6 +5,7 @@ import { listAdminAccounts, listPendingAllowlist, type AdminCursor } from "@/fea
 import { getAdminTodaySummary } from "@/features/admin/today";
 import { AdminTodaySection } from "./admin-today";
 import { AppNav } from "../_components/app-nav";
+import { WorkspaceOverview } from "../workspace/workspace-overview";
 import { ActionForm } from "../_components/action-form";
 import { ALLOWLIST_NOTE_MAX } from "@/features/admin/batch1";
 import { addAllowlistAction, removeAllowlistAction } from "./batch1-actions";
@@ -12,10 +13,10 @@ import { listSuspensions } from "@/features/admin/suspend";
 import { AccountSuspendSection } from "./account-suspend";
 import { resumeAccountAction, suspendAccountAction } from "./suspend-actions";
 import styles from "../ui.module.css";
-import { AdminHeader, adminMetadata, kstDate, kstDateTime, requireAdminOr404, TableWrap } from "./admin-parts";
+import { AdminDashboardTabs, AdminHeader, adminMetadata, kstDate, kstDateTime, requireAdminOr404, TableWrap } from "./admin-parts";
 import ad from "./admin.module.css";
 
-export const generateMetadata = () => adminMetadata("가입자·업무실");
+export const generateMetadata = () => adminMetadata("대시보드");
 
 const PAGE = 50;
 
@@ -27,7 +28,7 @@ const ACCOUNTS_NOTICE =
 export default function AdminAccountsPage({ searchParams }: PageProps<"/admin">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={
@@ -36,7 +37,7 @@ export default function AdminAccountsPage({ searchParams }: PageProps<"/admin">)
             </p>
           }
         >
-          <Accounts searchParams={searchParams} />
+          <DashboardOrAccounts searchParams={searchParams} />
         </Suspense>
       </main>
     </>
@@ -53,6 +54,18 @@ function parseCursor(v: unknown): AdminCursor | undefined {
   return Number.isNaN(Date.parse(beforeCreated)) || !/^[0-9a-f-]{36}$/i.test(beforeId) ? undefined : { beforeCreated, beforeId };
 }
 
+async function DashboardOrAccounts({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
+  const params = await searchParams;
+  if (params.view === "accounts" || typeof params.before === "string") return <Accounts searchParams={searchParams} />;
+  await requireAdminOr404();
+  return (
+    <>
+      <AdminDashboardTabs current="/admin" />
+      <WorkspaceOverview reloadHref="/admin" />
+    </>
+  );
+}
+
 async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   await requireAdminOr404();
   const sp = await searchParams;
@@ -63,7 +76,7 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
 
   return (
     <>
-      <AdminHeader current="/admin" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." notice={ACCOUNTS_NOTICE} />
+      <AdminHeader current="/admin?view=accounts" title="가입자·업무실" lead="가입한 계정과 각 업무실의 고객·프로젝트·작업 수, 마지막 로그인을 봅니다. 가입 최신 순입니다." notice={ACCOUNTS_NOTICE} />
 
       <AdminTodaySection today={today.ok ? today.data : null} />
 
@@ -120,13 +133,13 @@ async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["s
         )}
         <p className={ad.pager}>
           {before && (
-            <Link href="/admin" className={`${styles.secondaryButton} ${styles.touchTarget}`}>
+            <Link href="/admin?view=accounts" className={`${styles.secondaryButton} ${styles.touchTarget}`}>
               처음으로
             </Link>
           )}
           {res.ok && res.data.next && (
             <Link
-              href={`/admin?before=${encodeURIComponent(`${res.data.next.beforeCreated}|${res.data.next.beforeId}`)}`}
+              href={`/admin?view=accounts&before=${encodeURIComponent(`${res.data.next.beforeCreated}|${res.data.next.beforeId}`)}`}
               className={`${styles.secondaryButton} ${styles.touchTarget}`}
             >
               다음 {PAGE}명

@@ -21,7 +21,7 @@ const toneClass = (t: OpsTone) => ({ ok: ad.opsOk, warn: ad.opsWarn, danger: ad.
 export default function AdminOpsPage() {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

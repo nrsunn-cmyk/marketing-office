@@ -965,6 +965,47 @@
   box-shadow: 0 1px 0 rgba(8, 5, 16, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.17);
 }
 
+/* 관리자 상단 메뉴와 화면별 대시보드 탭 */
+.toolNavigation,
+.dashboardTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.toolNavigation {
+  order: 4;
+  flex-basis: 100%;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.dashboardTabs {
+  margin-bottom: var(--space-4);
+}
+
+.theme .toolNavigation .toolButton {
+  min-height: 44px;
+  border-radius: 11px;
+  background: linear-gradient(#332459, #21163d);
+  box-shadow: 0 3px 0 #120b24, inset 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.theme .toolNavigation a.toolButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #120b24;
+}
+
+.functionHelp {
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.functionHelp summary {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tab {
     transition: none;

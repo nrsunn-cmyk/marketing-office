@@ -15,7 +15,7 @@ export const generateMetadata = () => adminMetadata("계정 상세");
 export default function AdminAccountPage({ params }: PageProps<"/admin/accounts/[userId]">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

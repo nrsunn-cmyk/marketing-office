@@ -14,22 +14,23 @@ const LINKS = [
 ];
 
 /** 메뉴 링크. pathname 이 없으면(미리 그린 화면) 현재 위치 표시 없이 그린다. */
-export function NavLinks({ pathname }: { pathname: string | null }) {
+export function NavLinks({ pathname, adminConsole = false }: { pathname: string | null; adminConsole?: boolean }) {
   return (
     <>
       {LINKS.map((l) => {
-        const active = pathname !== null && l.match(pathname);
+        const dashboard = adminConsole && l.href === "/workspace";
+        const active = pathname !== null && (dashboard ? pathname === "/admin" : l.match(pathname));
         return (
           <Link
             key={l.href}
-            href={l.href}
+            href={dashboard ? "/admin" : l.href}
             className={active ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink}
             aria-current={active ? "page" : undefined}
           >
             <span className={styles.navIcon} aria-hidden="true">
               {l.icon}
             </span>
-            {l.label}
+            {dashboard ? "대시보드" : l.label}
           </Link>
         );
       })}
@@ -38,8 +39,8 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
 }
 
 /** 현재 주소를 읽어 지금 있는 메뉴를 표시한다 (Suspense 안에서만 쓴다). */
-export function ActiveNavLinks() {
-  return <NavLinks pathname={usePathname()} />;
+export function ActiveNavLinks({ adminConsole = false }: { adminConsole?: boolean }) {
+  return <NavLinks pathname={usePathname()} adminConsole={adminConsole} />;
 }
 
 /** 머리글의 '설정' 링크. 주 메뉴(6개)에는 넣지 않고, 설정 화면에 있을 때 현재 위치만 알린다(UI-NAV-02). */

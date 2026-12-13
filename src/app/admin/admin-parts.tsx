@@ -37,15 +37,16 @@ const FLOW: readonly NavItem[] = [
   { href: "/admin/projects", label: "② 의뢰 진행" }, // 예전 「신청 프로젝트」(CLIENT-PROGRESS-01). 업무실 /projects(제작 프로젝트)와 헷갈리지 않게
   { href: "/admin/works", label: "③ 결과물 공개" }, // FLOW-B-FE-01: 예정 자리를 활성 링크로(AGY flow-b-works 인계서 화면 ③)
 ];
-const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
-  { label: "고객 · 설정", items: [{ href: "/admin", label: "가입자·업무실" }, { href: "/admin/settings", label: "접수 설정" }] },
-  { label: "시스템", items: [{ href: "/admin/ops", label: "운영 상태" }, { href: "/admin/audit", label: "감사 기록" }, { href: "/admin/usage", label: "이용 현황" }] },
-  {
-    label: "내부 업무실 바로가기",
-    items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }],
-  },
+const DASHBOARD_TABS: readonly NavItem[] = [
+  { href: "/admin", label: "대시보드" },
+  { href: "/admin?view=accounts", label: "가입자·업무실" },
+  { href: "/admin/settings", label: "접수 설정" },
+  { href: "/admin/ops", label: "운영 상태" },
+  { href: "/admin/audit", label: "감사 기록" },
+  { href: "/admin/usage", label: "이용 현황" },
+  { href: "/admin/p3", label: "콘텐츠 제작 현황" },
+  { href: "/admin/p4", label: "게시·성과 관리" },
 ];
-
 const PUBLISH_TOOLS: readonly NavItem[] = [
   { label: "쓰레드", href: "/admin/autokit/threads" },
   { label: "인스타", href: "/admin/autokit/insta" },
@@ -58,10 +59,10 @@ const ANALYSIS_TOOLS: readonly NavItem[] = [
 ];
 const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
 
-export type AdminHref = "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
+export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
 
 /** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
-export const ADMIN_PURPOSE: Record<AdminHref, string> = {
+export const ADMIN_PURPOSE: Record<Exclude<AdminHref, "/admin?view=accounts">, string> = {
   "/admin/inquiries": "홈페이지 상담 폼으로 들어온 의뢰를 확인하고 상태·메모·다음 연락일을 관리합니다. 접수 시 의뢰 진행이 자동 생성되며, 필요하면 업무실 고객·제작 프로젝트로 옮길 수 있습니다.",
   "/admin/projects": "의뢰받은 건의 7단계 진행 상황을 관리하고, 고객에게 공유할 자료와 중간 결과물을 올립니다.",
   "/admin/works": "완료된 의뢰에서 공개 사례 초안을 만들고, 고객 공개 동의를 받은 뒤 공개 포트폴리오(/works·홈)에 게시하거나 즉시 내립니다.",
@@ -119,7 +120,7 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
 
 /** 메뉴 링크 하나. 의뢰 진행·공개 상담에는 건수 배지(띄어쓰기는 화면 읽기 이름 「공개 상담 신규 3」용, 보이는 간격은 배지 여백 6px) */
-function NavTab({ item, current, raised = false }: { item: NavItem; current: AdminHref; raised?: boolean }) {
+function NavTab({ item, current, raised = false }: { item: NavItem; current?: AdminHref; raised?: boolean }) {
   const active = item.href === current;
   return (
     <Link href={item.href} className={`${ad.tab} ${active ? ad.tabActive : ""} ${raised ? ad.toolButton : ""}`} aria-current={active ? "page" : undefined}>
@@ -144,6 +145,71 @@ function NavTab({ item, current, raised = false }: { item: NavItem; current: Adm
   );
 }
 
+export function AdminDashboardTabs({ current }: { current: AdminHref }) {
+  return (
+    <nav aria-label="대시보드 하위 메뉴" className={ad.dashboardTabs}>
+      {DASHBOARD_TABS.map((item) => <NavTab key={item.href} item={item} current={current} />)}
+    </nav>
+  );
+}
+
+export function AdminTools({ current }: { current?: AdminHref }) {
+  return (
+    <nav aria-label="관리자 화면" className={ad.toolNavigation}>
+      <div className={ad.consoleTop}>
+        {/* 개발자 도구는 업무 메뉴와 떨어뜨린다(점선 칩) */}
+        <Link href={DEV.href} className={`${ad.devChip} ${current === DEV.href ? ad.devChipActive : ""}`} aria-current={current === DEV.href ? "page" : undefined}>
+          {DEV.label}
+        </Link>
+      </div>
+      <div className={ad.navRow}>
+        <span className={ad.navGroupLabel}>고객 업무 흐름</span>
+        <ul className={ad.tabs}>
+          {FLOW.map((t, i) => (
+            <li key={t.href} className={ad.flowItem}>
+              <NavTab item={t} current={current} />
+              {i < FLOW.length - 1 && (
+                <span className={ad.flowArrow} aria-hidden="true">
+                  →
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className={ad.navRow}>
+        <div className={ad.navGroup}>
+          <span className={ad.navGroupLabel}>분석도구</span>
+          <ul className={ad.tabs}>
+            {ANALYSIS_TOOLS.map((item) => (
+              <li key={item.href}>
+                <NavTab item={item} current={current} raised />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className={ad.navGroup}>
+          <span className={ad.navGroupLabel}>SNS·블로그</span>
+          <ul className={ad.tabs}>
+            {PUBLISH_TOOLS.map((item) => (
+              <li key={item.href}>
+                <NavTab item={item} current={current} raised />
+              </li>
+            ))}
+            {["티스토리", "워드프레스+구글"].map((label) => (
+              <li key={label}>
+                <span className={`${ad.tab} ${ad.toolButton} ${ad.navPillSoon}`} aria-disabled="true">
+                  {label} <span className={ad.soonBadge}>준비 중</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
 /** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   current,
@@ -160,86 +226,15 @@ export function AdminHeader({
 }) {
   return (
     <>
-      {/* ADMIN-CINEMA-V3-01: 로고·9탭을 바이올렛 오로라 콘솔 헤더 패널로 감싼다(문구·탭·링크 그대로, 스타일용 래퍼 하나) */}
-      <div className={ad.console}>
-        {/* 개발 문서 칩도 이 nav 안에 둔다(활성 메뉴는 늘 nav 안에 하나, zz-admin-a11y) */}
-        <nav aria-label="관리자 화면" className={ad.navRows}>
-          <div className={ad.consoleTop}>
-            {/* 개발자 도구는 업무 메뉴와 떨어뜨린다(점선 칩) */}
-            <Link href={DEV.href} className={`${ad.devChip} ${current === DEV.href ? ad.devChipActive : ""}`} aria-current={current === DEV.href ? "page" : undefined}>
-              {DEV.label}
-            </Link>
-          </div>
-          <div className={ad.navRow}>
-            <span className={ad.navGroupLabel}>고객 업무 흐름</span>
-            <ul className={ad.tabs}>
-              {FLOW.map((t, i) => (
-                <li key={t.href} className={ad.flowItem}>
-                  <NavTab item={t} current={current} />
-                  {i < FLOW.length - 1 && (
-                    <span className={ad.flowArrow} aria-hidden="true">
-                      →
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className={ad.navRow}>
-            <div className={ad.navGroup}>
-              <span className={ad.navGroupLabel}>분석 도구</span>
-              <ul className={ad.tabs}>
-                {ANALYSIS_TOOLS.map((item) => (
-                  <li key={item.href}>
-                    <NavTab item={item} current={current} raised />
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className={ad.navGroup}>
-              <span className={ad.navGroupLabel}>자동화 도구</span>
-              <ul className={ad.tabs}>
-                {PUBLISH_TOOLS.map((item) => (
-                  <li key={item.href}>
-                    <NavTab item={item} current={current} raised />
-                  </li>
-                ))}
-                {["티스토리", "워드프레스+구글"].map((label) => (
-                  <li key={label}>
-                    <span className={`${ad.tab} ${ad.toolButton} ${ad.navPillSoon}`} aria-disabled="true">
-                      {label} <span className={ad.soonBadge}>예정</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className={ad.navRow}>
-            {GROUPS.map((g) => (
-              <div key={g.label} className={ad.navGroup}>
-                <span className={ad.navGroupLabel}>{g.label}</span>
-                <ul className={ad.tabs}>
-                  {g.items.map((t) => (
-                    <li key={t.href}>
-                      <NavTab item={t} current={current} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </nav>
-      </div>
+      {DASHBOARD_TABS.some((item) => item.href === current) && <AdminDashboardTabs current={current} />}
       <h1 className={styles.title}>{title}</h1>
-      <p className={`${ad.purpose} ${current === DEV.href ? ad.purposeDev : ""}`} role="note">
-        <strong className={ad.purposeLabel}>{current === DEV.href ? "개발자 도구" : "이 화면에서 하는 일"}</strong> {ADMIN_PURPOSE[current]}
-      </p>
-      <p className={styles.muted}>{lead}</p>
-      {notice && (
-        <p className={`${styles.notice} ${ad.readonly}${noticeTone === "warn" ? ` ${ad.noticeWarn}` : ""}`} role="note">
-          {notice}
-        </p>
-      )}
+      <p className={ad.purpose}>{ADMIN_PURPOSE[current === "/admin?view=accounts" ? "/admin" : current]}</p>
+      {noticeTone === "warn" && notice && <p className={styles.warnNotice} role="note">{notice}</p>}
+      <details className={ad.functionHelp}>
+        <summary>? 기능 안내</summary>
+        <p className={styles.muted}>{lead}</p>
+        {noticeTone !== "warn" && notice && <p className={styles.muted}>{notice}</p>}
+      </details>
     </>
   );
 }

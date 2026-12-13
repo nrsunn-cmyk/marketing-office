@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { isAdmin } from "@/features/admin/server";
 import { getSessionUser } from "@/server/auth/session";
 import styles from "../ui.module.css";
+import { AdminTools, type AdminHref } from "../admin/admin-parts";
 import { ActiveNavLinks, ActiveSettingsLink, NavLinks, SettingsLink } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -13,7 +14,7 @@ import { ThemeToggle } from "./theme-toggle";
  * 넓은 화면: 메뉴가 머리글 가운데. 태블릿(641~900px): 메뉴가 둘째 줄. 휴대폰(640px 이하): 메뉴가 화면 아래에 고정되는 탭바(AGY 04 §2.1).
  * 현재 위치 표시는 주소를 읽어야 해서 Suspense 안에서 그린다(그 전에는 표시 없이 같은 메뉴).
  */
-export function AppNav({ showDevelopmentDocs = false }: { showDevelopmentDocs?: boolean }) {
+export function AppNav({ showDevelopmentDocs = false, adminConsole = false, adminTool }: { showDevelopmentDocs?: boolean; adminConsole?: boolean; adminTool?: AdminHref }) {
   return (
     <header className={styles.appHeader}>
       <div className={styles.appHeaderInner}>
@@ -28,8 +29,8 @@ export function AppNav({ showDevelopmentDocs = false }: { showDevelopmentDocs?: 
           <span className={styles.adminBrandPill}>관리자 콘솔</span>
         </Link>
         <nav aria-label="주 메뉴" className={styles.nav}>
-          <Suspense fallback={<NavLinks pathname={null} />}>
-            <ActiveNavLinks />
+          <Suspense fallback={<NavLinks pathname={null} adminConsole={adminConsole} />}>
+            <ActiveNavLinks adminConsole={adminConsole} />
           </Suspense>
           {showDevelopmentDocs && (
             <Suspense fallback={null}>
@@ -37,6 +38,7 @@ export function AppNav({ showDevelopmentDocs = false }: { showDevelopmentDocs?: 
             </Suspense>
           )}
         </nav>
+        {adminConsole && <AdminTools current={adminTool} />}
         <div className={styles.headerActions}>
           <Suspense fallback={null}>
             <AdminIdentity />

@@ -18,7 +18,7 @@ type Props = {
 export function ToolShell(props: Props) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole adminTool={props.base} />
       <main className={`${styles.page} ${styles.wide}`} style={{ maxWidth: 1760 }}>
         <Suspense
           fallback={

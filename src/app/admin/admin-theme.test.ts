@@ -10,7 +10,7 @@ vi.mock("./admin.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => 
 vi.mock("../ui.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 
 const { default: AdminLayout } = await import("./layout");
-const { AdminHeader } = await import("./admin-parts");
+const { AdminHeader, AdminTools } = await import("./admin-parts");
 
 const root = process.cwd();
 const css = readFileSync(join(root, "src/app/admin/admin.module.css"), "utf8");
@@ -39,50 +39,27 @@ describe("관리자 나다움 테마", () => {
     expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
   });
 
-  it("관리자 메뉴·제목·안내를 유지하고 콘솔 로고를 중복 표시하지 않는다", () => {
-    const h = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 현황", lead: "설명" }));
-    expect(h).not.toContain("관리자 콘솔");
-    expect(h).not.toContain("관리자 · 읽기 전용");
-    expect(h).toContain('href="/admin/inquiries"');
-    expect(h).toContain('aria-current="page"');
-    expect((h.match(/href="\/admin/g) ?? []).length).toBe(18); // LEGAL-ADMIN-01 약관·처리방침 +1. AUTOKIT-RESTORE-01: 자동화 도구 +6. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
-    expect(h).toContain('href="/admin/projects"');
-    expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
-    // ADMIN-IA-IMPL-01(주인님 확정 1안): 머리 오른쪽 개발 문서 칩 → ① 공개 상담 → ② 의뢰 진행 → 고객·설정 → 시스템 → 내부 업무실 바로가기. URL 은 그대로
-    expect([...h.matchAll(/href="(\/(?:admin|workspace)[^"]*)"/g)].map((m) => m[1])).toEqual([
-      "/admin/dev-docs",
-      "/admin/inquiries",
-      "/admin/projects",
-      "/admin/works",
-      "/admin/autokit/image",
-      "/admin/autokit/audio",
-      "/admin/autokit/video",
-      "/admin/autokit/threads",
-      "/admin/autokit/insta",
-      "/admin/autokit/blog",
-      "/admin",
-      "/admin/settings",
-      "/admin/legal",
-      "/admin/ops",
-      "/admin/audit",
-      "/admin/usage",
-      "/admin/p3",
-      "/admin/p4",
+  it("대시보드의 하위 메뉴 7개와 현재 페이지를 표시한다", () => {
+    const html = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 관리", lead: "설명" }));
+    expect(html).toContain('aria-label="대시보드 하위 메뉴"');
+    expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
+      "/admin", "/admin?view=accounts", "/admin/settings", "/admin/ops",
+      "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4",
     ]);
-    // 「업무실 홈 열기」는 상단 「현황」과 같은 /workspace 라 뺐다(주인님 지시 12-10)
-    expect(h).not.toContain("업무실 홈 열기");
-    expect(h).toContain("② 의뢰 진행");
-    expect(h).not.toContain("신청 프로젝트");
-    // ③ 결과물 공개(FLOW-B-FE-01): 예정 자리 → 활성 링크, '예정' 배지 없음
-    expect(h).toMatch(/<a[^>]*href="\/admin\/works"[^>]*>③ 사례 공개/);
-    expect(h).toContain("티스토리");
-    expect(h).toContain("워드프레스+구글");
-    expect(h.match(/aria-disabled="true"/g)).toHaveLength(2);
-    // 화면 맨 위 「이 화면에서 하는 일」(AGY 인계서 3절 확정 문구)
-    expect(h).toContain("이 화면에서 하는 일");
-    expect(h).toContain("내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.");
-    // 활성 메뉴는 nav 안에 하나(zz-admin-a11y 와 같은 기준)
-    expect(h.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toContain("? 기능 안내");
+    expect(html).not.toContain("관리자 콘솔");
+  });
+
+  it("분석과 SNS 도구 및 기존 관리자 바로가기를 유지한다", () => {
+    const html = renderToString(createElement(AdminTools, { current: "/admin/autokit/image" }));
+    expect(html).toContain("분석도구");
+    expect(html).toContain("SNS·블로그");
+    expect(html).toContain('href="/admin/inquiries"');
+    expect(html).toContain('href="/admin/autokit/image"');
+    expect(html).toContain('href="/admin/autokit/threads"');
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
   it("관리자 파비콘은 /admin 폴더에만(나다움 파비콘), 루트 파비콘은 그대로", () => {

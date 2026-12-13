@@ -50,7 +50,7 @@ const NOTICE = "여기서 바꾼 단계와 「고객에게 보이기」로 표�
 export default function AdminProjectPage({ params, searchParams }: PageProps<"/admin/projects/[id]">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={
