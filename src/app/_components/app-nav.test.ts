@@ -3,6 +3,7 @@ import { renderToReadableStream } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { isAdmin } from "@/features/admin/server";
 import { AppNav } from "./app-nav";
+import { NavLinks } from "./nav-links";
 
 vi.mock("@/features/admin/server", () => ({ isAdmin: vi.fn(), countAdminNewPublicInquiries: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/server/auth/session", () => ({ getSessionUser: vi.fn(async () => ({ userId: "u1", email: "owner.very.long.address@nadaum.co.kr" })) }));
@@ -11,6 +12,12 @@ vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
 async function renderNav(showDevelopmentDocs: boolean) {
   const stream = await renderToReadableStream(createElement(AppNav, { showDevelopmentDocs }));
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
+async function renderLinks(pathname: string, adminConsole: boolean) {
+  const stream = await renderToReadableStream(createElement(NavLinks, { pathname, adminConsole }));
   await stream.allReady;
   return new Response(stream).text();
 }
@@ -47,4 +54,21 @@ it("관리자 머리글용 나다움 로고와 배지는 관리자 홈에 연결
   const html = await renderNav(false);
   expect(html).toMatch(/href="\/admin"[^>]*>.*?nadaum-logo\.svg.*?관리자 콘솔<\/span><\/a>/);
   expect(html).toContain("마케팅 업무실");
+});
+
+it("관리자 대시보드 하위 화면은 상단 대시보드 메뉴 하나만 현재 페이지로 표시한다", async () => {
+  for (const pathname of ["/admin", "/admin/settings", "/admin/ops", "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4"]) {
+    const html = await renderLinks(pathname, true);
+    expect(html).toMatch(/<a(?=[^>]*href="\/admin")(?=[^>]*aria-current="page")[^>]*>/);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  }
+});
+
+it("관리자가 아닌 화면과 비대시보드 관리자 화면은 기존 메뉴 현재 위치만 표시한다", async () => {
+  const project = await renderLinks("/projects/123", false);
+  expect(project).toMatch(/<a(?=[^>]*href="\/projects")(?=[^>]*aria-current="page")[^>]*>/);
+  expect(project.match(/aria-current="page"/g)).toHaveLength(1);
+
+  const adminTool = await renderLinks("/admin/projects", true);
+  expect(adminTool).not.toContain('aria-current="page"');
 });

@@ -13,13 +13,23 @@ const LINKS = [
   { href: "/quotes", label: "견적 현황", icon: "🧾", match: (p: string) => p.startsWith("/quotes") },
 ];
 
+const ADMIN_DASHBOARD_PATHS = new Set([
+  "/admin",
+  "/admin/settings",
+  "/admin/ops",
+  "/admin/audit",
+  "/admin/usage",
+  "/admin/p3",
+  "/admin/p4",
+]);
+
 /** 메뉴 링크. pathname 이 없으면(미리 그린 화면) 현재 위치 표시 없이 그린다. */
 export function NavLinks({ pathname, adminConsole = false }: { pathname: string | null; adminConsole?: boolean }) {
   return (
     <>
       {LINKS.map((l) => {
         const dashboard = adminConsole && l.href === "/workspace";
-        const active = pathname !== null && (dashboard ? pathname === "/admin" : l.match(pathname));
+        const active = pathname !== null && (dashboard ? ADMIN_DASHBOARD_PATHS.has(pathname) : l.match(pathname));
         return (
           <Link
             key={l.href}

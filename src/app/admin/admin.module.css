@@ -105,6 +105,19 @@
 :root .theme.theme [class*="navLink"]:hover {
   color: #ffffff !important;
 }
+:root .theme.theme [class*="navLink"][aria-current="page"],
+:root .theme.theme [class*="navLink"][aria-current="page"]:hover {
+  border-color: transparent;
+  background-color: #9333ea;
+  background-image: var(--accent-gradient);
+  color: #ffffff !important;
+  box-shadow: var(--accent-glow);
+}
+@media (max-width: 640px) {
+  :root .theme.theme [class*="navLink"][aria-current="page"] {
+    box-shadow: var(--accent-glow), inset 0 3px 0 currentColor;
+  }
+}
 
 /*
  * 주 단추(공용 ui.module.css .button: 링크 단추·ActionForm 제출 포함)는 관리자 안에서만 일렉트릭 퍼플 그라데이션 + 흰 글자.
