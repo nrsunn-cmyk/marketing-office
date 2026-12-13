@@ -79,6 +79,14 @@
 :root .theme .console .tabActive:hover {
   color: #ffffff;
 }
+:root .theme .dashboardTabs .tabActive,
+:root .theme .dashboardTabs .tabActive:hover {
+  border-color: transparent;
+  background-color: #9333ea;
+  background-image: var(--accent-gradient);
+  color: #ffffff;
+  box-shadow: var(--accent-glow);
+}
 /* 키보드 초점: 옅은 분홍보라 2px 외곽선 + 2px 간격(공개 홈과 같음) */
 .theme :focus-visible {
   outline: 2px solid var(--focus-ring-color);
