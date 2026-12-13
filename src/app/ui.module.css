@@ -1393,18 +1393,6 @@ a.metaLink {
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  :global([data-admin-console]) .appHeaderInner {
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
-  }
-
-  :global([data-admin-console]) .headerActions {
-    margin-left: auto;
-  }
-}
-
-
 :global([data-admin-console]) .appHeaderInner {
   max-width: none;
   flex-wrap: wrap;
@@ -1415,11 +1403,11 @@ a.metaLink {
   margin-left: auto;
 }
 
-@media (max-width: 640px) {
-  :global([data-admin-console]) .appHeader {
-    position: relative;
-  }
+:global([data-admin-console]) .appHeader {
+  position: relative;
+}
 
+@media (max-width: 640px) {
   :global([data-admin-console]) .nav {
     position: static;
     order: 3;

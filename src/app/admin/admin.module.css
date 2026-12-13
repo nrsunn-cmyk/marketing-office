@@ -993,6 +993,12 @@
   box-shadow: 0 3px 0 #120b24, inset 0 1px rgba(255, 255, 255, 0.24);
 }
 
+.theme .toolNavigation .toolButton.tabActive,
+.theme .toolNavigation .toolButton.tabActive:hover {
+  background: linear-gradient(#7833bf, #581c87);
+  color: #fff;
+}
+
 .theme .toolNavigation a.toolButton:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #120b24;
@@ -1004,6 +1010,8 @@
 
 .functionHelp summary {
   cursor: pointer;
+  min-height: 44px;
+  align-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -836,3 +836,13 @@
 .autokit :is(.border-neutral-200, .border-gray-200, .border-slate-200) {
   border-color: #493568 !important;
 }
+
+
+.autokit :is(.bg-amber-50, .bg-yellow-50),
+.autokit :is(.bg-amber-50, .bg-yellow-50) :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-700, .text-yellow-800, .text-yellow-900) {
+  color: #fde68a !important;
+}
+
+.autokit :is(.bg-amber-50, .bg-yellow-50) {
+  background-color: #302317 !important;
+}
