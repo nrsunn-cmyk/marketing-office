@@ -5,7 +5,7 @@ import { listAdminAccounts, listPendingAllowlist, type AdminCursor } from "@/fea
 import { getAdminTodaySummary } from "@/features/admin/today";
 import { AdminTodaySection } from "./admin-today";
 import { AppNav } from "../_components/app-nav";
-import { WorkspaceOverview } from "../workspace/workspace-overview";
+import { AdminWorkspaceOverview } from "../workspace/workspace-overview";
 import { ActionForm } from "../_components/action-form";
 import { ALLOWLIST_NOTE_MAX } from "@/features/admin/batch1";
 import { addAllowlistAction, removeAllowlistAction } from "./batch1-actions";
@@ -61,7 +61,7 @@ async function DashboardOrAccounts({ searchParams }: { searchParams: PageProps<"
   return (
     <>
       <AdminDashboardTabs current="/admin" />
-      <WorkspaceOverview reloadHref="/admin" />
+      <AdminWorkspaceOverview />
     </>
   );
 }

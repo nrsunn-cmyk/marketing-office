@@ -10,7 +10,7 @@ import {
   type PendingCounts,
 } from "@/features/production-overview/server";
 import { todayIn } from "@/features/quotes/server";
-import { requireWorkspace } from "@/server/auth/session";
+import { getWorkspace, requireUser, requireWorkspace } from "@/server/auth/session";
 import { ONBOARDING_COPY } from "../_components/onboarding-copy";
 import { formatDateTimeIn } from "../_components/format-time";
 import { FollowupDueCard, PendingCountCards } from "../_components/production-overview";
@@ -19,8 +19,22 @@ import styles from "../ui.module.css";
 /** 처리할 작업은 서버가 최근 수정 순 최대 10개만 가져온다(features/dashboard/server.ts) */
 const TODO_LIMIT = 10;
 
-export async function WorkspaceOverview({ reloadHref = "/workspace" }: { reloadHref?: string }) {
+export async function WorkspaceOverview() {
   const { user, workspace } = await requireWorkspace();
+  return <WorkspaceOverviewContent user={user} workspace={workspace} reloadHref="/workspace" />;
+}
+
+export async function AdminWorkspaceOverview() {
+  const [user, workspace] = await Promise.all([requireUser(), getWorkspace().catch(() => undefined)]);
+  if (workspace) return <WorkspaceOverviewContent user={user} workspace={workspace} reloadHref="/admin" />;
+  return workspace === null ? (
+    <p className={styles.muted}>아직 업무실이 없습니다. <Link href="/setup">업무실 처음 설정</Link>을 마치면 여기에 현황이 보입니다.</p>
+  ) : (
+    <p className={styles.error} role="alert">업무실 현황을 불러오지 못했습니다. <Link href="/admin">다시 불러오기</Link></p>
+  );
+}
+
+async function WorkspaceOverviewContent({ user, workspace, reloadHref }: Awaited<ReturnType<typeof requireWorkspace>> & { reloadHref: string }) {
   const today = todayIn(workspace.timezone);
   // UX G1·G4(UX-G1-G4-FRONT-01): 대기 프로젝트 바로가기·CRM 후속 기한도 함께 읽는다(Backend 948f7aa). 실패해도 화면 전체는 그대로
   const [result, pending, waiting, followups] = await Promise.all([getDashboard(today), getPendingCounts(), getOverviewWaitingProjects(), getOverviewCrmFollowups(today)]);
