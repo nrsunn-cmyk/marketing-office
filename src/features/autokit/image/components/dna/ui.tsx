@@ -51,7 +51,7 @@ export function ErrorNote({ message, needKey }: { message: string; needKey?: boo
         <p className="font-semibold">{message}</p>
         {needKey && (
           <Link href="/admin/autokit/image/settings" className="mt-1 inline-block font-bold text-rose-200 underline hover:text-white">
-            API키등록·플랫폼연동으로 이동 →
+            API 키 등록으로 이동 →
           </Link>
         )}
       </div>
@@ -105,7 +105,7 @@ export function EnginePicker({ label = "분석 AI" }: { label?: string }) {
         <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-xs text-amber-300">
           선택한 AI의 API 키가 등록되지 않았습니다.{" "}
           <Link href="/admin/autokit/image/settings" className="font-bold underline text-amber-200 hover:text-white">
-            API키등록·플랫폼연동
+            API 키 등록
           </Link>
           에서 본인 키를 등록하거나 키가 있는 AI를 선택해주세요.
         </div>

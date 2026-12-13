@@ -59,7 +59,7 @@ export function toGeminiImageError(status: number, body: unknown, modelName = ""
   const lower = raw.toLowerCase();
 
   if (reason === "API_KEY_INVALID" || lower.includes("api key not valid") || lower.includes("api_key_invalid")) {
-    return new GeminiImageError("Gemini API 키가 올바르지 않습니다. [API키등록·플랫폼연동]에서 본인 키를 다시 확인해 주세요.", "INVALID_KEY", 401);
+    return new GeminiImageError("Gemini API 키가 올바르지 않습니다. [API 키 등록]에서 본인 키를 다시 확인해 주세요.", "INVALID_KEY", 401);
   }
   if (reason === "SERVICE_DISABLED" || lower.includes("has not been used in project") || lower.includes("is disabled")) {
     return new GeminiImageError("이 키의 Google Cloud 프로젝트에서 Gemini API(Generative Language API)가 사용 설정되지 않았습니다. 콘솔에서 사용 설정해 주세요.", "API_NOT_ENABLED", 403);
@@ -187,7 +187,7 @@ export function extractGeminiImage(data: unknown, modelName = ""): GeminiImageRe
 /** Gemini 이미지 생성 1회. 성공하면 base64 이미지, 실패하면 GeminiImageError. */
 export async function generateGeminiImage(req: GeminiImageRequest): Promise<GeminiImageResult> {
   const { apiKey, modelName, timeoutMs = 120_000, retries = 1, fetchImpl = fetch, sleep = defaultSleep, signal: external } = req;
-  if (!apiKey) throw new GeminiImageError("Gemini API 키가 없습니다. [API키등록·플랫폼연동]에서 본인 키를 등록해 주세요.", "INVALID_KEY", 400);
+  if (!apiKey) throw new GeminiImageError("Gemini API 키가 없습니다. [API 키 등록]에서 본인 키를 등록해 주세요.", "INVALID_KEY", 400);
   const url = req.endpoint || `${GEMINI_API_BASE}/${modelName}:generateContent`;
   const imageConfig: Record<string, string> = {};
   if (req.aspectRatio) imageConfig.aspectRatio = req.aspectRatio;
