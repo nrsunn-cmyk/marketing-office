@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { GENERATOR_LABELS, PROJECT_STATUS_LABELS, TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "@/domain/state/labels";
 import { getDashboard, type DashboardData } from "@/features/dashboard/server";
 import {
@@ -10,7 +11,7 @@ import {
   type PendingCounts,
 } from "@/features/production-overview/server";
 import { todayIn } from "@/features/quotes/server";
-import { getWorkspace, requireUser, requireWorkspace } from "@/server/auth/session";
+import { getSignedInHome, getWorkspace, requireUser, requireWorkspace } from "@/server/auth/session";
 import { ONBOARDING_COPY } from "../_components/onboarding-copy";
 import { formatDateTimeIn } from "../_components/format-time";
 import { FollowupDueCard, PendingCountCards } from "../_components/production-overview";
@@ -20,6 +21,8 @@ import styles from "../ui.module.css";
 const TODO_LIMIT = 10;
 
 export async function WorkspaceOverview() {
+  await requireUser();
+  if ((await getSignedInHome()) === "/admin") redirect("/admin");
   const { user, workspace } = await requireWorkspace();
   return <WorkspaceOverviewContent user={user} workspace={workspace} reloadHref="/workspace" />;
 }

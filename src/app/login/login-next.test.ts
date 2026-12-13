@@ -45,6 +45,9 @@ describe("resolveSignedInDestination", () => {
     [true, `/admin/inquiries?id=${U}`, `/admin/inquiries?id=${U}`],
     [true, undefined, "/admin"],
     [true, "", "/admin"],
+    [true, "/workspace", "/admin"],
+    [true, "/workspace?from=login#overview", "/admin"],
+    [false, "/workspace", "/workspace"],
     [true, `/projects/${U}`, `/projects/${U}`],
     [true, "/..//evil.com", "/admin"],
     [false, "/admin/inquiries", "/workspace"], // 404 가 아니라 업무실(next 없을 때와 같음)

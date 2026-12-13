@@ -55,7 +55,10 @@ describe("관리자 나다움 테마", () => {
     const html = renderToString(createElement(AdminTools, { current: "/admin/autokit/image" }));
     expect(html).toContain("분석도구");
     expect(html).toContain("SNS·블로그");
-    expect(html).toContain('href="/admin/inquiries"');
+    expect(html).not.toContain("고객 업무 흐름");
+    for (const href of ["/admin/inquiries", "/admin/projects", "/admin/works"]) {
+      expect(html).not.toContain('href="' + href + '"');
+    }
     expect(html).toContain('href="/admin/autokit/image"');
     expect(html).toContain('href="/admin/autokit/threads"');
     expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);

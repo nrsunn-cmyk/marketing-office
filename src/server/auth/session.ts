@@ -64,6 +64,7 @@ export async function resolveSignedInDestination(next: unknown): Promise<string>
   const dest = safeReturnPath(next);
   const admin = await isAdmin();
   if (!dest) return admin ? "/admin" : "/workspace";
+  if (admin && dest.split(/[?#]/, 1)[0] === "/workspace") return "/admin";
   if (isAdminReturnPath(dest) && !admin) return "/workspace";
   return dest;
 }

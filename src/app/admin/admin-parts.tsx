@@ -32,11 +32,6 @@ export async function adminMetadata(title: string): Promise<Metadata> {
  * 1층 고객 업무 흐름(① → ② → ③ 예정) / 2층 고객·설정 · 시스템 · 내부 업무실 바로가기 / 개발 문서 관리는 머리 오른쪽 칩.
  */
 type NavItem = { href: string; label: string };
-const FLOW: readonly NavItem[] = [
-  { href: "/admin/inquiries", label: "① 공개 상담" },
-  { href: "/admin/projects", label: "② 의뢰 진행" }, // 예전 「신청 프로젝트」(CLIENT-PROGRESS-01). 업무실 /projects(제작 프로젝트)와 헷갈리지 않게
-  { href: "/admin/works", label: "③ 결과물 공개" }, // FLOW-B-FE-01: 예정 자리를 활성 링크로(AGY flow-b-works 인계서 화면 ③)
-];
 const DASHBOARD_TABS: readonly NavItem[] = [
   { href: "/admin", label: "대시보드" },
   { href: "/admin?view=accounts", label: "가입자·업무실" },
@@ -161,21 +156,6 @@ export function AdminTools({ current }: { current?: AdminHref }) {
         <Link href={DEV.href} className={`${ad.devChip} ${current === DEV.href ? ad.devChipActive : ""}`} aria-current={current === DEV.href ? "page" : undefined}>
           {DEV.label}
         </Link>
-      </div>
-      <div className={ad.navRow}>
-        <span className={ad.navGroupLabel}>고객 업무 흐름</span>
-        <ul className={ad.tabs}>
-          {FLOW.map((t, i) => (
-            <li key={t.href} className={ad.flowItem}>
-              <NavTab item={t} current={current} />
-              {i < FLOW.length - 1 && (
-                <span className={ad.flowArrow} aria-hidden="true">
-                  →
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
       </div>
       <div className={ad.navRow}>
         <div className={ad.navGroup}>
