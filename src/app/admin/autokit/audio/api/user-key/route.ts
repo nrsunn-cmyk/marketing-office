@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/features/autokit/shared/access";
-import { getUserApiKey, saveUserApiKey } from "@/features/autokit/shared/api-keys";
+import { getUserApiKey, maskApiKey, saveUserApiKey } from "@/features/autokit/shared/api-keys";
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_MODEL } from "@/features/autokit/audio/lib/gemini";
 
@@ -12,16 +12,12 @@ export async function GET() {
   }
   const user = access.user;
 
-  const key = await getUserApiKey(user.id, "gemini");
-  if (!key) {
-    return NextResponse.json({ hasKey: false, maskedKey: null });
+  try {
+    const key = await getUserApiKey(user.id, "gemini");
+    return NextResponse.json({ hasKey: Boolean(key), maskedKey: key ? maskApiKey(key) : null });
+  } catch {
+    return NextResponse.json({ error: "저장된 API 키를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: 500 });
   }
-
-  const masked = key.length > 8 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : "••••••••";
-  return NextResponse.json({
-    hasKey: true,
-    maskedKey: masked,
-  });
 }
 
 export async function POST(req: NextRequest) {
@@ -47,10 +43,9 @@ export async function POST(req: NextRequest) {
         contents: "Hello, reply with OK.",
       });
       if (!resp.text) throw new Error("응답이 비어있습니다.");
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "API 키 검증 실패";
+    } catch {
       return NextResponse.json(
-        { error: `유효하지 않은 Google Gemini API 키입니다. (${msg})` },
+        { error: "Gemini API 키를 확인하지 못했습니다. 키와 모델 사용 권한을 확인해 주세요." },
         { status: 400 }
       );
     }

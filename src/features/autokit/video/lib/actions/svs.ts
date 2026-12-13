@@ -48,7 +48,7 @@ async function resolveLlm(
         success: false,
         needApiKey: true,
         missingProvider: modelConfig.provider,
-        error: `선택하신 ${PROVIDER_SHORT_LABELS[modelConfig.provider as AIModelProvider]} API 키가 등록되어 있지 않습니다. API키등록·플랫폼연동에서 본인 키를 등록해 주세요.`,
+        error: `선택하신 ${PROVIDER_SHORT_LABELS[modelConfig.provider as AIModelProvider]} API 키가 등록되어 있지 않습니다. API 키 등록에서 본인 키를 등록해 주세요.`,
       },
     };
   }
@@ -81,7 +81,7 @@ export async function searchShortsAction(params: SearchParams): Promise<ActionRe
         success: false,
         needApiKey: true,
         missingProvider: "youtube_api_key",
-        error: "YouTube Data API 키가 등록되어 있지 않습니다. API키등록·플랫폼연동에서 본인 키를 등록해 주세요.",
+        error: "YouTube Data API 키가 등록되어 있지 않습니다. API 키 등록에서 본인 키를 등록해 주세요.",
       };
     }
 

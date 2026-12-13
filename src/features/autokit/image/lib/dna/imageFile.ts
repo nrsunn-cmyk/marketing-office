@@ -26,7 +26,14 @@ export async function fileToResizedDataUrl(file: File, maxSide = 1600): Promise<
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.88);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+  // JSON과 선택 옵션까지 포함하는 배포 환경의 요청 본문 한도에 여유를 둔다.
+  if (dataUrl.length > 4_000_000) {
+    const compressed = canvas.toDataURL("image/jpeg", 0.65);
+    if (compressed.length > 4_000_000) throw new Error("변환한 이미지가 너무 큽니다. 더 작은 이미지를 올려주세요.");
+    return compressed;
+  }
+  return dataUrl;
 }
 
 function loadImg(src: string): Promise<HTMLImageElement> {

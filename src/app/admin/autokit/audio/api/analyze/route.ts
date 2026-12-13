@@ -15,19 +15,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const apiKey = await getUserApiKey(access.user.id, "gemini");
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error: "회원 본인의 Google Gemini API 키가 등록되어 있지 않습니다. 화면 위 [API 키 설정]에서 본인 키를 등록해주세요.",
-        needKey: true,
-      },
-      { status: 400 }
-    );
-  }
 
   let fileName = "";
+  let apiKey: string | null = null;
   try {
+    apiKey = await getUserApiKey(access.user.id, "gemini");
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          error: "회원 본인의 Google Gemini API 키가 등록되어 있지 않습니다. 화면 위 [API 키 설정]에서 본인 키를 등록해주세요.",
+          needKey: true,
+        },
+        { status: 400 }
+      );
+    }
     // 2. 올린 파일 정보 확인
     const body = (await req.json()) as {
       fileName?: string;
@@ -86,6 +87,6 @@ export async function POST(req: NextRequest) {
     const message = err instanceof Error ? err.message : "오디오 분석 중 오류가 발생했습니다.";
     return NextResponse.json({ error: message }, { status: 500 });
   } finally {
-    if (fileName) await deleteGeminiFile(apiKey, fileName);
+    if (fileName && apiKey) await deleteGeminiFile(apiKey, fileName);
   }
 }
