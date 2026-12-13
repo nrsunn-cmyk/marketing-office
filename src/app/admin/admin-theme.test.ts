@@ -28,25 +28,24 @@ const contrast = (a: string, b: string) => {
 describe("관리자 나다움 테마", () => {
   it("레이아웃은 관리자 화면만 data-theme=dark + theme 로 감싼다(서버 조회 없음)", () => {
     const h = renderToString(createElement(AdminLayout, null, createElement("main", null, "본문")));
-    expect(h).toBe('<div data-theme="dark" class="theme"><main>본문</main></div>');
+    expect(h).toBe('<div data-theme="dark" data-admin-console="" class="theme"><main>본문</main></div>');
     expect(readFileSync(join(root, "src/app/admin/layout.tsx"), "utf8")).not.toMatch(/features\/admin|isAdmin|supabase/);
   });
 
   it("notice 를 비우면 안내 상자 없이 「이 화면에서 하는 일」 문장만 한 번(/admin/works 중복 정리)", () => {
-    const h = renderToString(createElement(AdminHeader, { current: "/admin/works", title: "결과물 공개", lead: "설명", notice: "" }));
+    const h = renderToString(createElement(AdminHeader, { current: "/admin/works", title: "사례 공개", lead: "설명", notice: "" }));
     expect(h.split("완료된 의뢰에서 공개 사례 초안을 만들고")).toHaveLength(2);
     expect(h).not.toMatch(/class="notice readonly/);
     expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
   });
 
-  it("관리자 머리: 나다움 로고(alt NADAUM)와 '관리자 콘솔' 배지(AGY msg_ed6cda9e89ef), 탭 8개(공개 상담·접수 설정·운영 상태 포함)·제목·기존 읽기 전용 안내", () => {
-    const h = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 관리", lead: "설명" }));
-    expect(h).toMatch(/<img[^>]*alt="NADAUM"[^>]*src="\/brand\/nadaum\/nadaum-logo\.svg"|src="\/brand\/nadaum\/nadaum-logo\.svg"[^>]*alt="NADAUM"/);
-    expect(h).toContain("관리자 콘솔");
+  it("관리자 메뉴·제목·안내를 유지하고 콘솔 로고를 중복 표시하지 않는다", () => {
+    const h = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 현황", lead: "설명" }));
+    expect(h).not.toContain("관리자 콘솔");
     expect(h).not.toContain("관리자 · 읽기 전용");
     expect(h).toContain('href="/admin/inquiries"');
     expect(h).toContain('aria-current="page"');
-    expect((h.match(/href="\/admin/g) ?? []).length).toBe(17); // AUTOKIT-RESTORE-01: 자동화 도구 +6. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
+    expect((h.match(/href="\/admin/g) ?? []).length).toBe(18); // LEGAL-ADMIN-01 약관·처리방침 +1. AUTOKIT-RESTORE-01: 자동화 도구 +6. // ADMIN-BATCH1-UI-01 접수 설정·운영 상태 + DEV-DOCS-01 개발 문서 관리 + CLIENT-PROGRESS-01 신청 프로젝트
     expect(h).toContain('href="/admin/projects"');
     expect(h).toContain("운영 상태를 보기만 하는 화면입니다.");
     // ADMIN-IA-IMPL-01(주인님 확정 1안): 머리 오른쪽 개발 문서 칩 → ① 공개 상담 → ② 의뢰 진행 → 고객·설정 → 시스템 → 내부 업무실 바로가기. URL 은 그대로
@@ -55,14 +54,15 @@ describe("관리자 나다움 테마", () => {
       "/admin/inquiries",
       "/admin/projects",
       "/admin/works",
-      "/admin/autokit/threads",
-      "/admin/autokit/insta",
-      "/admin/autokit/blog",
       "/admin/autokit/image",
       "/admin/autokit/audio",
       "/admin/autokit/video",
+      "/admin/autokit/threads",
+      "/admin/autokit/insta",
+      "/admin/autokit/blog",
       "/admin",
       "/admin/settings",
+      "/admin/legal",
       "/admin/ops",
       "/admin/audit",
       "/admin/usage",
@@ -74,8 +74,10 @@ describe("관리자 나다움 테마", () => {
     expect(h).toContain("② 의뢰 진행");
     expect(h).not.toContain("신청 프로젝트");
     // ③ 결과물 공개(FLOW-B-FE-01): 예정 자리 → 활성 링크, '예정' 배지 없음
-    expect(h).toMatch(/<a[^>]*href="\/admin\/works"[^>]*>③ 결과물 공개/);
-    expect(h).not.toContain("예정");
+    expect(h).toMatch(/<a[^>]*href="\/admin\/works"[^>]*>③ 사례 공개/);
+    expect(h).toContain("티스토리");
+    expect(h).toContain("워드프레스+구글");
+    expect(h.match(/aria-disabled="true"/g)).toHaveLength(2);
     // 화면 맨 위 「이 화면에서 하는 일」(AGY 인계서 3절 확정 문구)
     expect(h).toContain("이 화면에서 하는 일");
     expect(h).toContain("내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.");
@@ -129,5 +131,5 @@ describe("관리자 나다움 테마", () => {
 if (process.env.ADMIN_THEME_HARNESS) {
   const out = process.env.ADMIN_THEME_HARNESS;
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "header.html"), renderToString(createElement(AdminHeader, { current: "/admin", title: "가입자·업무실", lead: "설명" })));
+  writeFileSync(join(out, "header.html"), renderToString(createElement(AdminHeader, { current: "/admin", title: "업무실 계정", lead: "설명" })));
 }

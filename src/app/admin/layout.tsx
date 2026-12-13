@@ -10,7 +10,7 @@ import ad from "./admin.module.css";
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div data-theme="dark" className={ad.theme}>
+    <div data-theme="dark" data-admin-console="" className={ad.theme}>
       {children}
     </div>
   );

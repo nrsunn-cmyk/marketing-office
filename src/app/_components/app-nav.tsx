@@ -17,11 +17,15 @@ export function AppNav({ showDevelopmentDocs = false }: { showDevelopmentDocs?: 
   return (
     <header className={styles.appHeader}>
       <div className={styles.appHeaderInner}>
-        <Link href="/workspace" className={styles.brand}>
+        <Link href="/workspace" className={`${styles.brand} ${styles.workspaceBrand}`}>
           {/* AGY 심볼(Plan/AGY-Visual-Assets-20261114). 글자 이름이 옆에 있어 그림은 꾸밈으로 둔다 */}
           <Image src="/brand/logo-symbol.svg" alt="" width={28} height={28} unoptimized priority className={styles.brandMark} />
           {/* 좁은 화면(420px 이하)에서는 글자를 눈으로만 숨기고 화면 읽기 이름은 그대로 둔다(UI-NAV-02) */}
           <span className={styles.brandText}>마케팅 업무실</span>
+        </Link>
+        <Link href="/admin" className={`${styles.brand} ${styles.adminBrand}`}>
+          <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized />
+          <span className={styles.adminBrandPill}>관리자 콘솔</span>
         </Link>
         <nav aria-label="주 메뉴" className={styles.nav}>
           <Suspense fallback={<NavLinks pathname={null} />}>

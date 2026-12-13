@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -46,11 +45,13 @@ const GROUPS: readonly { label: string; items: readonly NavItem[] }[] = [
     items: [{ href: "/admin/p3", label: "콘텐츠 제작 현황" }, { href: "/admin/p4", label: "게시·성과 관리" }],
   },
 ];
-/** 자동화 도구(AUTOKIT-RESTORE-01). href 가 없으면 아직 옮기는 중이라 「예정」 자리만 보인다 */
-const AUTOKIT: readonly { label: string; href?: string }[] = [
+
+const PUBLISH_TOOLS: readonly NavItem[] = [
   { label: "쓰레드", href: "/admin/autokit/threads" },
   { label: "인스타", href: "/admin/autokit/insta" },
   { label: "블로그", href: "/admin/autokit/blog" },
+];
+const ANALYSIS_TOOLS: readonly NavItem[] = [
   { label: "이미지 분석", href: "/admin/autokit/image" },
   { label: "음악 분석", href: "/admin/autokit/audio" },
   { label: "영상 분석", href: "/admin/autokit/video" },
@@ -118,10 +119,10 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
 
 /** 메뉴 링크 하나. 의뢰 진행·공개 상담에는 건수 배지(띄어쓰기는 화면 읽기 이름 「공개 상담 신규 3」용, 보이는 간격은 배지 여백 6px) */
-function NavTab({ item, current }: { item: NavItem; current: AdminHref }) {
+function NavTab({ item, current, raised = false }: { item: NavItem; current: AdminHref; raised?: boolean }) {
   const active = item.href === current;
   return (
-    <Link href={item.href} className={`${ad.tab} ${active ? ad.tabActive : ""}`} aria-current={active ? "page" : undefined}>
+    <Link href={item.href} className={`${ad.tab} ${active ? ad.tabActive : ""} ${raised ? ad.toolButton : ""}`} aria-current={active ? "page" : undefined}>
       {item.label}
       {item.href === "/admin/projects" && (
         <>
@@ -161,14 +162,9 @@ export function AdminHeader({
     <>
       {/* ADMIN-CINEMA-V3-01: 로고·9탭을 바이올렛 오로라 콘솔 헤더 패널로 감싼다(문구·탭·링크 그대로, 스타일용 래퍼 하나) */}
       <div className={ad.console}>
-        {/* NADAUM-BRAND-ADMIN-THEME-01: 관리자 머리에 나다움 로고(어두운 배경 전용 흰 로고) */}
         {/* 개발 문서 칩도 이 nav 안에 둔다(활성 메뉴는 늘 nav 안에 하나, zz-admin-a11y) */}
         <nav aria-label="관리자 화면" className={ad.navRows}>
           <div className={ad.consoleTop}>
-            <p className={`${ad.kicker} ${ad.brandBar}`}>
-              <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized className={ad.brandLogo} />
-              <span className={ad.adminPill}>관리자 콘솔</span>
-            </p>
             {/* 개발자 도구는 업무 메뉴와 떨어뜨린다(점선 칩) */}
             <Link href={DEV.href} className={`${ad.devChip} ${current === DEV.href ? ad.devChipActive : ""}`} aria-current={current === DEV.href ? "page" : undefined}>
               {DEV.label}
@@ -190,20 +186,33 @@ export function AdminHeader({
             </ul>
           </div>
           <div className={ad.navRow}>
-            <span className={ad.navGroupLabel}>자동화 도구</span>
-            <ul className={ad.tabs}>
-              {AUTOKIT.map((t) => (
-                <li key={t.label}>
-                  {t.href ? (
-                    <NavTab item={{ href: t.href, label: t.label }} current={current} />
-                  ) : (
-                    <span className={`${ad.tab} ${ad.navPillSoon}`} aria-disabled="true">
-                      {t.label} <span className={ad.soonBadge}>예정</span>
+            <div className={ad.navGroup}>
+              <span className={ad.navGroupLabel}>분석 도구</span>
+              <ul className={ad.tabs}>
+                {ANALYSIS_TOOLS.map((item) => (
+                  <li key={item.href}>
+                    <NavTab item={item} current={current} raised />
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className={ad.navGroup}>
+              <span className={ad.navGroupLabel}>자동화 도구</span>
+              <ul className={ad.tabs}>
+                {PUBLISH_TOOLS.map((item) => (
+                  <li key={item.href}>
+                    <NavTab item={item} current={current} raised />
+                  </li>
+                ))}
+                {["티스토리", "워드프레스+구글"].map((label) => (
+                  <li key={label}>
+                    <span className={`${ad.tab} ${ad.toolButton} ${ad.navPillSoon}`} aria-disabled="true">
+                      {label} <span className={ad.soonBadge}>예정</span>
                     </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
           <div className={ad.navRow}>
             {GROUPS.map((g) => (
