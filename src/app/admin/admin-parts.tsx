@@ -151,12 +151,6 @@ export function AdminDashboardTabs({ current }: { current: AdminHref }) {
 export function AdminTools({ current }: { current?: AdminHref }) {
   return (
     <nav aria-label="관리자 화면" className={ad.toolNavigation}>
-      <div className={ad.consoleTop}>
-        {/* 개발자 도구는 업무 메뉴와 떨어뜨린다(점선 칩) */}
-        <Link href={DEV.href} className={`${ad.devChip} ${current === DEV.href ? ad.devChipActive : ""}`} aria-current={current === DEV.href ? "page" : undefined}>
-          {DEV.label}
-        </Link>
-      </div>
       <div className={ad.navRow}>
         <div className={ad.navGroup}>
           <span className={ad.navGroupLabel}>분석도구</span>

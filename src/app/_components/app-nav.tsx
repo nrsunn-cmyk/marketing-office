@@ -32,9 +32,9 @@ export function AppNav({ showDevelopmentDocs = false, adminConsole = false, admi
           <Suspense fallback={<NavLinks pathname={null} adminConsole={adminConsole} />}>
             <ActiveNavLinks adminConsole={adminConsole} />
           </Suspense>
-          {showDevelopmentDocs && (
+          {(adminConsole || showDevelopmentDocs) && (
             <Suspense fallback={null}>
-              <DevelopmentDocsLink />
+              <DevelopmentDocsLink active={adminTool === "/admin/dev-docs"} />
             </Suspense>
           )}
         </nav>
@@ -80,12 +80,12 @@ async function AdminIdentity() {
   );
 }
 
-async function DevelopmentDocsLink() {
+async function DevelopmentDocsLink({ active }: { active: boolean }) {
   await connection();
   if (!(await isAdmin())) return null;
 
   return (
-    <Link href="/admin/dev-docs" prefetch={false} className={`${styles.navLink} ${styles.navDevelopmentDocs}`}>
+    <Link href="/admin/dev-docs" aria-current={active ? "page" : undefined} prefetch={false} className={`${styles.navLink} ${styles.navDevelopmentDocs}`}>
       <span className={styles.navIcon} aria-hidden="true">📄</span>
       <span>개발 문서 관리</span>
     </Link>
