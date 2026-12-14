@@ -62,10 +62,10 @@ it("저장하면 다듬어 넣고, 공개를 켜면 공개 조회에 나오며, 
   const shown = { ...FIELDS, phone: null, email: "help@example.test" };
   expect(await pub()).toEqual(shown);
   expect(await pub(staffId)).toEqual(shown);
-  const log = await one<{ params: J }>(db, "select params from public.admin_access_log where rpc = 'admin_save_business_info' order by id desc limit 1");
+  const log = await one<{ params: J }>(db, "select params from public.admin_access_log where rpc = 'admin_save_business_info' order by seq desc limit 1");
   expect(log.params).toEqual({ revision: rev, published: true, changed: ["address", "business_number", "ceo_name", "company_name", "email", "phone", "published"] });
   await save({ phone: "02-1234-5678", published: false }); // 공개를 끄면 다시 숨는다
   expect(await pub()).toBeNull();
-  const log2 = await one<{ params: J }>(db, "select params from public.admin_access_log where rpc = 'admin_save_business_info' order by id desc limit 1");
+  const log2 = await one<{ params: J }>(db, "select params from public.admin_access_log where rpc = 'admin_save_business_info' order by seq desc limit 1");
   expect(log2.params).toMatchObject({ published: false, changed: ["phone", "published"] });
 });
