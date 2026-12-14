@@ -28,11 +28,9 @@ export async function getThreadsAccountForUser(_userId: string): Promise<Threads
 
 export async function saveThreadsAccount(userId: string, account: ThreadsAccountForUser): Promise<void> {
   const sb = await createClient();
-  // 다른 관리자가 연결해 둔 줄을 지우고 내 이름으로 다시 쓴다(1줄)
-  const del = await sb.from("autokit_threads_accounts").delete().neq("user_id", userId);
-  if (del.error) throw new Error("Threads 계정을 저장하지 못했습니다.");
+  // 공용 1줄(shared): 누가 연결했든 그 줄을 한 문장으로 내 이름·내 암호문으로 바꾼다(지우고 다시 쓰지 않음)
   const { error } = await sb
     .from("autokit_threads_accounts")
-    .upsert({ ...account, user_id: userId, access_token: encryptKey(account.access_token, owner(userId)), updated_at: new Date().toISOString() });
+    .upsert({ ...account, user_id: userId, access_token: encryptKey(account.access_token, owner(userId)), updated_at: new Date().toISOString() }, { onConflict: "shared" });
   if (error) throw new Error("Threads 계정을 저장하지 못했습니다.");
 }

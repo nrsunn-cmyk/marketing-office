@@ -270,13 +270,16 @@ describe("공용 키·연동(AUTOKIT-SHARED-KEYS-01, 주인님 결정 2026-12-14
     expect(await rows(member, "public.autokit_api_keys")).toBe(0);
     await expect(asUser(db, null, (tx) => tx.query("select 1 from public.autokit_api_keys"))).rejects.toThrow();
   });
-  it("제공자마다 1줄: 다른 관리자는 지우고 자기 이름으로 다시 써야 하고, 남의 이름으로는 못 쓴다", async () => {
+  it("제공자마다 1줄: 다른 관리자는 한 문장 upsert 로 자기 이름으로 바꾸고, 남의 이름·비관리자는 거절되며 기존 줄은 남는다", async () => {
+    // 앱 저장과 같은 문장(PostgREST upsert onConflict=provider)
+    const upsert = (uid: string, owner: string, key: string) =>
+      asUser(db, uid, (tx) => tx.query("insert into public.autokit_api_keys (user_id, provider, api_key) values ($1, 'gemini', $2) on conflict (provider) do update set user_id = excluded.user_id, api_key = excluded.api_key, updated_at = now()", [owner, key]));
     await expect(addKey(admin2)).rejects.toThrow(/duplicate key|unique/);
-    await expect(addKey(admin2, admin, "v1.새것")).rejects.toThrow();
-    await asUser(db, admin2, async (tx) => {
-      await tx.query("delete from public.autokit_api_keys where provider = 'gemini' and user_id <> $1", [admin2]);
-      await tx.query("insert into public.autokit_api_keys (user_id, provider, api_key) values ($1, 'gemini', 'v1.새것')", [admin2]);
-    });
+    const before = (await asUser(db, admin, (tx) => tx.query("select user_id, api_key from public.autokit_api_keys where provider = 'gemini'"))).rows;
+    await expect(upsert(admin2, admin, "v1.남의이름")).rejects.toThrow();
+    await expect(upsert(member, member, "v1.비관리자")).rejects.toThrow();
+    expect((await asUser(db, admin, (tx) => tx.query("select user_id, api_key from public.autokit_api_keys where provider = 'gemini'"))).rows).toEqual(before);
+    await upsert(admin2, admin2, "v1.새것");
     expect((await asUser(db, admin, (tx) => tx.query("select user_id, api_key from public.autokit_api_keys where provider = 'gemini'"))).rows).toEqual([{ user_id: admin2, api_key: "v1.새것" }]);
     await expect(asUser(db, member, (tx) => tx.query("delete from public.autokit_api_keys returning 1"))).resolves.toMatchObject({ rows: [] });
   });
@@ -297,5 +300,26 @@ describe("공용 키·연동(AUTOKIT-SHARED-KEYS-01, 주인님 결정 2026-12-14
     await db.query("insert into public.autokit_member_scheduler (user_id, program, token_hash, active) values ($1, 'threads', encode(sha256(convert_to($2, 'UTF8')), 'hex'), true)", [admin2, TOKEN]);
     const c = (await anon("public.autokit_threads_claim($1)", [TOKEN])) as { userId: string; cronKey: string; cronKeyOwner: string; account: { user_id: string; threads_user_id: string } };
     expect([c.userId, c.cronKey, c.cronKeyOwner, c.account.user_id, c.account.threads_user_id]).toEqual([admin2, "v1.크론", admin2, admin, "t-1"]);
+  });
+  it("연동 3종은 한 문장 upsert(onConflict=shared)로 다른 관리자 이름으로 바뀌고, 비관리자·남의 이름은 거절되며 기존 줄은 남는다", async () => {
+    const cases = [
+      ["public.autokit_threads_accounts", "threads_user_id, access_token", "'t-2', 'v1.새토큰'", "threads_user_id = excluded.threads_user_id, access_token = excluded.access_token"],
+      ["public.autokit_insta_accounts", "ig_user_id, access_token, auth_method", "'ig-2', 'v1.새토큰', 'instagram_login'", "ig_user_id = excluded.ig_user_id, access_token = excluded.access_token"],
+      ["public.autokit_newsblur_accounts", "username, password", "'nb2', 'v1.새비번'", "username = excluded.username, password = excluded.password"],
+    ] as const;
+    for (const [t, cols, vals, set] of cases) {
+      const upsert = (uid: string, owner: string) =>
+        asUser(db, uid, (tx) => tx.query(`insert into ${t} (user_id, ${cols}) values ($1, ${vals}) on conflict (shared) do update set user_id = excluded.user_id, ${set}`, [owner]));
+      const all = () => asUser(db, admin, (tx) => tx.query<{ user_id: string }>(`select * from ${t}`)).then((x) => x.rows);
+      const before = await all();
+      await expect(upsert(admin2, admin)).rejects.toThrow();
+      await expect(upsert(member, member)).rejects.toThrow();
+      expect(await all()).toEqual(before);
+      await upsert(admin2, admin2);
+      const after = await all();
+      expect(after.length).toBe(1);
+      expect(after[0]!.user_id).toBe(admin2);
+    }
+    await expect(db.query("insert into public.autokit_newsblur_accounts (user_id, username, password, shared) values ($1, 'x', 'v1.x', false)", [member])).rejects.toThrow(/check/);
   });
 });

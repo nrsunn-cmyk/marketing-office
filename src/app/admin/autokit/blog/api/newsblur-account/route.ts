@@ -30,11 +30,10 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createAdminClient()
-  // AUTOKIT-SHARED-KEYS-01: 모든 관리자 계정이 같이 쓰는 1줄. 다른 관리자가 저장한 줄을 지우고 내 이름으로 쓴다
-  await supabase.from('autokit_newsblur_accounts').delete().neq('user_id', user.id)
+  // AUTOKIT-SHARED-KEYS-01: 모든 관리자 계정이 같이 쓰는 1줄. 누가 저장했든 그 줄을 한 문장 upsert 로 내 이름으로 바꾼다
   const { error } = await supabase
     .from('autokit_newsblur_accounts')
-    .upsert({ user_id: user.id, username, password: encryptKey(password, `${user.id}:newsblur_password`) }, { onConflict: 'user_id' })
+    .upsert({ user_id: user.id, username, password: encryptKey(password, `${user.id}:newsblur_password`) }, { onConflict: 'shared' })
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })

@@ -35,12 +35,10 @@ export async function getUserApiKey(_userId: string, provider: ApiKeyProvider): 
 
 export async function saveUserApiKey(userId: string, provider: ApiKeyProvider, apiKey: string): Promise<void> {
   const sb = await createClient();
-  // 다른 관리자가 저장한 줄을 지우고 내 이름으로 다시 쓴다(제공자마다 1줄)
-  const del = await sb.from("autokit_api_keys").delete().eq("provider", provider).neq("user_id", userId);
-  if (del.error) throw new Error("API 키를 저장하지 못했습니다.");
+  // 제공자마다 1줄: 누가 저장했든 그 줄을 한 문장으로 내 이름·내 암호문으로 바꾼다(지우고 다시 쓰지 않아 중간 실패에도 키가 사라지지 않음)
   const { error } = await sb
     .from("autokit_api_keys")
-    .upsert({ user_id: userId, provider, api_key: encryptKey(apiKey.trim(), `${userId}:${provider}`), updated_at: new Date().toISOString() }, { onConflict: "user_id,provider" });
+    .upsert({ user_id: userId, provider, api_key: encryptKey(apiKey.trim(), `${userId}:${provider}`), updated_at: new Date().toISOString() }, { onConflict: "provider" });
   if (error) throw new Error("API 키를 저장하지 못했습니다.");
 }
 

@@ -9,11 +9,12 @@ delete from public.autokit_threads_accounts a using public.autokit_threads_accou
 delete from public.autokit_insta_accounts a using public.autokit_insta_accounts n where (n.updated_at, n.user_id) > (a.updated_at, a.user_id);
 delete from public.autokit_newsblur_accounts a using public.autokit_newsblur_accounts n where n.user_id > a.user_id;
 
--- 2) 앞으로도 1줄만
+-- 2) 앞으로도 1줄만. 저장은 이 고유 키를 충돌 기준으로 한 문장 upsert 로 해서(지우고 다시 쓰기 없음) 중간 실패·동시 저장에도 줄이 사라지지 않는다
 create unique index autokit_api_keys_shared on public.autokit_api_keys (provider);
-create unique index autokit_threads_accounts_shared on public.autokit_threads_accounts ((true));
-create unique index autokit_insta_accounts_shared on public.autokit_insta_accounts ((true));
-create unique index autokit_newsblur_accounts_shared on public.autokit_newsblur_accounts ((true));
+-- 연동 3표는 기본 키가 user_id 라 「공용 1줄」 충돌 기준이 없다: 늘 true 인 고유 열을 둔다(PostgREST onConflict 는 식 색인을 못 씀)
+alter table public.autokit_threads_accounts add column shared boolean not null default true check (shared), add constraint autokit_threads_accounts_shared unique (shared);
+alter table public.autokit_insta_accounts add column shared boolean not null default true check (shared), add constraint autokit_insta_accounts_shared unique (shared);
+alter table public.autokit_newsblur_accounts add column shared boolean not null default true check (shared), add constraint autokit_newsblur_accounts_shared unique (shared);
 
 -- 3) 권한: 관리자면 누가 저장한 줄이든 읽고 바꾸고 지운다. 새로 쓰는 줄의 주인은 늘 쓰는 본인(암호문이 그 id 에 묶이므로)
 do $$
