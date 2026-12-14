@@ -7,12 +7,12 @@ let adminId: string;
 let otherId: string;
 
 /** 실제 PostgREST 처럼 토큰 내용(request.jwt.claims)을 넣고 부른다. sid 가 undefined 면 session_id 칸이 없는 토큰 */
-const call = (uid: string, sid: string | undefined, sql: string) =>
+const call = (uid: string, sid: unknown, sql: string) =>
   asUser(db, uid, async (tx) => {
     await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(sid === undefined ? { sub: uid } : { sub: uid, session_id: sid })]);
     return one<{ r: unknown }>(tx, `select ${sql} as r`);
   }).then((x) => x.r);
-const whoami = (uid: string, sid: string | undefined) => call(uid, sid, "public.admin_whoami()");
+const whoami = (uid: string, sid: unknown) => call(uid, sid, "public.admin_whoami()");
 const session = async (uid: string) => (await one<{ id: string }>(db, "insert into auth.sessions (user_id) values ($1) returning id", [uid])).id;
 
 beforeAll(async () => {
@@ -53,6 +53,15 @@ it("남의 세션 id, 깨진 값, 없는 세션, session_id 칸이 없는 토큰
   for (const bad of ["", "x", "'; select 1 --", "00000000-0000-0000-0000-00000000000g"]) expect(await whoami(adminId, bad)).toBe(false);
   expect(await whoami(adminId, "00000000-0000-4000-8000-000000000000")).toBe(false); // 없는 세션
   expect(await whoami(adminId, undefined)).toBe(false);
+});
+
+it("형식이 깨진 session_id 는 오류 없이 false·FORBIDDEN 이고, 대문자로 온 정상 id 는 통과(ADMIN-SESSION-SID-SAFE)", async () => {
+  const sid = await session(adminId);
+  for (const bad of [123, { a: 1 }, ["x"], true, `${sid} `, ` ${sid}`, "zzz"]) {
+    expect(await whoami(adminId, bad)).toBe(false);
+    await expectDbError(call(adminId, bad, "(select count(*) from public.admin_list_admins())"), /FORBIDDEN/);
+  }
+  expect(await whoami(adminId, sid.toUpperCase())).toBe(true);
 });
 
 it("관리자 명단에서 빼면 지금처럼 바로 막힌다. 일반 계정은 세션이 있어도 아니다", async () => {

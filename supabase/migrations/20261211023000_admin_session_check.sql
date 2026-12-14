@@ -16,7 +16,8 @@ language sql stable security definer set search_path = '' as $$
      and case
            when c.sid is null then false
            when c.sid !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then false
-           else exists (select 1 from auth.sessions s where s.id = c.sid::uuid and s.user_id = auth.uid())
+           -- uuid 로 바꾸지 않고 글자로 비교한다. 실제 PG 는 이 SQL 함수를 펼치며 형식 검사보다 변환을 먼저 계산해 오류를 냈다(QA-ADMIN-SESSION-01 관찰 1)
+           else exists (select 1 from auth.sessions s where s.user_id = auth.uid() and s.id::text = lower(c.sid))
          end
     from (select nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'session_id' as sid) c
 $$;
