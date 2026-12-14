@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AppNav } from "@/app/_components/app-nav";
 import styles from "@/app/ui.module.css";
-import { SubNav } from "@/features/autokit/shared/sub-nav";
+import { SideNav, type SideNavGroup } from "@/features/autokit/shared/side-nav";
 import { AdminHeader, requireAdminOr404, type AdminHref } from "../admin-parts";
 
 type Props = {
@@ -10,11 +10,14 @@ type Props = {
   lead: string;
   notice: string;
   theme: string;
-  items: readonly { href: string; label: string }[];
+  /** 원본 왼쪽 메뉴 제목 아래 한 줄 */
+  sub: string;
+  light?: boolean;
+  nav: readonly SideNavGroup[];
   children: ReactNode;
 };
 
-/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 도구 안 메뉴 → 원본 화면 */
+/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 원본처럼 왼쪽 도구 메뉴 + 오른쪽 화면 */
 export function ToolShell(props: Props) {
   return (
     <>
@@ -34,14 +37,14 @@ export function ToolShell(props: Props) {
   );
 }
 
-async function Gate({ base, title, lead, notice, theme, items, children }: Props) {
+async function Gate({ base, title, lead, notice, theme, sub, light, nav, children }: Props) {
   await requireAdminOr404();
   return (
     <>
       <AdminHeader current={base} title={title} lead={lead} notice={notice} />
-      <div className={`autokit ${theme} rounded-2xl p-3 sm:p-5 md:p-6`}>
-        <SubNav label={`${title} 화면`} items={items} />
-        {children}
+      <div className={`autokit ${theme} rounded-2xl p-3 sm:p-5 md:flex md:items-start md:gap-6 md:p-6`}>
+        <SideNav label={`${title} 메뉴`} title={title} sub={sub} light={light} groups={nav} />
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </>
   );
