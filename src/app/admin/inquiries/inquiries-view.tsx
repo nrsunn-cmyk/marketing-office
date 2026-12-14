@@ -47,6 +47,8 @@ export interface InquiriesViewProps {
   /** ADM-A2: 고른 상담을 옮긴 결과(아직이면 null, 못 불러오면 undefined)와 옮기기 동작 */
   conversion?: InquiryConversion | null;
   convertAction?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  /** FLOW-D D2: 고른 상담의 「고객 초대·계정」 칸 */
+  clientPanel?: ReactNode;
 }
 
 // 주소 도우미는 inquiries-href.ts 로 옮겼다(기존 가져오기 유지용 다시 내보내기)
@@ -78,6 +80,7 @@ export function InquiriesView({
   listError,
   conversion,
   convertAction,
+  clientPanel,
 }: InquiriesViewProps) {
   const sq = search && !due ? { q: search.q.trim() || null, from: search.from || null, to: search.to || null } : {};
   const searching = Boolean(sq.q || sq.from || sq.to);
@@ -220,6 +223,7 @@ export function InquiriesView({
               noteDeleteAction={noteDeleteAction}
               conversion={conversion}
               convertAction={convertAction}
+              clientPanel={clientPanel}
               search={sq.q || sq.from || sq.to ? { q: sq.q ?? null, from: sq.from ?? null, to: sq.to ?? null } : undefined}
             />
           )}
@@ -306,10 +310,11 @@ function Detail({
   noteDeleteAction,
   conversion,
   convertAction,
+  clientPanel,
   search,
 }: Pick<
   InquiriesViewProps,
-  "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction" | "noteDeleteAction" | "conversion" | "convertAction"
+  "action" | "deleteAction" | "status" | "cursor" | "followup" | "today" | "noteAction" | "nextAction" | "noteDeleteAction" | "conversion" | "convertAction" | "clientPanel"
 > & {
   r: AdminPublicInquiry;
   /** 찾기 조건(삭제 뒤 같은 찾기 결과로 돌아가게, QA-ADM-A5-SEARCH-01 O1) */
@@ -392,6 +397,7 @@ function Detail({
           </Link>
         </p>
       </section>
+      {clientPanel}
       {/* ADM-A2 업무실로 옮기기(메모 아래, 삭제 위) */}
       {convertAction && (
         <InquiryConvertPanel

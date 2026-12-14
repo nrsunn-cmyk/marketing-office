@@ -6,6 +6,7 @@ import type { ProgressFileLinkResult, ProgressItem, ProgressLookupResult, Progre
 import { PROGRESS } from "./brand-copy";
 import { CaseConsentSection, type CaseConsentActions } from "./case-consent";
 import { cleanLookupInput, countProjects, kstDate, orderProjects, refFromSearch, safeLink, stageChip, stageSteps, stoppedTrail } from "./progress-model";
+import { useHydrated } from "../use-hydrated";
 import p from "./progress.module.css";
 
 /** 서버 동작(src/app/(brand)/progress/actions.ts → Backend lookupProgressFromRequest) */
@@ -31,6 +32,7 @@ type Status =
  * - 결과: 신청 요약 바 + 결과물별 와이드 카드(진행 중 → 완료 → 진행 종료). 고객 공개로 표시한 자료·소식만 온다(서버 계약).
  */
 export function ProgressView({ lookup, fileLink, consent }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink; consent?: CaseConsentActions }) {
+  const hydrated = useHydrated(); // 준비 전 제출은 브라우저가 값을 주소(GET)에 붙여 보낸다: 개인정보라 막는다(PRIVACY-PREHYDRATE-01)
   const refInput = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<{ ref?: true; last4?: true }>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -121,7 +123,7 @@ export function ProgressView({ lookup, fileLink, consent }: { lookup?: ProgressL
             )}
           </div>
           <div className={p.actionCell}>
-            <button type="submit" className={p.submit} aria-disabled={status.kind === "pending" ? true : undefined}>
+            <button type="submit" className={p.submit} disabled={!hydrated} aria-disabled={status.kind === "pending" ? true : undefined}>
               {status.kind === "pending" ? PROGRESS.pending : PROGRESS.submit}
             </button>
           </div>

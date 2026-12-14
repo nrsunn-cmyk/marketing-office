@@ -36,6 +36,8 @@ const DASHBOARD_TABS: readonly NavItem[] = [
   { href: "/admin", label: "대시보드" },
   { href: "/admin?view=accounts", label: "업무실 계정" },
   { href: "/admin/settings", label: "접수 설정" },
+  // LEGAL-ADMIN-INTEG-01: 94c120f 의 「계정 · 접수 설정」 묶음 순서 그대로 접수 설정 뒤(승인 이름 「약관·처리방침」)
+  { href: "/admin/legal", label: "약관·처리방침" },
   { href: "/admin/ops", label: "운영 상태" },
   { href: "/admin/audit", label: "활동 기록" },
   { href: "/admin/usage", label: "AI 사용량·비용" },
@@ -54,7 +56,7 @@ const ANALYSIS_TOOLS: readonly NavItem[] = [
 ];
 const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
 
-export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
+export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/legal" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
 
 /** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
 export const ADMIN_PURPOSE: Record<Exclude<AdminHref, "/admin?view=accounts">, string> = {
@@ -64,6 +66,7 @@ export const ADMIN_PURPOSE: Record<Exclude<AdminHref, "/admin?view=accounts">, s
   // ADMIN-HOME-TODAY-01(AGY 인계 1절, 카드 이름은 Codex 판단 '오늘까지 연락할 상담')
   "/admin": "오늘 먼저 확인해야 할 새 상담·오늘까지 연락할 상담·3일 넘게 멈춘 의뢰를 처리하고, 업무실 계정 현황을 관리합니다.",
   "/admin/settings": "상담 신청 접수 켜기/끄기, 대표 전화번호, 새 상담 도착 시 받을 알림 채널을 설정합니다.",
+  "/admin/legal": "이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고, 빈칸을 채운 뒤 새 판으로 게시합니다.",
   "/admin/ops": "상담 접수(서명 키)·예약 작업·계정·DB 버전을 한눈에 점검하고, 대기 중인 알림을 즉시 발송할 수 있습니다.",
   "/admin/audit": "생성·수정·승인·열람·삭제 등 전체 활동 기록을 기간·동작 이름·업무실별로 최신 순 조회합니다.",
   "/admin/usage": "기간별 업무실의 작업·결과물·브리프·AI 문구·자료 수와 AI 실행 횟수·예상 비용·월 상한(80% 경고)을 확인합니다.",

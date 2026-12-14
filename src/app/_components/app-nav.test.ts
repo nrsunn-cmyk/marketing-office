@@ -57,7 +57,7 @@ it("관리자 머리글용 나다움 로고와 배지는 관리자 홈에 연결
 });
 
 it("관리자 대시보드 하위 화면은 상단 대시보드 메뉴 하나만 현재 페이지로 표시한다", async () => {
-  for (const pathname of ["/admin", "/admin/settings", "/admin/ops", "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4"]) {
+  for (const pathname of ["/admin", "/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4"]) {
     const html = await renderLinks(pathname, true);
     expect(html).toMatch(/<a(?=[^>]*href="\/admin")(?=[^>]*aria-current="page")[^>]*>/);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);

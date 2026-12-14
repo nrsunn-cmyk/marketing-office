@@ -1,0 +1,44 @@
+/* FLOW-D 화면 ④ /my(AGY flow-d-client-invite 1안). 진행 카드·공개 동의 카드는 각자 모듈 CSS 를 쓴다 */
+.hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.title { margin: 0; font-size: clamp(22px, 3vw, 30px); font-weight: 800; color: #ffffff; overflow-wrap: anywhere; }
+.sub { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #b5acc6; }
+.badge, .state { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #34d399; border: 1px solid rgba(52, 211, 153, 0.5); white-space: nowrap; }
+.state[data-state="none"] { color: #cbd5e1; border-color: rgba(203, 213, 225, 0.45); }
+.state[data-state="stale"], .state[data-state="revise"] { color: #fbbf24; border-color: rgba(251, 191, 36, 0.5); }
+.warn { margin: 0; padding: 14px 18px; border-radius: 14px; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.45); color: #fde68a; line-height: 1.6; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(192, 132, 252, 0.4); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+/* 전역 링크색(0,2,1)이 덮지 않게(AGY O1) */
+.tabs a.tab.tab { color: #ffffff; }
+.tabs a.tab[aria-current="page"] { border-color: transparent; background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%); }
+.tab small { font-size: 12px; font-weight: 500; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.two:has(> .consent:not(:empty)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.consent:empty { display: none; }
+.consent > section { margin-top: 0; }
+.consent > section > div { grid-template-columns: minmax(0, 1fr); }
+.panel { min-width: 0; padding: 20px 22px; border-radius: 18px; background: rgba(24, 18, 42, 0.72); border: 1px solid rgba(192, 132, 252, 0.18); }
+.head { margin: 0 0 8px; font-size: 18px; color: #ffffff; }
+.muted { margin: 0; color: #b5acc6; font-size: 14px; line-height: 1.6; }
+.project { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: grid; gap: 14px; }
+.projectTitle { margin: 0; font-size: 16px; color: #f0abfc; overflow-wrap: anywhere; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.row { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #0b0815; border: 1px solid rgba(255, 255, 255, 0.08); color: #f8f6ff; min-width: 0; }
+.rowHead { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.review { display: grid; gap: 6px; }
+.meta { margin: 0; color: #b5acc6; font-size: 13px; }
+.body { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.form { display: grid; gap: 8px; justify-items: start; }
+.label { color: #f8f6ff; font-size: 14px; font-weight: 700; }
+.textarea { width: 100%; min-height: 88px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.26); background: #07050e; color: #ffffff; font: inherit; resize: vertical; }
+.primary, .ghost { min-height: 44px; padding: 0 18px; border-radius: 12px; font: inherit; font-weight: 700; color: #ffffff; cursor: pointer; }
+.primary { border: 0; background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%); }
+.ghost { border: 1px solid rgba(255, 255, 255, 0.26); background: transparent; }
+.primary:disabled, .ghost:disabled { opacity: 0.6; cursor: progress; }
+.more summary { display: flex; align-items: center; min-height: 44px; color: #f0abfc; font-weight: 700; cursor: pointer; }
+.ok { margin: 0; color: #6ee7b7; }
+.err { margin: 0; color: #fca5a5; }
+.signOut { margin: 0; }
+.signOut .ghost { width: 100%; }
+.primary:focus-visible, .ghost:focus-visible, .textarea:focus-visible, .tab:focus-visible, .more summary:focus-visible { outline: 2px solid #f5d0fe; outline-offset: 2px; }
+@media (max-width: 860px) { .two:has(> .consent:not(:empty)) { grid-template-columns: minmax(0, 1fr); } }

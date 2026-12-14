@@ -1,7 +1,7 @@
 // FLOW-D-IMPL-01: 고객 계정 서버 함수를 실제 DB(PGlite)에 붙여, 토큰 → sha256 → DB 흐름과 결과 변환이 맞는지
 import { randomUUID } from "node:crypto";
 import { beforeAll, expect, it, vi } from "vitest";
-import { asUser, createDb, one, seedOwner, type Db } from "./harness";
+import { asUser, autoClientConsent, createDb, one, seedOwner, type Db } from "./harness";
 
 const st = vi.hoisted(() => ({ db: null as unknown as import("./harness").Db, uid: null as string | null }));
 vi.mock("server-only", () => ({}));
@@ -10,9 +10,10 @@ const client = () => ({
   rpc: async (fn: string, args: Record<string, unknown> = {}) => {
     const keys = Object.keys(args);
     try {
-      const r = await asUser(st.db, st.uid, (tx) =>
-        tx.query<{ r: unknown }>(`select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`, keys.map((k) => args[k])),
-      );
+      const r = await asUser(st.db, st.uid, async (tx) => {
+        await tx.query("select public.api_pre_request()"); // 운영의 PostgREST 처럼 요청마다 정지 여부를 먼저 본다
+        return tx.query<{ r: unknown }>(`select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`, keys.map((k) => args[k]));
+      });
       return { data: r.rows[0]?.r ?? null, error: null };
     } catch (e) {
       return { data: null, error: { code: (e as { code?: string }).code, message: (e as Error).message } };
@@ -30,6 +31,7 @@ let adminId: string;
 
 beforeAll(async () => {
   db = await createDb();
+  await autoClientConsent(db);
   st.db = db;
   const key = (await one<{ v: string }>(db, "select value as v from app.server_secrets where name = 'public_inquiry_signing'")).v;
   process.env.PUBLIC_INQUIRY_SIGNING_KEY = key;
@@ -98,4 +100,14 @@ it("관리자 초대 → 링크 확인 → 가입·수락 → /my 진행·의견
 
   st.uid = (await seedOwner(db, "cs-owner@example.test")).userId;
   expect(await ca.adminListClientAccounts(inquiryId)).toMatchObject({ ok: false, code: "NOT_FOUND" });
+});
+
+it("QA-FLOWD-MY-01 D1: 정지된 고객은 오류가 아니라 정지로 나오고 자료는 보이지 않는다. 풀면 다시 보인다", async () => {
+  const { user_id } = await one<{ user_id: string }>(db, "select user_id from app.client_accounts limit 1");
+  await db.query("insert into app.account_suspensions (user_id, suspended_by) values ($1, $2)", [user_id, adminId]);
+  st.uid = user_id;
+  expect(await ca.myClientAccount()).toEqual({ client: false, displayName: null, suspended: true });
+  expect(await ca.myProgress()).toMatchObject({ ok: false, reason: "suspended" });
+  await db.query("delete from app.account_suspensions where user_id = $1", [user_id]);
+  expect(await ca.myClientAccount()).toMatchObject({ client: true, suspended: false });
 });

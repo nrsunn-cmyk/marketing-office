@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { PROGRESS } from "../../_components/nadaum-brand/brand-copy";
+import { BusinessInfoFooter } from "../../_components/business-info-footer";
+import { LegalFooter } from "../../_components/legal-footer";
 import { ProgressScreen } from "../../_components/nadaum-brand/progress-screen";
 import { caseConsentAction, caseRequestsAction, caseWithdrawAction, lookupProgressAction, progressFileAction } from "./actions";
 
@@ -16,6 +18,8 @@ export const metadata: Metadata = {
 export default function ProgressPage() {
   return (
     <ProgressScreen
+      legal={<LegalFooter />}
+      business={<BusinessInfoFooter />}
       lookup={lookupProgressAction}
       fileLink={progressFileAction}
       consent={{ load: caseRequestsAction, give: caseConsentAction, withdraw: caseWithdrawAction }}

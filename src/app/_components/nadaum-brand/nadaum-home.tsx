@@ -28,6 +28,8 @@ export function NadaumHome({
   contact,
   phone,
   phoneSlot,
+  legal,
+  business,
   works = PORTFOLIO_ITEMS,
 }: {
   submit?: ContactSubmit;
@@ -35,6 +37,10 @@ export function NadaumHome({
   contact?: ReactNode;
   phone?: string | null;
   phoneSlot?: ReactNode;
+  /** 푸터의 약관·처리방침 링크 자리 */
+  legal?: ReactNode;
+  /** 바닥글 끝 사업자 정보(BUSINESS-INFO-ADMIN-01). 서버 부품이라 페이지가 넘긴다 */
+  business?: ReactNode;
   works?: readonly PortfolioItem[];
 }) {
   return (
@@ -229,6 +235,7 @@ export function NadaumHome({
           </div>
           <div className={s.footerEnd}>
             <span>{FOOTER.copyright}</span>
+            {legal}
             {/* 고객 진행 조회(CLIENT-PROGRESS-FRONT-01). 머리글 메뉴 자리는 AGY P3 시안에서 정한다 */}
             <Link href={FOOTER.progressHref} prefetch={false} className={s.footerLogin}>
               {FOOTER.progress}
@@ -240,6 +247,7 @@ export function NadaumHome({
               </Link>
             )}
           </div>
+          {business}
         </div>
       </footer>
     </div>
