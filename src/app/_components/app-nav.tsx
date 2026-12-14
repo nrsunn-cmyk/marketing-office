@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { isAdmin } from "@/features/admin/server";
 import { getSessionUser } from "@/server/auth/session";
 import styles from "../ui.module.css";
-import { AdminTools, type AdminHref } from "../admin/admin-parts";
+import type { AdminHref } from "../admin/admin-parts";
+import { ActiveAdminGroupButtons, ActiveAdminSubnav, AdminGroupButtons, AdminSubnav, AdminSubnavProvider } from "../admin/admin-subnav";
 import { ActiveNavLinks, ActiveSettingsLink, NavLinks, SettingsLink } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -15,7 +16,7 @@ import { ThemeToggle } from "./theme-toggle";
  * 현재 위치 표시는 주소를 읽어야 해서 Suspense 안에서 그린다(그 전에는 표시 없이 같은 메뉴).
  */
 export function AppNav({ showDevelopmentDocs = false, adminConsole = false, adminTool }: { showDevelopmentDocs?: boolean; adminConsole?: boolean; adminTool?: AdminHref }) {
-  return (
+  const header = (
     <header className={styles.appHeader}>
       <div className={styles.appHeaderInner}>
         <Link href="/workspace" className={`${styles.brand} ${styles.workspaceBrand}`}>
@@ -32,13 +33,23 @@ export function AppNav({ showDevelopmentDocs = false, adminConsole = false, admi
           <Suspense fallback={<NavLinks pathname={null} adminConsole={adminConsole} />}>
             <ActiveNavLinks adminConsole={adminConsole} />
           </Suspense>
+          {adminConsole && (
+            <Suspense fallback={<AdminGroupButtons pathname={null} />}>
+              <ActiveAdminGroupButtons />
+            </Suspense>
+          )}
           {(adminConsole || showDevelopmentDocs) && (
             <Suspense fallback={null}>
               <DevelopmentDocsLink active={adminTool === "/admin/dev-docs"} />
             </Suspense>
           )}
         </nav>
-        {adminConsole && <AdminTools current={adminTool} />}
+        {/* ADMIN-TOP-TOOLS-SUBTAB-01: 2줄째는 하나의 동적 서브 바(대시보드 하위·분석도구·SNS·블로그) */}
+        {adminConsole && (
+          <Suspense fallback={<AdminSubnav pathname={null} accounts={false} />}>
+            <ActiveAdminSubnav />
+          </Suspense>
+        )}
         <div className={styles.headerActions}>
           <Suspense fallback={null}>
             <AdminIdentity />
@@ -56,6 +67,8 @@ export function AppNav({ showDevelopmentDocs = false, adminConsole = false, admi
       </div>
     </header>
   );
+  // 주 메뉴 단추와 2줄째가 열린 묶음을 함께 쓴다
+  return adminConsole ? <AdminSubnavProvider>{header}</AdminSubnavProvider> : header;
 }
 
 /**

@@ -106,7 +106,9 @@
   color: #ffffff !important;
 }
 :root .theme.theme [class*="navLink"][aria-current="page"],
-:root .theme.theme [class*="navLink"][aria-current="page"]:hover {
+:root .theme.theme [class*="navLink"][aria-current="page"]:hover,
+:root .theme.theme [class*="navLink"][aria-expanded="true"],
+:root .theme.theme [class*="navLink"][aria-expanded="true"]:hover {
   border-color: transparent;
   background-color: #9333ea;
   background-image: var(--accent-gradient);
@@ -114,7 +116,8 @@
   box-shadow: var(--accent-glow);
 }
 @media (max-width: 640px) {
-  :root .theme.theme [class*="navLink"][aria-current="page"] {
+  :root .theme.theme [class*="navLink"][aria-current="page"],
+  :root .theme.theme [class*="navLink"][aria-expanded="true"] {
     box-shadow: var(--accent-glow), inset 0 3px 0 currentColor;
   }
 }

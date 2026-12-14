@@ -13,7 +13,7 @@ const LINKS = [
   { href: "/quotes", label: "견적 현황", icon: "🧾", match: (p: string) => p.startsWith("/quotes") },
 ];
 
-const ADMIN_DASHBOARD_PATHS = new Set([
+export const ADMIN_DASHBOARD_PATHS: ReadonlySet<string> = new Set([
   "/admin",
   "/admin/settings",
   "/admin/legal", // LEGAL-ADMIN-INTEG-01 F1: 대시보드 하위 탭이라 상단 「대시보드」 활성

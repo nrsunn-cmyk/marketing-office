@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { cache, Suspense, type ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { countAdminNewPublicInquiries, isAdmin } from "@/features/admin/server";
 import styles from "../ui.module.css";
 import ad from "./admin.module.css";
@@ -27,34 +26,7 @@ export async function adminMetadata(title: string): Promise<Metadata> {
   return (await isAdmin()) ? { title: `${title} · 관리자 · 마케팅 업무실`, robots } : { robots };
 }
 
-/*
- * ADMIN-IA-IMPL-01(주인님 확정 1안, AGY Design/admin-ia-20261210/HANDOFF-FRONT.md): 메뉴 묶음·표시 이름만 바꾼다. URL 은 그대로.
- * 1층 고객 업무 흐름(① → ② → ③ 예정) / 2층 고객·설정 · 시스템 · 내부 업무실 바로가기 / 개발 문서 관리는 머리 오른쪽 칩.
- */
-type NavItem = { href: string; label: string };
-const DASHBOARD_TABS: readonly NavItem[] = [
-  { href: "/admin", label: "대시보드" },
-  { href: "/admin?view=accounts", label: "업무실 계정" },
-  { href: "/admin/settings", label: "접수 설정" },
-  // LEGAL-ADMIN-INTEG-01: 94c120f 의 「계정 · 접수 설정」 묶음 순서 그대로 접수 설정 뒤(승인 이름 「약관·처리방침」)
-  { href: "/admin/legal", label: "약관·처리방침" },
-  { href: "/admin/ops", label: "운영 상태" },
-  { href: "/admin/audit", label: "활동 기록" },
-  { href: "/admin/usage", label: "AI 사용량·비용" },
-  { href: "/admin/p3", label: "콘텐츠 제작 현황" },
-  { href: "/admin/p4", label: "게시·성과 현황" },
-];
-const PUBLISH_TOOLS: readonly NavItem[] = [
-  { label: "쓰레드", href: "/admin/autokit/threads" },
-  { label: "인스타", href: "/admin/autokit/insta" },
-  { label: "블로그", href: "/admin/autokit/blog" },
-];
-const ANALYSIS_TOOLS: readonly NavItem[] = [
-  { label: "이미지 분석", href: "/admin/autokit/image" },
-  { label: "음악 분석", href: "/admin/autokit/audio" },
-  { label: "영상 분석", href: "/admin/autokit/video" },
-];
-const DEV: NavItem = { href: "/admin/dev-docs", label: "개발 문서 관리" };
+/* 관리자 메뉴(주 메뉴 단추·2줄째 서브 바)는 admin-subnav.tsx(ADMIN-TOP-TOOLS-SUBTAB-01) */
 
 export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/legal" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
 
@@ -117,76 +89,6 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 /** 기존 관리자 화면 공통 안내(읽기 전용). 공개 상담 화면은 자기 안내를 넘긴다(AGY 확정 msg_ed6cda9e89ef) */
 const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
 
-/** 메뉴 링크 하나. 의뢰 진행·공개 상담에는 건수 배지(띄어쓰기는 화면 읽기 이름 「공개 상담 신규 3」용, 보이는 간격은 배지 여백 6px) */
-function NavTab({ item, current, raised = false }: { item: NavItem; current?: AdminHref; raised?: boolean }) {
-  const active = item.href === current;
-  return (
-    <Link href={item.href} className={`${ad.tab} ${active ? ad.tabActive : ""} ${raised ? ad.toolButton : ""}`} aria-current={active ? "page" : undefined}>
-      {item.label}
-      {item.href === "/admin/projects" && (
-        <>
-          {" "}
-          <Suspense fallback={null}>
-            <ProjectBadge active={active} />
-          </Suspense>
-        </>
-      )}
-      {item.href === "/admin/inquiries" && (
-        <>
-          {" "}
-          <Suspense fallback={null}>
-            <InquiryBadge active={active} />
-          </Suspense>
-        </>
-      )}
-    </Link>
-  );
-}
-
-export function AdminDashboardTabs({ current }: { current: AdminHref }) {
-  return (
-    <nav aria-label="대시보드 하위 메뉴" className={ad.dashboardTabs}>
-      {DASHBOARD_TABS.map((item) => <NavTab key={item.href} item={item} current={current} />)}
-    </nav>
-  );
-}
-
-export function AdminTools({ current }: { current?: AdminHref }) {
-  return (
-    <nav aria-label="관리자 화면" className={ad.toolNavigation}>
-      <div className={ad.navRow}>
-        <div className={ad.navGroup}>
-          <span className={ad.navGroupLabel}>분석도구</span>
-          <ul className={ad.tabs}>
-            {ANALYSIS_TOOLS.map((item) => (
-              <li key={item.href}>
-                <NavTab item={item} current={current} raised />
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className={ad.navGroup}>
-          <span className={ad.navGroupLabel}>SNS·블로그</span>
-          <ul className={ad.tabs}>
-            {PUBLISH_TOOLS.map((item) => (
-              <li key={item.href}>
-                <NavTab item={item} current={current} raised />
-              </li>
-            ))}
-            {["티스토리", "워드프레스+구글"].map((label) => (
-              <li key={label}>
-                <span className={`${ad.tab} ${ad.toolButton} ${ad.navPillSoon}`} aria-disabled="true">
-                  {label} <span className={ad.soonBadge}>준비 중</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </nav>
-  );
-}
-
 /** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   current,
@@ -203,7 +105,6 @@ export function AdminHeader({
 }) {
   return (
     <>
-      {DASHBOARD_TABS.some((item) => item.href === current) && <AdminDashboardTabs current={current} />}
       <h1 className={styles.title}>{title}</h1>
       <p className={ad.purpose}>{ADMIN_PURPOSE[current === "/admin?view=accounts" ? "/admin" : current]}</p>
       {noticeTone === "warn" && notice && <p className={styles.warnNotice} role="note">{notice}</p>}

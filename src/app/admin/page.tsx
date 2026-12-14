@@ -13,7 +13,7 @@ import { listSuspensions } from "@/features/admin/suspend";
 import { AccountSuspendSection } from "./account-suspend";
 import { resumeAccountAction, suspendAccountAction } from "./suspend-actions";
 import styles from "../ui.module.css";
-import { AdminDashboardTabs, AdminHeader, adminMetadata, kstDate, kstDateTime, requireAdminOr404, TableWrap } from "./admin-parts";
+import { AdminHeader, adminMetadata, kstDate, kstDateTime, requireAdminOr404, TableWrap } from "./admin-parts";
 import ad from "./admin.module.css";
 
 export const generateMetadata = () => adminMetadata("대시보드");
@@ -58,12 +58,7 @@ async function DashboardOrAccounts({ searchParams }: { searchParams: PageProps<"
   const params = await searchParams;
   if (params.view === "accounts" || typeof params.before === "string") return <Accounts searchParams={searchParams} />;
   await requireAdminOr404();
-  return (
-    <>
-      <AdminDashboardTabs current="/admin" />
-      <AdminWorkspaceOverview />
-    </>
-  );
+  return <AdminWorkspaceOverview />;
 }
 
 async function Accounts({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {

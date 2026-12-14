@@ -15,7 +15,10 @@ describe("개발 문서 관리 화면", () => {
     for (const [f, s] of all) expect(s, f).not.toMatch(/dangerouslySetInnerHTML/);
   });
   it("관리자 탭 이름은 「개발 문서 관리」, 하위 일곱 메뉴 이름은 운영지침 그대로", () => {
-    expect(readFileSync("src/app/admin/admin-parts.tsx", "utf8")).toContain('{ href: "/admin/dev-docs", label: "개발 문서 관리" }');
+    // ADMIN-TOP-TOOLS-SUBTAB-01: 메뉴 이름은 주 메뉴(app-nav)가 그린다(admin-parts 의 쓰이지 않던 상수는 지움)
+    const nav = readFileSync("src/app/_components/app-nav.tsx", "utf8");
+    expect(nav).toContain('href="/admin/dev-docs"');
+    expect(nav).toContain("<span>개발 문서 관리</span>");
     const c = readFileSync("src/features/dev-docs/contract.ts", "utf8");
     for (const label of ["한눈에 보기", "개발 진행 중", "개발완료", "개발승인 대기중", "개발 예정", "관리자 실행요청", "지침 관리"]) expect(c).toContain(`label: "${label}"`);
   });

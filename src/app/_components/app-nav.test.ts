@@ -7,7 +7,7 @@ import { NavLinks } from "./nav-links";
 
 vi.mock("@/features/admin/server", () => ({ isAdmin: vi.fn(), countAdminNewPublicInquiries: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/server/auth/session", () => ({ getSessionUser: vi.fn(async () => ({ userId: "u1", email: "owner.very.long.address@nadaum.co.kr" })) }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/workspace" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/workspace", useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
 async function renderNav(showDevelopmentDocs: boolean) {
@@ -71,4 +71,21 @@ it("관리자가 아닌 화면과 비대시보드 관리자 화면은 기존 메
 
   const adminTool = await renderLinks("/admin/projects", true);
   expect(adminTool).not.toContain('aria-current="page"');
+});
+
+it("ADMIN-TOP-TOOLS-SUBTAB-01: 관리자 콘솔 주 메뉴는 견적 현황 → 분석도구 → SNS·블로그 → 개발 문서 관리, 업무실에는 단추·2줄째 없음", async () => {
+  vi.mocked(isAdmin).mockResolvedValue(true);
+  const stream = await renderToReadableStream(createElement(AppNav, { adminConsole: true }));
+  await stream.allReady;
+  const html = await new Response(stream).text();
+  const at = (t: string) => html.indexOf(t);
+  expect(at("견적 현황")).toBeGreaterThan(0);
+  expect(at("견적 현황")).toBeLessThan(at("분석도구"));
+  expect(at("분석도구")).toBeLessThan(at("SNS·블로그"));
+  expect(at("SNS·블로그")).toBeLessThan(at("개발 문서 관리"));
+  expect(html).toContain('id="admin-tools-subbar"');
+  expect(html).not.toContain('aria-label="관리자 화면"');
+  const plain = await renderNav(true);
+  expect(plain).not.toContain("admin-tools-subbar");
+  expect(plain).not.toContain("aria-controls=\"admin-tools-subbar\"");
 });

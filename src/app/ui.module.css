@@ -101,6 +101,18 @@
   }
 }
 
+/* ADMIN-TOP-TOOLS-SUBTAB-01 주 메뉴 「분석도구」「SNS·블로그」 단추: 링크와 같은 모양(배경은 아래 .navLinkActive 가 덮는다) */
+button.navLink {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.navLink.navLinkActive {
+  background: var(--bg-surface);
+}
+
 .navLinkActive {
   background: var(--bg-surface);
   color: var(--primary-600) !important;

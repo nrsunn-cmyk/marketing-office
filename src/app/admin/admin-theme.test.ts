@@ -10,7 +10,8 @@ vi.mock("./admin.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => 
 vi.mock("../ui.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 
 const { default: AdminLayout } = await import("./layout");
-const { AdminHeader, AdminTools } = await import("./admin-parts");
+const { AdminHeader } = await import("./admin-parts");
+const { AdminSubnav } = await import("./admin-subnav");
 
 const root = process.cwd();
 const css = readFileSync(join(root, "src/app/admin/admin.module.css"), "utf8");
@@ -39,30 +40,25 @@ describe("관리자 나다움 테마", () => {
     expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
   });
 
-  it("대시보드의 하위 메뉴 8개와 현재 페이지를 표시한다", () => {
-    const html = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 현황", lead: "설명" }));
+  it("ADMIN-TOP-TOOLS-SUBTAB-01: 머리 2줄째 대시보드 하위 7개(대시보드·AI 사용량 제외), 현재 화면 1개, 본문 위 탭 줄 없음", () => {
+    const html = renderToString(createElement(AdminSubnav, { pathname: "/admin/p4", accounts: false }));
     expect(html).toContain('aria-label="대시보드 하위 메뉴"');
     expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
-      "/admin", "/admin?view=accounts", "/admin/settings", "/admin/legal", "/admin/ops",
-      "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4",
+      "/admin?view=accounts", "/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/p3", "/admin/p4",
     ]);
-    expect(html).toContain("약관·처리방침");
+    expect(html).not.toContain("AI 사용량");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toContain("업무실 계정");
-    expect(html).toContain("활동 기록");
-    expect(html).toContain("AI 사용량·비용");
-    expect(html).toContain("게시·성과 현황");
-    expect(html).toContain("접수 설정");
-    expect(html).toContain("? 기능 안내");
-    expect(html).not.toContain("관리자 콘솔");
+    expect(html).toMatch(/<a(?=[^>]*href="\/admin\/p4")(?=[^>]*aria-current="page")[^>]*>/);
+    const header = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명" }));
+    expect(header).not.toContain("대시보드 하위 메뉴");
+    expect(header).toContain("이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고");
+    expect(header).toContain("? 기능 안내");
   });
 
-  it("약관·처리방침 화면도 대시보드 탭 줄을 보이고 그 탭만 활성으로 표시한다(LEGAL-ADMIN-INTEG-01)", () => {
-    const html = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명" }));
-    expect(html).toContain('aria-label="대시보드 하위 메뉴"');
-    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toMatch(/<a[^>]*href="\/admin\/legal"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/admin\/legal"/);
-    expect(html).toContain("이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고");
+  it("업무실 계정은 /admin?view=accounts 또는 넘김(before)일 때만 현재 화면", () => {
+    const on = renderToString(createElement(AdminSubnav, { pathname: "/admin", accounts: true }));
+    expect(on).toMatch(/<a(?=[^>]*href="\/admin\?view=accounts")(?=[^>]*aria-current="page")[^>]*>/);
+    expect(renderToString(createElement(AdminSubnav, { pathname: "/admin", accounts: false }))).not.toContain('aria-current="page"');
   });
 
   it("관리자 화면은 모두 최신 2줄 관리자 머리(AppNav adminConsole)를 쓴다(LEGAL-ADMIN-INTEG-01 F1)", async () => {
@@ -73,19 +69,22 @@ describe("관리자 나다움 테마", () => {
     expect(plain).toEqual([]);
   });
 
-  it("분석과 SNS 도구 및 기존 관리자 바로가기를 유지한다", () => {
-    const html = renderToString(createElement(AdminTools, { current: "/admin/autokit/image" }));
-    expect(html).toContain("분석도구");
-    expect(html).toContain("SNS·블로그");
-    expect(html).not.toContain("고객 업무 흐름");
-    for (const href of ["/admin/inquiries", "/admin/projects", "/admin/works"]) {
-      expect(html).not.toContain('href="' + href + '"');
+  it("분석도구·SNS·블로그 화면은 그 묶음만 2줄째에, 다른 메뉴 화면은 2줄째 없음", () => {
+    const image = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/image", accounts: false }));
+    expect(image).toContain('aria-label="분석도구 메뉴"');
+    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video"]);
+    expect(image.match(/aria-current="page"/g)).toHaveLength(1);
+    const blog = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/blog", accounts: false }));
+    expect(blog).toContain('aria-label="SNS·블로그 메뉴"');
+    expect([...blog.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog"]);
+    expect(blog.match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(blog).toContain("티스토리");
+    expect(blog).toContain("워드프레스+구글");
+    for (const p of ["/admin/inquiries", "/admin/projects", "/admin/works", "/admin/dev-docs", "/clients", null]) {
+      const h = renderToString(createElement(AdminSubnav, { pathname: p, accounts: false }));
+      expect(h).toMatch(/<nav[^>]*id="admin-tools-subbar"[^>]*hidden=""/);
+      expect(h).not.toContain("<a");
     }
-    expect(html).toContain('href="/admin/autokit/image"');
-    expect(html).toContain("이미지 분석");
-    expect(html).toContain('href="/admin/autokit/threads"');
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
-    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
   it("관리자 파비콘은 /admin 폴더에만(나다움 파비콘), 루트 파비콘은 그대로", () => {
