@@ -16,6 +16,7 @@ export interface ClientNoticePreview {
 
 const NOT_READY = "문자 발송 준비가 아직 끝나지 않았습니다.";
 const BLOCK: Record<string, string> = {
+  WITHDRAWN: "고객이 이용을 종료해 문자를 보낼 수 없습니다.",
   NO_CONSENT: "진행 상황 안내에 동의하지 않은 고객이라 보낼 수 없습니다.",
   NOT_MOBILE: "휴대전화 번호가 아니라 문자를 보낼 수 없습니다.",
   NOTHING_VISIBLE: "고객에게 공개한 소식이나 자료가 없습니다.",

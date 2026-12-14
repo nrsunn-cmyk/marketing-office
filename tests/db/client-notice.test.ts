@@ -170,3 +170,33 @@ it("관리자 알림(메일·문자)은 그대로다", async () => {
   await db.query("insert into app.notify_outbox (inquiry_id, ref_code, received_at, channel, recipient, created_at) values ($1, 'ND-261211-AAAAAA', now(), 'email', 'x@example.test', now() - interval '2 hours')", [inquiryId]);
   expect(await claim(["email"])).toHaveLength(1);
 });
+
+// NOTICE-WITHDRAWN-A (20261211025000): 연결된 계정이 모두 이용 종료면 미리보기·발송·발송 직전 모두 막는다
+it("연결 계정이 하나 이상이고 전부 탈퇴면 WITHDRAWN, 하나라도 남거나 계정이 없으면 그대로 보낸다", async () => {
+  const account = async (tag: string) => {
+    const uid = (await seedOwner(db, `cn-wd-${tag}-${seq}@example.test`)).userId;
+    await db.query("insert into app.client_accounts (user_id, display_name) values ($1, '합성 고객')", [uid]);
+    await db.query("insert into app.client_account_inquiries (user_id, inquiry_id) values ($1, $2)", [uid, inquiryId]);
+    return uid;
+  };
+  const withdraw = (uid: string) => db.query("insert into app.account_suspensions (user_id, suspended_by, kind) values ($1, $1, 'withdrawn')", [uid]);
+  expect((await preview()).block).toBeNull(); // 계정 없이 접수만 한 상담
+  const a = await account("a");
+  const b = await account("b");
+  await withdraw(a);
+  expect((await preview()).block).toBeNull(); // b 가 남아 있다
+  await db.query("insert into app.account_suspensions (user_id, suspended_by) values ($1, $2)", [b, adminId]); // 관리자 정지는 탈퇴가 아니다
+  expect((await preview()).block).toBeNull();
+  await db.query("delete from app.account_suspensions where user_id = $1", [b]);
+  const id = (await send()).id; // 대기 줄 하나
+  expect(id).toBeTruthy();
+  await withdraw(b); // 이제 전부 탈퇴
+  expect((await preview()).block).toBe("WITHDRAWN");
+  expect(await claim()).toEqual([]); // 발송 직전 재확인에서 닫힌다
+  expect(await one(db, "select status, attempts from app.notify_outbox where id = $1", [id])).toEqual({ status: "failed", attempts: 0 });
+  expect(await send()).toEqual({ ok: false, block: "WITHDRAWN" });
+  await db.query("update app.client_account_inquiries set unlinked_at = now() where user_id = $1", [b]); // 끊긴 연결은 세지 않는다
+  expect((await preview()).block).toBe("WITHDRAWN");
+  await db.query("update app.client_account_inquiries set unlinked_at = now() where user_id = $1", [a]);
+  expect((await preview()).block).toBeNull(); // 연결이 모두 끊기면 계정 없는 상담과 같다(닫힌 줄은 failed 라 30분 막힘에 들지 않음)
+});
