@@ -289,7 +289,10 @@ export interface ClientAccountRow {
   displayName: string;
   linkedAt: string;
   unlinkedAt: string | null;
+  /** 정지 기록이 있음(관리자 정지·이용 종료 모두) */
   suspended: boolean;
+  /** 고객이 직접 이용 종료(탈퇴). 화면은 이 값이 true 면 「정지」 대신 이용 종료로 보여 준다 */
+  withdrawn: boolean;
 }
 export interface ClientInviteRow {
   id: string;
@@ -308,7 +311,7 @@ export async function adminListClientAccounts(inquiryId: string): Promise<Result
   return ok({
     accounts: arr(d.accounts).map((a) => ({
       userId: String(a.user_id), emailMasked: String(a.email_masked ?? ""), displayName: String(a.display_name ?? ""),
-      linkedAt: String(a.linked_at ?? ""), unlinkedAt: str(a.unlinked_at), suspended: a.suspended === true,
+      linkedAt: String(a.linked_at ?? ""), unlinkedAt: str(a.unlinked_at), suspended: a.suspended === true, withdrawn: a.withdrawn === true,
     })),
     invites: arr(d.invites).map((v) => ({
       id: String(v.id), emailMasked: String(v.email_masked ?? ""), status: st(v.status), expiresAt: String(v.expires_at ?? ""),

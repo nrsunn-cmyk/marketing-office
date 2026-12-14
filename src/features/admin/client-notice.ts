@@ -10,8 +10,12 @@ export interface ClientNoticePreview {
   text: string;
   /** 보낼 수 없는 까닭(화면 문구). 보낼 수 있으면 null */
   blocked: string | null;
+  /** 보낼 수 없는 까닭의 코드(화면 분기용). blocked 가 null 이면 null. 모르는 코드는 서버 값 그대로 */
+  blockCode: "WITHDRAWN" | "NO_CONSENT" | "NOT_MOBILE" | "NOTHING_VISIBLE" | "TOO_SOON" | "NOT_READY" | (string & {}) | null;
   /** 마지막으로 보낸 것. 결과를 모르면 sending */
   last: { status: "pending" | "sending" | "sent" | "failed"; at: string } | null;
+  /** 지금 연결된 계정 중 이용 종료하지 않은 계정 수(관리자 정지 포함). 1 이상이면 이용 종료로 막히지 않는다 */
+  activeAccounts: number;
 }
 
 const NOT_READY = "문자 발송 준비가 아직 끝나지 않았습니다.";
@@ -46,7 +50,9 @@ export async function previewClientNotice(projectId: string): Promise<Result<Cli
     phoneMasked: String(d.phone_masked),
     text: buildMessage({ channel: "sms", recipient: "", refCode: String(d.ref_code), summary: "", receivedAt: "", kind: "client_update" }).sms,
     blocked: blockText(d.block) ?? (channelReady("sms") ? null : NOT_READY),
+    blockCode: typeof d.block === "string" ? d.block : channelReady("sms") ? null : "NOT_READY",
     last: (d.last ?? null) as ClientNoticePreview["last"],
+    activeAccounts: Number(d.active_accounts ?? 0),
   });
 }
 

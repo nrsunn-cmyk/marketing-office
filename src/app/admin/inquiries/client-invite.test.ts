@@ -20,7 +20,7 @@ const fd = (o: Record<string, string>) => {
   for (const [k, v] of Object.entries(o)) f.set(k, v);
   return f;
 };
-const account = (n: number, o: object = {}) => ({ userId: `u${n}`, emailMasked: `ki${n}***@example.com`, displayName: `고객${n}`, linkedAt: "2026-12-01T00:00:00Z", unlinkedAt: null, suspended: false, ...o });
+const account = (n: number, o: object = {}) => ({ userId: `u${n}`, emailMasked: `ki${n}***@example.com`, displayName: `고객${n}`, linkedAt: "2026-12-01T00:00:00Z", unlinkedAt: null, suspended: false, withdrawn: false, ...o });
 const invite = (id: string, status: "open" | "accepted" | "revoked" | "expired") => ({ id, emailMasked: `${id}***@example.com`, status, expiresAt: "2099-01-01T00:00:00Z", createdAt: "2026-12-01T00:00:00Z", acceptedAt: null });
 const draw = (data: Parameters<typeof ClientInvitePanel>[0]["data"]) =>
   renderToString(createElement(ClientInvitePanel, { inquiryId: ID, data, createAction: A.createClientInviteAction, revokeAction: A.revokeClientInviteAction, unlinkAction: A.unlinkClientAccountAction })).replace(/<!-- -->/g, "");

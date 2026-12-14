@@ -58,7 +58,7 @@ beforeEach(async () => {
 it("관리자만. 미리보기는 번호를 가리고, 소식을 공개하는 것만으로는 아무것도 생기지 않는다", async () => {
   for (const uid of [null, staffId]) for (const f of [preview, send]) await expectDbError(f(uid), uid ? /FORBIDDEN/ : /permission denied/);
   await expectDbError(rpc("admin_send_client_notice", randomUUID()), /NOT_FOUND/);
-  expect(await preview()).toEqual({ ref_code: expect.stringMatching(/^ND-/), block: null, phone_masked: `010-****-${phone.slice(-4)}`, last: null });
+  expect(await preview()).toEqual({ ref_code: expect.stringMatching(/^ND-/), block: null, phone_masked: `010-****-${phone.slice(-4)}`, last: null, active_accounts: 0 });
   expect(await rows()).toEqual([]);
 });
 
@@ -172,14 +172,14 @@ it("관리자 알림(메일·문자)은 그대로다", async () => {
 });
 
 // NOTICE-WITHDRAWN-A (20261211025000): 연결된 계정이 모두 이용 종료면 미리보기·발송·발송 직전 모두 막는다
+async function account(tag: string) {
+  const uid = (await seedOwner(db, `cn-wd-${tag}-${seq}@example.test`)).userId;
+  await db.query("insert into app.client_accounts (user_id, display_name) values ($1, '합성 고객')", [uid]);
+  await db.query("insert into app.client_account_inquiries (user_id, inquiry_id) values ($1, $2)", [uid, inquiryId]);
+  return uid;
+}
+const withdraw = (uid: string) => db.query("insert into app.account_suspensions (user_id, suspended_by, kind) values ($1, $1, 'withdrawn')", [uid]);
 it("연결 계정이 하나 이상이고 전부 탈퇴면 WITHDRAWN, 하나라도 남거나 계정이 없으면 그대로 보낸다", async () => {
-  const account = async (tag: string) => {
-    const uid = (await seedOwner(db, `cn-wd-${tag}-${seq}@example.test`)).userId;
-    await db.query("insert into app.client_accounts (user_id, display_name) values ($1, '합성 고객')", [uid]);
-    await db.query("insert into app.client_account_inquiries (user_id, inquiry_id) values ($1, $2)", [uid, inquiryId]);
-    return uid;
-  };
-  const withdraw = (uid: string) => db.query("insert into app.account_suspensions (user_id, suspended_by, kind) values ($1, $1, 'withdrawn')", [uid]);
   expect((await preview()).block).toBeNull(); // 계정 없이 접수만 한 상담
   const a = await account("a");
   const b = await account("b");
@@ -198,5 +198,38 @@ it("연결 계정이 하나 이상이고 전부 탈퇴면 WITHDRAWN, 하나라�
   await db.query("update app.client_account_inquiries set unlinked_at = now() where user_id = $1", [b]); // 끊긴 연결은 세지 않는다
   expect((await preview()).block).toBe("WITHDRAWN");
   await db.query("update app.client_account_inquiries set unlinked_at = now() where user_id = $1", [a]);
-  expect((await preview()).block).toBeNull(); // 연결이 모두 끊기면 계정 없는 상담과 같다(닫힌 줄은 failed 라 30분 막힘에 들지 않음)
+  expect((await preview()).block).toBe("WITHDRAWN"); // 연결이 모두 끊겨도 탈퇴 이력이 남아 막힌다(026000)
+});
+
+// NOTICE-WITHDRAWN-HISTORY (20261211026000): 관리자가 탈퇴 계정 연결을 끊어도 막힘이 풀리지 않는다. 탈퇴 아닌 계정이 연결돼 있으면 기존 조건
+it("탈퇴 계정 연결을 관리자가 끊어도 WITHDRAWN, 탈퇴 아닌 계정이 연결되면 다시 보내고, 목록은 withdrawn 을 따로 알려 준다", async () => {
+  const unlink = (uid: string) => asUser(db, adminId, (tx) => tx.query("select public.admin_unlink_client_account($1, $2)", [uid, inquiryId]));
+  const list = async () => {
+    const r = await asUser(db, adminId, (tx) => one<{ r: { accounts: J[] } }>(tx, "select public.admin_list_client_accounts($1) as r", [inquiryId]));
+    return Object.fromEntries(r.r.accounts.map((a) => [a.user_id, [a.suspended, a.withdrawn, a.unlinked_at !== null]]));
+  };
+  const off = await account("off");
+  await unlink(off); // 탈퇴 없이 끊긴 연결은 이력에 들지 않는다
+  expect((await preview()).block).toBeNull();
+  const w = await account("w");
+  const s = await account("s");
+  await withdraw(w);
+  await db.query("insert into app.account_suspensions (user_id, suspended_by) values ($1, $2)", [s, adminId]);
+  expect(await list()).toEqual({ [off]: [false, false, true], [w]: [true, true, false], [s]: [true, false, false] });
+  expect(await preview()).toMatchObject({ block: null, active_accounts: 1 }); // 관리자 정지 계정이 연결돼 있으면 지금처럼 나머지 조건만
+  await unlink(s);
+  expect((await preview()).block).toBe("WITHDRAWN");
+  await unlink(w); // 마지막 탈퇴 계정 연결을 끊어도 풀리지 않는다(025 빈틈)
+  expect((await preview()).block).toBe("WITHDRAWN");
+  expect(await preview()).toMatchObject({ block: "WITHDRAWN", active_accounts: 0 });
+  expect(await send()).toEqual({ ok: false, block: "WITHDRAWN" });
+  expect(await rows()).toEqual([]);
+  expect(await list()).toEqual({ [off]: [false, false, true], [w]: [true, true, true], [s]: [true, false, true] });
+  const c = await account("c"); // 탈퇴하지 않은 계정이 새로 연결되면 기존 조건으로 보낸다
+  expect(await preview()).toMatchObject({ block: null, active_accounts: 1 });
+  const id = (await send()).id;
+  expect(id).toBeTruthy();
+  expect((await claim(["client_sms"])).map((r) => r.id)).toEqual([id]); // 모의 발송: 가져가기까지만, 실제 문자는 없음
+  await withdraw(c);
+  expect((await preview()).block).toBe("WITHDRAWN");
 });
