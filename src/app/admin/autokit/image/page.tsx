@@ -78,7 +78,7 @@ export default function DashboardPage() {
         <Card className="space-y-3 text-sm text-slate-300">
           <p className="font-bold text-white text-base">아직 분석한 이미지가 없습니다.</p>
           <p className="text-slate-400 leading-relaxed">
-            1단계에서 이미지를 올리면 카메라·조명·색상·스타일을 분석해 마스터 프롬프트를 만들어 드립니다. 먼저 [🔑 API키등록·플랫폼연동]에서 본인 Gemini(또는 OpenAI·Claude) 키를 등록해주세요.
+            1단계에서 이미지를 올리면 카메라·조명·색상·스타일을 분석해 마스터 프롬프트를 만들어 드립니다. 먼저 <Link href="/admin/autokit/image/settings" className="text-cyan-300 underline">API 키 등록</Link>에서 본인 Gemini(또는 OpenAI·Claude) 키를 등록해주세요.
           </p>
           <div className="pt-2">
             <Link href="/admin/autokit/image/analyze" className={BTN_PRIMARY}>

@@ -29,12 +29,11 @@ export default function ApiKeyModal({ isOpen, onClose, onKeySaved }: ApiKeyModal
     try {
       const res = await fetch("/admin/autokit/audio/api/user-key");
       const data = await res.json();
-      if (data.hasKey) {
-        setHasKey(true);
-        setMaskedKey(data.maskedKey);
-      }
-    } catch {
-      // ignore
+      if (!res.ok) throw new Error(data.error || "등록된 키를 확인하지 못했습니다.");
+      setHasKey(data.hasKey === true);
+      setMaskedKey(data.maskedKey ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "등록된 키를 확인하지 못했습니다.");
     }
   };
 

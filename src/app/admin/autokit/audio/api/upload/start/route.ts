@@ -12,18 +12,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const apiKey = await getUserApiKey(access.user.id, "gemini");
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error: "회원 본인의 Google Gemini API 키가 등록되어 있지 않습니다. 화면 위 [API 키 설정]에서 본인 키를 등록해주세요.",
-        needKey: true,
-      },
-      { status: 400 },
-    );
-  }
-
   try {
+    const apiKey = await getUserApiKey(access.user.id, "gemini");
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          error: "회원 본인의 Google Gemini API 키가 등록되어 있지 않습니다. 화면 위 [API 키 설정]에서 본인 키를 등록해주세요.",
+          needKey: true,
+        },
+        { status: 400 },
+      );
+    }
     const body = (await req.json()) as { fileName?: unknown; mimeType?: unknown; size?: unknown };
     const size = Number(body.size);
     const mimeType = typeof body.mimeType === "string" && body.mimeType.startsWith("audio/") ? body.mimeType : "";

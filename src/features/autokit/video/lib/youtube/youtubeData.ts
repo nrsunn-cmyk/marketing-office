@@ -106,7 +106,7 @@ export function toYouTubeDataError(status: number, body: unknown, now: Date = ne
   }
   if (reason === "keyInvalid" || reason === "API_KEY_INVALID" || (status === 400 && lower.includes("api key not valid"))) {
     return new YouTubeDataError(
-      "유효하지 않은 YouTube API 키입니다. [API키등록·플랫폼연동]에서 Google Cloud 콘솔에 발급된 키를 다시 확인해 주세요.",
+      "유효하지 않은 YouTube API 키입니다. [API 키 등록]에서 Google Cloud 콘솔에 발급된 키를 다시 확인해 주세요.",
       "INVALID_KEY",
       401,
       reason
