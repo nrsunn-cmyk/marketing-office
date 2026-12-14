@@ -10,11 +10,14 @@ export function ClientNoticeForm({
   projectId,
   phoneMasked,
   blocked,
+  disabled = false,
   action,
 }: {
   projectId: string;
   phoneMasked: string;
   blocked: string | null;
+  /** 이용 종료 차단(NOTICE-WITHDRAWN-FE): 서버도 막지만 체크·단추를 꺼진 채로 보여 준다 */
+  disabled?: boolean;
   action: (prev: FormState, fd: FormData) => Promise<FormState>;
 }) {
   const [state, formAction, pending] = useActionState(action, EMPTY_FORM_STATE);
@@ -43,12 +46,12 @@ export function ClientNoticeForm({
         <form onSubmit={submit} action={formAction} className={pr.noticeForm}>
           <input type="hidden" name="projectId" value={projectId} />
           <label className={pr.noticeCheck} htmlFor={`${id}-ok`}>
-            <input id={`${id}-ok`} type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+            <input id={`${id}-ok`} type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(e) => setChecked(e.target.checked)} />
             <span>
               <strong>[전송 전 확인]</strong> 수신 번호({phoneMasked})와 문자 내용, 건당 비용 발생(자동 재발송 없음)을 확인했습니다.
             </span>
           </label>
-          <button type="submit" className={pr.noticeBtn} disabled={!checked || pending || !hydrated}>
+          <button type="submit" className={pr.noticeBtn} disabled={disabled || !checked || pending || !hydrated}>
             {pending ? "보내는 중…" : "고객에게 진행 문자 보내기 (수동 1회)"}
           </button>
         </form>

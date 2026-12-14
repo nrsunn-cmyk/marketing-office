@@ -535,3 +535,34 @@
   background: rgba(248, 113, 113, 0.1);
   color: #fecaca;
 }
+
+/* NOTICE-WITHDRAWN-FE(AGY flow-c3-withdraw-notice 1안): 이용 종료 차단 배너·흐린 미리보기·차단 기준 */
+.noticeBlocked {
+  margin: 0 0 var(--space-3);
+  padding: 12px 14px;
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.13);
+  color: #fecaca;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.noticeBlocked p {
+  margin: 4px 0 0;
+}
+.smsBubbleOff {
+  opacity: 0.45;
+}
+.noticeRule {
+  margin-top: var(--space-3);
+  word-break: keep-all;
+}
+.noticeRule summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.noticeRule p {
+  margin: 4px 0 0;
+}

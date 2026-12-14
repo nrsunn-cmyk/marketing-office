@@ -63,6 +63,26 @@ describe("고객 초대 패널", () => {
     expect(h).not.toContain("exp***");
     expect(h).toContain('href="/admin#admin-suspend"');
   });
+  it("NOTICE-WITHDRAWN-FE: 탈퇴 계정은 이용 종료 배지·정지 풀기 숨김, 끊긴 탈퇴 계정도 이용 종료로 남고 연결 수에는 안 셈", () => {
+    const h = draw({
+      accounts: [account(1), account(2, { suspended: true, withdrawn: true }), account(3, { suspended: true, withdrawn: true, unlinkedAt: "2026-12-03T00:00:00Z" }), account(4, { unlinkedAt: "2026-12-02T00:00:00Z" })],
+      invites: [],
+    });
+    expect(h).toContain("2 / 5개 연결됨");
+    expect(h.match(/>이용 종료</g)).toHaveLength(2);
+    expect(h).toContain("고객3");
+    expect(h).toContain("연결 해제됨");
+    expect(h).not.toContain("고객4");
+    expect(h).not.toContain("계정 정지 풀기");
+    expect(h.match(/href="\/admin#admin-suspend"/g)).toHaveLength(1);
+    expect(h).not.toContain(">정지<");
+  });
+  it("탈퇴 계정이 끊긴 것만 남아도 빈 안내 대신 이용 종료 행을 보인다", () => {
+    const h = draw({ accounts: [account(5, { suspended: true, withdrawn: true, unlinkedAt: "2026-12-03T00:00:00Z" })], invites: [] });
+    expect(h).toContain("0 / 5개 연결됨");
+    expect(h).not.toContain("연결된 고객 계정이 없습니다.");
+    expect(h).toContain(">이용 종료<");
+  });
   it("5개면 상한 안내와 함께 입력을 막는다(끊긴 계정은 세지 않음)", () => {
     const five = [1, 2, 3, 4, 5].map((n) => account(n));
     const h = draw({ accounts: five, invites: [] });
