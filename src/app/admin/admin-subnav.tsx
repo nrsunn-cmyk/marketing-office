@@ -17,7 +17,33 @@ type Item = { href: string; label: string; icon: string; soon?: boolean; base?: 
 
 export const SUBNAV_ID = "admin-tools-subbar";
 export const ACCOUNTS_HREF = "/admin?view=accounts";
-export const SUBNAV_GROUPS: Record<SubnavGroup, { label: string; nav: string; icon: string; items: readonly Item[] }> = {
+/** tone: 통(세그먼트) 배경색. 분석도구는 딥 시안·네이비, SNS/블로그는 딥 마젠타·플럼(주인님 확정) */
+type Block = { label: string; tone: "analysis" | "publish"; items: readonly Item[] };
+const AUTOMATION_BLOCKS: readonly Block[] = [
+  {
+    label: "분석도구",
+    tone: "analysis",
+    items: [
+      { href: "/admin/autokit/image/analyze", base: "/admin/autokit/image", label: "이미지 분석", icon: "🖼️" },
+      { href: "/admin/autokit/audio", label: "음악 분석", icon: "🎵" },
+      { href: "/admin/autokit/video", label: "영상 분석", icon: "🎥" },
+    ],
+  },
+  {
+    label: "SNS/블로그",
+    tone: "publish",
+    items: [
+      { href: "/admin/autokit/threads", label: "쓰레드", icon: "🧵" },
+      { href: "/admin/autokit/insta", label: "인스타", icon: "📸" },
+      { href: "/admin/autokit/blog", label: "네이버 블로그", icon: "✍️" },
+      { href: "#tistory", label: "티스토리", icon: "🟠", soon: true },
+      { href: "#wordpress", label: "워드프레스", icon: "🔵", soon: true },
+    ],
+  },
+];
+
+/** blocks: 2줄째를 이름 붙은 블럭으로 나눠 그린다(ADMIN-SUBNAV-3D-BLOCK-01, 자동화). items 는 전체 항목 */
+export const SUBNAV_GROUPS: Record<SubnavGroup, { label: string; nav: string; icon: string; items: readonly Item[]; blocks?: readonly Block[] }> = {
   work: {
     label: "업무",
     nav: "업무 메뉴",
@@ -37,16 +63,8 @@ export const SUBNAV_GROUPS: Record<SubnavGroup, { label: string; nav: string; ic
     label: "자동화",
     nav: "자동화 메뉴",
     icon: "⚡",
-    items: [
-      { href: "/admin/autokit/image/analyze", base: "/admin/autokit/image", label: "이미지 분석", icon: "🖼️" },
-      { href: "/admin/autokit/audio", label: "음악 분석", icon: "🎵" },
-      { href: "/admin/autokit/video", label: "영상 분석", icon: "🎥" },
-      { href: "/admin/autokit/threads", label: "쓰레드", icon: "🧵" },
-      { href: "/admin/autokit/insta", label: "인스타", icon: "📸" },
-      { href: "/admin/autokit/blog", label: "네이버 블로그", icon: "✍️" },
-      { href: "#tistory", label: "티스토리", icon: "🟠", soon: true },
-      { href: "#wordpress", label: "워드프레스", icon: "🔵", soon: true },
-    ],
+    items: AUTOMATION_BLOCKS.flatMap((b) => b.items),
+    blocks: AUTOMATION_BLOCKS,
   },
   settings: {
     label: "설정",
@@ -159,35 +177,46 @@ export function AdminSubnav({ pathname, accounts }: { pathname: string | null; a
     return () => document.removeEventListener("keydown", onKey);
   });
   const group = open ? SUBNAV_GROUPS[open] : null;
+  const list = (items: readonly Item[], extra = "") => (
+    <ul className={`${ad.tabs} ${extra}`}>
+      {items.map((item) => {
+        const label = (
+          <>
+            <span aria-hidden="true">{item.icon}</span> {item.label}
+          </>
+        );
+        if (item.soon)
+          return (
+            <li key={item.href}>
+              <span className={`${ad.tab} ${ad.toolButton} ${ad.navPillSoon}`} aria-disabled="true">
+                {label} <span className={ad.soonBadge}>준비 중</span>
+              </span>
+            </li>
+          );
+        const current = isSubnavCurrent(item.base ?? item.href, pathname, accounts);
+        return (
+          <li key={item.href}>
+            <Link href={item.href} prefetch={item.href === "/admin/dev-docs" ? false : undefined} className={`${ad.tab} ${ad.toolButton} ${current ? ad.tabActive : ""}`} aria-current={current ? "page" : undefined}>
+              {label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <nav id={SUBNAV_ID} aria-label={group?.nav ?? "관리자 하위 메뉴"} className={ad.toolNavigation} hidden={!group}>
-      {group && (
-        <ul className={ad.tabs}>
-          {group.items.map((item) => {
-            const label = (
-              <>
-                <span aria-hidden="true">{item.icon}</span> {item.label}
-              </>
-            );
-            if (item.soon)
-              return (
-                <li key={item.href}>
-                  <span className={`${ad.tab} ${ad.toolButton} ${ad.navPillSoon}`} aria-disabled="true">
-                    {label} <span className={ad.soonBadge}>준비 중</span>
-                  </span>
-                </li>
-              );
-            const current = isSubnavCurrent(item.base ?? item.href, pathname, accounts);
-            return (
-              <li key={item.href}>
-                <Link href={item.href} prefetch={item.href === "/admin/dev-docs" ? false : undefined} className={`${ad.tab} ${ad.toolButton} ${current ? ad.tabActive : ""}`} aria-current={current ? "page" : undefined}>
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {group &&
+        (group.blocks
+          ? group.blocks.map((b) => (
+              <div key={b.label} role="group" aria-label={b.label} className={ad.subnavBlock}>
+                <span className={ad.subnavBlockLabel} aria-hidden="true">
+                  {b.label}
+                </span>
+                {list(b.items, `${ad.segment} ${b.tone === "analysis" ? ad.segmentAnalysis : ad.segmentPublish}`)}
+              </div>
+            ))
+          : list(group.items))}
     </nav>
   );
 }

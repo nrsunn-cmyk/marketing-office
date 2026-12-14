@@ -49,6 +49,19 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     expect(all.join()).not.toMatch(/usage|AI 사용량/);
   });
 
+  it("ADMIN-SUBNAV-3D-BLOCK-01: 자동화 2줄째는 「분석도구」(시안 통) | 「SNS/블로그」(마젠타 통) 두 블럭, 업무·설정은 블럭 없음", () => {
+    const html = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/audio", accounts: false }));
+    const groups = [...html.matchAll(/<div role="group" aria-label="([^"]+)"[^>]*>.*?<\/ul><\/div>/g)];
+    expect(groups.map((g) => g[1])).toEqual(["분석도구", "SNS/블로그"]);
+    expect(groups[0][0]).toMatch(/class="tabs segment segmentAnalysis"/);
+    expect([...groups[0][0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video"]);
+    expect(groups[1][0]).toMatch(/class="tabs segment segmentPublish"/);
+    expect(groups[1][0]).toContain("네이버 블로그");
+    expect(groups[1][0].match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(renderToString(createElement(AdminSubnav, { pathname: "/admin/ops", accounts: false }))).not.toContain('role="group"');
+  });
+
   it("1줄째는 홈 링크 + 단추 3개(aria-expanded·aria-controls), 지금 화면의 묶음만 열림", () => {
     const render = (pathname: string, accounts = false) => renderToString(createElement(AdminSubnavProvider, null, createElement(AdminTopMenu, { pathname, accounts })));
     const insta = render("/admin/autokit/insta");

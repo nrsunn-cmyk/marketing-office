@@ -158,7 +158,7 @@ export function AnalyzeStep() {
 
           {/* v1.13 Gemini가 영상을 직접 본 경우 받아쓴 대사 → AI 쇼츠 원스톱 레퍼런스(대사는 주소 # 뒤라 서버로 가지 않음) */}
           {analysis.transcript && (
-            <Card className="border-red-200 bg-gradient-to-br from-red-50/40 to-white">
+            <Card className="border-red-200 bg-gradient-to-br from-red-500/10 to-[#151a2b]">
               <details open>
                 <summary className="cursor-pointer text-base font-black text-slate-900 flex items-center justify-between">
                   <span>🎙 영상 대사 (받아쓰기)</span>

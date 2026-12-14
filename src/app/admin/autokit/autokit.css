@@ -201,29 +201,29 @@
   }
 }
 
-/* 영상 분석: 원본 globals.css(빨강·흰색 스튜디오). CSS 중첩이라 이 도구 안에만 적용된다 */
+/* 영상 분석: 원본 globals.css(빨강 스튜디오). 주인님 12-15 지시로 다른 자동화 도구와 같은 다크 톤(흰 제목·밝은 회색 본문). CSS 중첩이라 이 도구 안에만 적용된다 */
 .ak-video {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
-  --fg: #0f172a;
-  --muted: #64748b;
+  --bg: #0d101b;
+  --surface: #151a2b;
+  --surface-2: #1b2236;
+  --line: rgba(148, 163, 184, 0.22);
+  --line-strong: rgba(148, 163, 184, 0.38);
+  --fg: #f1f5f9;
+  --muted: #cbd5e1;
   --brand: #ff0000;
   --brand-strong: #cc0000;
-  --brand-soft: rgba(255, 0, 0, 0.08);
-  --brand-line: rgba(255, 0, 0, 0.22);
-  --ok: #15803d;
-  --ok-soft: #f0fdf4;
-  --warn: #a16207;
-  --warn-soft: #fffbeb;
-  --err: #b91c1c;
-  --err-soft: #fef2f2;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
-  --shadow-hover: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
-  --input: #ffffff;
-  color-scheme: light;
+  --brand-soft: rgba(255, 0, 0, 0.14);
+  --brand-line: rgba(255, 80, 80, 0.38);
+  --ok: #4ade80;
+  --ok-soft: rgba(34, 197, 94, 0.12);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.12);
+  --err: #fca5a5;
+  --err-soft: rgba(239, 68, 68, 0.12);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.4);
+  --shadow-hover: 0 12px 24px -8px rgba(0, 0, 0, 0.55);
+  --input: #0f1424;
+  color-scheme: dark;
   background: var(--bg);
   color: var(--fg);
   .btn-3d-yt-red, button.primary, .button.primary {
@@ -251,12 +251,12 @@
   }
 
   .btn-3d-slate {
-    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%) !important;
-    color: #334155 !important;
+    background: linear-gradient(180deg, #2a3350 0%, #1b2236 100%) !important;
+    color: #e2e8f0 !important;
     font-weight: 700 !important;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid rgba(148, 163, 184, 0.35) !important;
     border-radius: 10px !important;
-    box-shadow: 0 3px 0 #94a3b8, 0 6px 12px rgba(148, 163, 184, 0.25) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 0 #0a0e1a, 0 6px 12px rgba(0, 0, 0, 0.35) !important;
     transition: all 0.12s ease !important;
     cursor: pointer !important;
     display: inline-flex !important;
@@ -264,22 +264,22 @@
     justify-content: center !important;
   }
   .btn-3d-slate:hover {
-    background: linear-gradient(180deg, #ffffff 0%, #edf2f7 100%) !important;
+    background: linear-gradient(180deg, #333d5e 0%, #222a42 100%) !important;
     transform: translateY(-1.5px) !important;
-    box-shadow: 0 4px 0 #94a3b8, 0 8px 14px rgba(148, 163, 184, 0.35) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 0 #0a0e1a, 0 8px 14px rgba(0, 0, 0, 0.4) !important;
   }
   .btn-3d-slate:active {
     transform: translateY(2px) !important;
-    box-shadow: 0 1px 0 #94a3b8, 0 2px 4px rgba(148, 163, 184, 0.15) !important;
+    box-shadow: 0 1px 0 #0a0e1a, 0 2px 4px rgba(0, 0, 0, 0.3) !important;
   }
 
   .btn-create-key {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    color: #0f172a;
+    background: #1b2236;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #e2e8f0;
     font-size: 11px;
     font-weight: 750;
     padding: 5px 10px;
@@ -288,9 +288,9 @@
     transition: all 0.15s ease;
   }
   .btn-create-key:hover {
-    background: #fee2e2;
-    border-color: #fca5a5;
-    color: #dc2626;
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fca5a5;
     transform: translateY(-1px);
   }
 
@@ -324,13 +324,13 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: #fee2e2;
-    color: #dc2626;
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
     font-size: 11px;
     font-weight: 800;
     padding: 4px 10px;
     border-radius: 20px;
-    border: 1px solid #fca5a5;
+    border: 1px solid rgba(248, 113, 113, 0.4);
   }
   .badge-viral-pulse::before {
     content: '';
@@ -793,13 +793,40 @@
 }
 
 /* 원본의 흐린 글자를 글자 대비 기준(4.5:1)에 맞춘다 */
-:is(.ak-blog, .ak-video) {
+.ak-blog {
   & :is(.text-slate-400, .text-slate-500):not(:is(.bg-black, [class*="bg-black/"], .bg-slate-900, .from-slate-900) *) { color: #55637a !important; }
   & .text-emerald-600 { color: #00704e !important; }
   & .text-red-600 { color: #c10007 !important; }
   & .text-amber-600 { color: #973c00 !important; }
 }
 .ak-blog .bg-green-600 { background-color: #008236 !important; }
+/* 영상 분석 다크 톤: 원본의 밝은 바탕·어두운 글자 클래스를 다크 카드·흰 제목·밝은 회색 본문으로(기능·마크업 그대로) */
+.ak-video {
+  & :is(.bg-white, .bg-slate-50) { background-color: #151a2b !important; }
+  & :is(.bg-slate-100, .hover\:bg-slate-100:hover, .hover\:bg-slate-50:hover) { background-color: #1f2740 !important; }
+  & :is(.bg-red-50, .bg-red-50\/80, .hover\:bg-red-50:hover) { background-color: rgba(239, 68, 68, 0.13) !important; }
+  & :is(.bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-100) { background-color: rgba(34, 197, 94, 0.13) !important; }
+  & :is(.bg-amber-50, .bg-amber-50\/60, .bg-amber-100) { background-color: rgba(245, 158, 11, 0.13) !important; }
+  & .bg-red-100 { background-color: rgba(239, 68, 68, 0.18) !important; }
+  & .bg-neutral-100 { background-color: #1f2740 !important; }
+  & :is(.text-neutral-900, .text-neutral-800) { color: #ffffff !important; }
+  & :is(.text-neutral-600, .text-neutral-500) { color: #cbd5e1 !important; }
+  & .text-neutral-400 { color: #94a3b8 !important; }
+  & :is(.border-amber-200, .border-amber-300) { border-color: rgba(251, 191, 36, 0.38) !important; }
+  & :is(.text-slate-900, .text-slate-800, .hover\:text-slate-800:hover, .hover\:text-slate-900:hover) { color: #ffffff !important; }
+  & .text-slate-700 { color: #e2e8f0 !important; }
+  & :is(.text-slate-600, .text-slate-500) { color: #cbd5e1 !important; }
+  & .text-slate-400 { color: #94a3b8 !important; }
+  & :is(.border-slate-100, .border-slate-200, .divide-slate-100 > * + *) { border-color: rgba(148, 163, 184, 0.22) !important; }
+  & .border-slate-300 { border-color: rgba(148, 163, 184, 0.38) !important; }
+  & :is(.border-red-100, .border-red-200) { border-color: rgba(248, 113, 113, 0.35) !important; }
+  & :is(.border-emerald-200, .border-emerald-300) { border-color: rgba(52, 211, 153, 0.35) !important; }
+  & :is(.text-red-600, .text-red-700, .hover\:text-red-600:hover, .hover\:text-red-700:hover) { color: #fca5a5 !important; }
+  & :is(.text-rose-700, .hover\:text-rose-800:hover) { color: #fda4af !important; }
+  & .text-\[\#E11D48\] { color: #fb7185 !important; }
+  & :is(.text-emerald-600, .text-emerald-700, .text-emerald-800) { color: #6ee7b7 !important; }
+  & :is(.text-amber-600, .text-amber-700, .text-amber-800) { color: #fcd34d !important; }
+}
 .ak-image .bg-cyan-600 { background-color: #007595 !important; }
 :is(.ak-audio, .ak-insta) .text-slate-500 { color: #8b9ab0 !important; }
 .ak-insta .bg-white :is(.text-neutral-400, .text-neutral-500) { color: #636363 !important; }

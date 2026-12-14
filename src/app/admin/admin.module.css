@@ -996,25 +996,129 @@
 }
 
 /* ADMIN-TOP-NAV-V2-01: 2줄째는 1줄째와 같은 톤의 평평한 둥근 칩(고정 3D 바 제거), 활성은 퍼플 그라데이션 */
+/* ADMIN-SUBNAV-3D-BLOCK-01(주인님 12-15): 2줄째 칩은 3D 버튼(위 1px 베벨, 아래 3px 입체 엣지), 올리면 살짝 뜨고 누르면 들어간다 */
 .theme .toolNavigation .toolButton {
   min-height: 44px;
   gap: 6px;
+  border-color: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: none;
+  background: linear-gradient(180deg, #2a1f47, #1b1430);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 0 rgba(12, 6, 28, 0.85), 0 6px 14px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    color 0.15s ease;
+}
+
+.theme .toolNavigation a.toolButton:hover {
+  transform: translateY(-1px);
+}
+
+.theme .toolNavigation a.toolButton:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 0 rgba(12, 6, 28, 0.85), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .theme .toolNavigation .toolButton.tabActive,
 .theme .toolNavigation .toolButton.tabActive:hover {
   border-color: transparent;
-  background: var(--accent-gradient);
+  background: linear-gradient(180deg, #a855f7 0%, #9333ea 45%, #c026d3 100%);
   color: #fff;
-  box-shadow: var(--accent-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #4c1d95, 0 8px 18px -4px rgba(192, 38, 211, 0.45);
+}
+
+.theme .toolNavigation a.toolButton.tabActive:active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 #4c1d95, 0 4px 10px -4px rgba(192, 38, 211, 0.4);
+}
+
+/* 준비 중: 눌림 없는 낮은 3D */
+.theme .toolNavigation .toolButton.navPillSoon {
+  opacity: 0.7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(12, 6, 28, 0.7);
+}
+
+/* 자동화 2줄째 블럭: 「분석도구」 | 「SNS/블로그」, 좁은 화면은 블럭마다 새 줄 */
+.subnavBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.subnavBlock + .subnavBlock {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.subnavBlockLabel {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .subnavBlock {
+    flex-basis: 100%;
+  }
+  .subnavBlock + .subnavBlock {
+    padding-top: var(--space-2);
+    padding-left: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
+}
+
+/* 블럭 안 버튼은 하나로 이어진 통(세그먼트) 3D: 바깥 12px 베벨·엣지, 안쪽 얇은 세로선 */
+.theme .toolNavigation .segment {
+  gap: 0;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 0 rgba(12, 6, 28, 0.85), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.theme .toolNavigation .segmentAnalysis {
+  border-color: rgba(34, 211, 238, 0.35);
+  background: linear-gradient(180deg, #0e5a78 0%, #0b3a5c 55%, #0a2540 100%);
+}
+
+.theme .toolNavigation .segmentPublish {
+  border-color: rgba(232, 121, 249, 0.38);
+  background: linear-gradient(180deg, #7a1d6e 0%, #561454 55%, #3a0d3e 100%);
+}
+
+.theme .toolNavigation .segment li + li {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.theme .toolNavigation .segment .toolButton {
+  border-color: transparent;
+  color: #f8f6ff; /* 시안·마젠타 통 바탕에서도 AA 대비 */
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.theme .toolNavigation .segment .toolButton.tabActive,
+.theme .toolNavigation .segment .toolButton.tabActive:hover {
+  background: linear-gradient(180deg, #a855f7 0%, #9333ea 45%, #c026d3 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #4c1d95, 0 8px 18px -4px rgba(192, 38, 211, 0.45);
+}
+
+.theme .toolNavigation .segment .toolButton.navPillSoon {
+  opacity: 0.65;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tab {
     transition: none;
+  }
+  .theme .toolNavigation a.toolButton:hover,
+  .theme .toolNavigation a.toolButton:active {
+    transform: none;
   }
   :root .theme.theme button[class*="button"]:hover:not(:disabled),
   :root .theme.theme a[class*="button"]:hover {

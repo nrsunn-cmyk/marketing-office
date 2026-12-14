@@ -18,7 +18,7 @@ export default function VideoLayout({ children }: { children: ReactNode }) {
       notice="등록한 본인 YouTube·AI 키로 호출되어 사용한 만큼 한도와 요금이 쓰입니다. 작업 프로젝트는 30일 뒤 지워집니다(프롬프트 보관함은 유지)."
       theme="ak-video"
       Sidebar={Sidebar}
-      frame="flex min-h-screen flex-col md:flex-row bg-[#f8fafc] text-[#0f172a]"
+      frame="flex min-h-screen flex-col md:flex-row bg-[#0d101b] text-[#f1f5f9]"
       body="mx-auto w-full min-w-0 max-w-6xl flex-1 p-4 md:p-8"
     >
       <StudioProvider>{children}</StudioProvider>
