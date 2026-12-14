@@ -9,7 +9,7 @@ import { createClient } from "./supabase";
  * 예약 발행 실행 주소의 공통 처리. 로그인이 없으므로 예약 전용 토큰만 믿고, DB 함수가 토큰 주인의 예약 글만 내준다(관리자 키 없음).
  * cron-job.org 는 30초 안에 답이 없으면 실패로 보므로 먼저 답하고 발행은 이어서 한다.
  */
-type Claim<P> = { userId: string; paused: boolean; cronKey: string | null; account: unknown; posts: P[] };
+type Claim<P> = { userId: string; paused: boolean; cronKey: string | null; cronKeyOwner: string | null; account: unknown; posts: P[] };
 
 export async function handleDispatch<P extends { id: string }>(
   request: Request,
@@ -49,7 +49,7 @@ export async function handleDispatch<P extends { id: string }>(
 
   async function stopIfIdle(p: SchedulerProgram, t: string, c: Claim<P>) {
     if (!c.cronKey) return;
-    const key = decryptKey(c.cronKey, `${c.userId}:cronjob_org_api_key`);
+    const key = decryptKey(c.cronKey, `${c.cronKeyOwner}:cronjob_org_api_key`) // 공용 키라 저장한 관리자 id 로 푼다;
     const idle = async () => (await sb.rpc(`autokit_${p}_idle`, { p_token: t })).data === true;
     if (!c.paused && !(await idle())) return;
     await setDispatchJobEnabled(key, dispatchUrl(p), false);

@@ -128,13 +128,12 @@ export async function collectFromRssAction(
     const supabase = await createClient();
     const { data: account } = await supabase
       .from("autokit_newsblur_accounts")
-      .select("username, password")
-      .eq("user_id", user.id)
+      .select("user_id, username, password")
       .maybeSingle();
     if (!account) return { error: "먼저 NewsBlur 계정을 연결해주세요." };
 
     const apiKey = await getUserApiKey(user.id, "openai");
-    const sessionCookie = await newsblurLogin(account.username, decryptKey(account.password, `${user.id}:newsblur_password`));
+    const sessionCookie = await newsblurLogin(account.username, decryptKey(account.password, `${account.user_id}:newsblur_password`));
     const items = await fetchNewsblurStories(sessionCookie, feedId, 3);
     if (items.length === 0) return { error: "가져올 글이 없습니다." };
 

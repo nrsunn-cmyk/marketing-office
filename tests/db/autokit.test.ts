@@ -96,12 +96,12 @@ describe("인스타 예약 실행", () => {
 });
 
 describe("자동화 도구 권한", () => {
-  it("관리자는 본인 것을 저장하고 본인만 본다", async () => {
+  it("관리자는 본인 것을 저장하고 본인만 본다(API 키는 공용이라 아래에서 따로)", async () => {
     await addKey(admin);
     await addAnalysis(admin);
     await addVideo(admin);
     await addFile(admin, `${admin}/a.webp`);
-    for (const t of ["public.autokit_api_keys", "public.autokit_sda_analyses", "public.autokit_svs_projects", "public.autokit_svs_saved_prompts"]) {
+    for (const t of ["public.autokit_sda_analyses", "public.autokit_svs_projects", "public.autokit_svs_saved_prompts"]) {
       expect((await asUser(db, admin, (tx) => tx.query(`select 1 from ${t}`))).rows.length).toBe(1);
       expect((await asUser(db, admin2, (tx) => tx.query(`select 1 from ${t}`))).rows.length).toBe(0);
       await expect(asUser(db, null, (tx) => tx.query(`select 1 from ${t}`))).rejects.toThrow();
@@ -257,5 +257,45 @@ describe("워드프레스·구글 블로그(AUTOKIT-WP-01)", () => {
     await put(admin, `${admin}/post/a.png`);
     await expect(put(admin, `${admin2}/post/a.png`)).rejects.toThrow();
     await expect(put(member, `${member}/post/a.png`)).rejects.toThrow();
+  });
+});
+
+describe("공용 키·연동(AUTOKIT-SHARED-KEYS-01, 주인님 결정 2026-12-14)", () => {
+  const TOKEN = "ak_" + "f".repeat(64);
+  const anon = (sql: string, args: unknown[]) => asUser(db, null, (tx) => tx.query<{ r: never }>(`select ${sql} as r`, args)).then((x) => x.rows[0]!.r as unknown);
+  const rows = (uid: string, t: string) => asUser(db, uid, (tx) => tx.query(`select user_id from ${t}`)).then((x) => x.rows.length);
+
+  it("다른 관리자가 저장한 키를 읽고, 비관리자는 못 읽는다", async () => {
+    expect(await rows(admin2, "public.autokit_api_keys")).toBe(1); // 위에서 admin 이 저장한 gemini
+    expect(await rows(member, "public.autokit_api_keys")).toBe(0);
+    await expect(asUser(db, null, (tx) => tx.query("select 1 from public.autokit_api_keys"))).rejects.toThrow();
+  });
+  it("제공자마다 1줄: 다른 관리자는 지우고 자기 이름으로 다시 써야 하고, 남의 이름으로는 못 쓴다", async () => {
+    await expect(addKey(admin2)).rejects.toThrow(/duplicate key|unique/);
+    await expect(addKey(admin2, admin, "v1.새것")).rejects.toThrow();
+    await asUser(db, admin2, async (tx) => {
+      await tx.query("delete from public.autokit_api_keys where provider = 'gemini' and user_id <> $1", [admin2]);
+      await tx.query("insert into public.autokit_api_keys (user_id, provider, api_key) values ($1, 'gemini', 'v1.새것')", [admin2]);
+    });
+    expect((await asUser(db, admin, (tx) => tx.query("select user_id, api_key from public.autokit_api_keys where provider = 'gemini'"))).rows).toEqual([{ user_id: admin2, api_key: "v1.새것" }]);
+    await expect(asUser(db, member, (tx) => tx.query("delete from public.autokit_api_keys returning 1"))).resolves.toMatchObject({ rows: [] });
+  });
+  it("쓰레드·인스타·NewsBlur 연동은 1줄이고 모든 관리자가 본다", async () => {
+    await asUser(db, admin, async (tx) => {
+      await tx.query("insert into public.autokit_threads_accounts (user_id, threads_user_id, access_token) values ($1, 't-1', 'v1.토큰')", [admin]);
+      await tx.query("insert into public.autokit_insta_accounts (user_id, ig_user_id, access_token, auth_method) values ($1, 'ig-1', 'v1.토큰', 'instagram_login')", [admin]);
+      await tx.query("insert into public.autokit_newsblur_accounts (user_id, username, password) values ($1, 'nb', 'v1.비번')", [admin]);
+    });
+    for (const t of ["public.autokit_threads_accounts", "public.autokit_insta_accounts", "public.autokit_newsblur_accounts"]) {
+      expect(await rows(admin2, t)).toBe(1);
+      expect(await rows(member, t)).toBe(0);
+    }
+    await expect(asUser(db, admin2, (tx) => tx.query("insert into public.autokit_threads_accounts (user_id, threads_user_id, access_token) values ($1, 't-2', 'v1.x')", [admin2]))).rejects.toThrow(/duplicate key|unique/);
+  });
+  it("예약 실행은 자기 글만 가져가되 공용 연동과 공용 cron 키(주인 id 포함)를 받는다", async () => {
+    await asUser(db, admin2, (tx) => tx.query("insert into public.autokit_api_keys (user_id, provider, api_key) values ($1, 'cronjob_org_api_key', 'v1.크론')", [admin2]));
+    await db.query("insert into public.autokit_member_scheduler (user_id, program, token_hash, active) values ($1, 'threads', encode(sha256(convert_to($2, 'UTF8')), 'hex'), true)", [admin2, TOKEN]);
+    const c = (await anon("public.autokit_threads_claim($1)", [TOKEN])) as { userId: string; cronKey: string; cronKeyOwner: string; account: { user_id: string; threads_user_id: string } };
+    expect([c.userId, c.cronKey, c.cronKeyOwner, c.account.user_id, c.account.threads_user_id]).toEqual([admin2, "v1.크론", admin2, admin, "t-1"]);
   });
 });

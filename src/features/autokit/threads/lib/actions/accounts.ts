@@ -24,7 +24,8 @@ export async function connectThreadsAccountAction() {
 }
 
 export async function disconnectThreadsAccountAction() {
-  const user = await requireProgramAccess();
-  await (await createClient()).from("autokit_threads_accounts").delete().eq("user_id", user.id);
+  await requireProgramAccess();
+  // 모든 관리자가 같이 쓰는 연결이라 누가 연결했든 끊는다
+  await (await createClient()).from("autokit_threads_accounts").delete().not("user_id", "is", null);
   revalidatePath(SETTINGS);
 }

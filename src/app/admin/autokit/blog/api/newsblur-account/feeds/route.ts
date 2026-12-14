@@ -16,8 +16,7 @@ export async function GET() {
   const supabase = await createAdminClient()
   const { data: account } = await supabase
     .from('autokit_newsblur_accounts')
-    .select('username, password')
-    .eq('user_id', user.id)
+    .select('user_id, username, password')
     .maybeSingle()
 
   if (!account) {
@@ -25,7 +24,7 @@ export async function GET() {
   }
 
   try {
-    const sessionCookie = await newsblurLogin(account.username, decryptKey(account.password, `${user.id}:newsblur_password`))
+    const sessionCookie = await newsblurLogin(account.username, decryptKey(account.password, `${account.user_id}:newsblur_password`))
     const feeds = await fetchNewsblurFeeds(sessionCookie)
     return NextResponse.json({ connected: true, username: account.username, feeds })
   } catch (err) {
