@@ -69,7 +69,7 @@ export function HomePanel() {
   return (
     <div className="space-y-6">
       {/* 상단 히어로 배너 */}
-      <div className="rounded-2xl border border-red-500/30 bg-gradient-to-r from-[#2a0f1a] via-[#151a2b] to-[#231029] p-6 md:p-8 shadow-sm">
+      <div className="rounded-2xl border border-red-500/30 bg-gradient-to-r from-[#3a1526] via-[#2c1924] to-[#2a1424] p-6 md:p-8 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-black text-red-600 shadow-xs mb-3">

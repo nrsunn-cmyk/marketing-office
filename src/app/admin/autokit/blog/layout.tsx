@@ -17,7 +17,7 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
       theme="ak-blog"
       Sidebar={BlogSidebar}
       frame="flex min-h-screen flex-col md:flex-row"
-      body="min-w-0 flex-1 bg-slate-50"
+      body="min-w-0 flex-1 bg-[#12101f]"
     >
       {children}
     </ToolShell>
