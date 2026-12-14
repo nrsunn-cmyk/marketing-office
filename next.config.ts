@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "/quote-versions/*/pdf": ["./node_modules/pretendard/dist/public/static/alternative/Pretendard-{Regular,Bold}.ttf"],
     // 블로그 크롬 확장은 내려받을 때 이 사이트 주소를 넣어 묶는다
     "/admin/autokit/blog/api/extension-zip": ["./src/features/autokit/blog/extension/**/*"],
+    "/admin/autokit/tistory/api/extension-zip": ["./src/features/autokit/tistory/extension/**/*"],
   },
   experimental: {
     // 자료 파일은 10MB까지(D05). 여러 부분으로 나뉜 폼 데이터의 머리말 여유를 더해 11MB.

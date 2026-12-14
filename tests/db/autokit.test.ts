@@ -155,3 +155,57 @@ describe("블로그 확장 연결", () => {
     ).rejects.toThrow(/row-level security/);
   });
 });
+
+describe("티스토리 확장 연결(AUTOKIT-TISTORY-01)", () => {
+  const TOKEN = "pat_" + "7".repeat(64);
+  const anon = (sql: string, args: unknown[]) => asUser(db, null, (tx) => tx.query<{ r: never }>(`select ${sql} as r`, args)).then((x) => x.rows[0]!.r as unknown);
+  const own = (sql: string, args: unknown[]) => asUser(db, admin, (tx) => tx.query<{ id: number }>(sql, args)).then((x) => x.rows[0]?.id);
+  const auto = (state: string) => JSON.stringify({ timing: "now", automation: { mode: "auto", state } });
+
+  it("관리자 본인 행만: 비관리자·비로그인은 못 쓰고, 다른 관리자 카테고리를 내 글에 붙이지 못한다", async () => {
+    const author = await own("insert into public.autokit_tistory_authors (user_id, name) values ($1, '관리자') returning id", [admin]);
+    const post = await own("insert into public.autokit_tistory_posts (title, author_id) values ('글', $1) returning id", [author]); // user_id 기본값 = 로그인 회원
+    const mine = await own("insert into public.autokit_tistory_categories (name, slug) values ('내 것', 'mine') returning id", []);
+    await own("insert into public.autokit_tistory_post_categories (post_id, category_id) values ($1, $2) returning post_id as id", [post, mine]);
+    await expect(asUser(db, member, (tx) => tx.query("insert into public.autokit_tistory_categories (user_id, name, slug) values ($1, 'x', 'x')", [member]))).rejects.toThrow(/row-level security/);
+    await expect(asUser(db, null, (tx) => tx.query("select * from public.autokit_tistory_posts"))).rejects.toThrow();
+    expect((await asUser(db, admin2, (tx) => tx.query("select id from public.autokit_tistory_posts"))).rows).toHaveLength(0);
+    const theirs = (await asUser(db, admin2, (tx) => tx.query<{ id: number }>("insert into public.autokit_tistory_categories (name, slug) values ('남의 것', 'theirs') returning id"))).rows[0]!.id;
+    await expect(own("insert into public.autokit_tistory_post_categories (post_id, category_id) values ($1, $2) returning post_id as id", [post, theirs])).rejects.toThrow();
+  });
+
+  it("연결 코드 주인의 보낸 글만 가져가고, 옛 확장에는 자동 발행 원고를 주지 않는다", async () => {
+    await own("insert into public.autokit_tistory_extension_tokens (user_id, token_hash) values ($1, encode(sha256(convert_to($2, 'UTF8')), 'hex'))", [admin, TOKEN]);
+    const author = await own("select id from public.autokit_tistory_authors limit 1", []);
+    const plain = await own("insert into public.autokit_tistory_posts (title, author_id, extension_handoff_at) values ('일반', $1, now() - interval '1 minute') returning id", [author]);
+    const autoPost = await own("insert into public.autokit_tistory_posts (title, author_id, extension_handoff_at, tistory_publish) values ('자동', $1, now(), $2) returning id", [author, auto("queued")]);
+    await own("insert into public.autokit_tistory_posts (title, author_id, extension_handoff_at) values ('오래됨', $1, now() - interval '31 minutes') returning id", [author]);
+    expect(await anon("public.autokit_tistory_ext_claim($1, true)", ["pat_" + "8".repeat(64)])).toBeNull();
+    expect(await anon("public.autokit_tistory_ext_me($1)", [TOKEN])).toBe("ak-admin@example.com");
+    const first = (await anon("public.autokit_tistory_ext_claim($1, false)", [TOKEN])) as { post: { id: number } };
+    expect(first.post.id).toBe(plain);
+    expect(await anon("public.autokit_tistory_ext_claim($1, false)", [TOKEN])).toEqual({ post: null });
+    const second = (await anon("public.autokit_tistory_ext_claim($1, true)", [TOKEN])) as { post: { id: number; runId: string; publish: { automation: { state: string } } } };
+    expect([second.post.id, second.post.publish.automation.state]).toEqual([autoPost, "queued"]);
+
+    const report = (status: string, run = second.post.runId) => anon("public.autokit_tistory_ext_report($1, $2, $3, $4)", [TOKEN, autoPost, run, status]);
+    expect(await report("completed", "00000000-0000-0000-0000-000000000000")).toBe("superseded");
+    expect(await report("completed")).toBe("ok");
+    expect(await report("alive")).toBe("ok");
+
+    // 자동 발행: 같은 실행·읽은 상태 그대로일 때만 바뀐다
+    const publication = (prev: string, next: object, run = second.post.runId) =>
+      anon("public.autokit_tistory_ext_publication($1, $2, $3, $4, $5)", [TOKEN, autoPost, run, prev, JSON.stringify(next)]);
+    expect(await publication("queued", { mode: "auto", state: "publishing" }, "00000000-0000-0000-0000-000000000000")).toBe(false);
+    expect(await publication("queued", { mode: "off", state: "publishing" })).toBe(false);
+    expect(await publication("queued", { mode: "auto", state: "publishing" })).toBe(true);
+    expect(await publication("queued", { mode: "auto", state: "failed" })).toBe(false); // 이미 바뀜
+    const read = (await anon("public.autokit_tistory_ext_post($1, $2)", [TOKEN, autoPost])) as { post: { tistory_publish: { timing: string; automation: { state: string } } } };
+    expect([read.post.tistory_publish.timing, read.post.tistory_publish.automation.state]).toEqual(["now", "publishing"]);
+    expect(await report("failed")).toBe("auto"); // 발행 시작 뒤 입력 결과는 발행 기록으로만
+
+    expect(await anon("public.autokit_tistory_ext_post($1, $2)", [TOKEN, 999999])).toEqual({ post: null });
+    await own("update public.autokit_tistory_extension_tokens set revoked_at = now() where user_id = $1 returning 1 as id", [admin]);
+    expect(await anon("public.autokit_tistory_ext_post($1, $2)", [TOKEN, autoPost])).toBeNull();
+  });
+});

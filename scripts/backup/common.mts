@@ -176,6 +176,13 @@ export const LATER_TABLES = [
   "autokit_blog_post_categories",
   "autokit_blog_candidates",
   "autokit_blog_extension_tokens",
+  // 20261215010000_autokit_tistory(연결 코드는 해시)
+  "autokit_tistory_categories",
+  "autokit_tistory_authors",
+  "autokit_tistory_posts",
+  "autokit_tistory_post_categories",
+  "autokit_tistory_candidates",
+  "autokit_tistory_extension_tokens",
   // 20261211010000_image_analysis(자료실 이미지 AI 분석 기록. 이미지 자체는 source_assets 파일로 백업한다)
   "image_analysis_runs",
 ] as const;

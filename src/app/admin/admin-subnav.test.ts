@@ -14,7 +14,7 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     expect(subnavGroupOf("/admin")).toBeNull();
     expect(subnavGroupOf("/admin", true)).toBe("settings");
     for (const p of ["/admin/inquiries", "/admin/inquiries/1", "/admin/projects", "/admin/works/2", "/clients/3", "/projects", "/tasks/4", "/assets", "/results", "/quotes/5", "/admin/p3", "/admin/p4"]) expect(subnavGroupOf(p), p).toBe("work");
-    for (const p of ["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video/new", "/admin/autokit/threads/dashboard", "/admin/autokit/insta", "/admin/autokit/blog"]) expect(subnavGroupOf(p), p).toBe("automation");
+    for (const p of ["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video/new", "/admin/autokit/threads/dashboard", "/admin/autokit/insta", "/admin/autokit/blog", "/admin/autokit/tistory/posts"]) expect(subnavGroupOf(p), p).toBe("automation");
     for (const p of ["/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/accounts/1", "/admin/dev-docs/x"]) expect(subnavGroupOf(p), p).toBe("settings");
     for (const p of ["/admin/usage", "/workspace", "/admin/settingsx", null]) expect(subnavGroupOf(p), String(p)).toBeNull();
   });
@@ -43,7 +43,7 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     const names = (g: keyof typeof SUBNAV_GROUPS) => SUBNAV_GROUPS[g].items.map((i) => `${i.icon} ${i.label}`);
     expect(names("work")).toEqual(["📩 상담 신청", "🏢 고객", "📁 프로젝트", "🗂️ 자료실", "✨ 결과물", "🧾 견적 현황", "🎬 콘텐츠 제작", "📈 게시·성과"]);
     expect(names("automation")).toEqual(["🖼️ 이미지 분석", "🎵 음악 분석", "🎥 영상 분석", "🧵 쓰레드", "📸 인스타", "✍️ 네이버 블로그", "🟠 티스토리", "🔵 워드프레스"]);
-    expect(SUBNAV_GROUPS.automation.items.filter((i) => i.soon).map((i) => i.label)).toEqual(["티스토리", "워드프레스"]);
+    expect(SUBNAV_GROUPS.automation.items.filter((i) => i.soon).map((i) => i.label)).toEqual(["워드프레스"]); // AUTOKIT-TISTORY-01: 티스토리 열림
     expect(names("settings")).toEqual(["🔑 업무실 계정", "🏢 접수·사업자 설정", "📜 약관·처리방침", "🩺 운영 상태", "🧾 활동 기록", "📚 개발 문서"]);
     const all = Object.values(SUBNAV_GROUPS).flatMap((g) => g.items.map((i) => i.href + i.label));
     expect(all.join()).not.toMatch(/usage|AI 사용량/);
@@ -57,7 +57,7 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     expect([...groups[0][0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video"]);
     expect(groups[1][0]).toMatch(/class="tabs segment segmentPublish"/);
     expect(groups[1][0]).toContain("네이버 블로그");
-    expect(groups[1][0].match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(groups[1][0].match(/aria-disabled="true"/g)).toHaveLength(1);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(renderToString(createElement(AdminSubnav, { pathname: "/admin/ops", accounts: false }))).not.toContain('role="group"');
   });

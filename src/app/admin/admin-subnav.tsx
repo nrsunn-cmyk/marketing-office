@@ -36,7 +36,7 @@ const AUTOMATION_BLOCKS: readonly Block[] = [
       { href: "/admin/autokit/threads", label: "쓰레드", icon: "🧵" },
       { href: "/admin/autokit/insta", label: "인스타", icon: "📸" },
       { href: "/admin/autokit/blog", label: "네이버 블로그", icon: "✍️" },
-      { href: "#tistory", label: "티스토리", icon: "🟠", soon: true },
+      { href: "/admin/autokit/tistory", label: "티스토리", icon: "🟠" },
       { href: "#wordpress", label: "워드프레스", icon: "🔵", soon: true },
     ],
   },
