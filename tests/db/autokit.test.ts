@@ -209,3 +209,53 @@ describe("티스토리 확장 연결(AUTOKIT-TISTORY-01)", () => {
     expect(await anon("public.autokit_tistory_ext_post($1, $2)", [TOKEN, autoPost])).toBeNull();
   });
 });
+
+describe("워드프레스·구글 블로그(AUTOKIT-WP-01)", () => {
+  const q = (uid: string | null, sql: string, args: unknown[] = []) => asUser(db, uid, (tx) => tx.query<Record<string, unknown>>(sql, args)).then((x) => x.rows);
+  const addPost = (uid: string, extra = "", vals = "") =>
+    q(uid, `insert into public.autokit_wp_posts (user_id, platform, title${extra}) values ($1, 'wordpress', '글'${vals}) returning id`, [uid]).then((r) => r[0]!.id as string);
+  const addMaterial = (uid: string) =>
+    q(uid, "insert into public.autokit_wp_materials (user_id, source_slug, candidate) values ($1, 'wp-blogger-auto', '{\"title\":\"t\"}') returning id, updated_at", [uid]).then((r) => r[0]!);
+
+  it("관리자는 본인 연결·원고·글감·분류만 쓰고 보며, 비관리자·비로그인은 막힌다", async () => {
+    await q(admin, "insert into public.autokit_wp_accounts (user_id, platform, external_id, access_token) values ($1, 'wordpress', 'https://a.example#1', 'v1.암호문')", [admin]);
+    await addPost(admin);
+    await addMaterial(admin);
+    await q(admin, "insert into public.autokit_wp_categories (user_id, id, name) values ($1, 'c1', '분류')", [admin]);
+    for (const t of ["autokit_wp_accounts", "autokit_wp_posts", "autokit_wp_materials", "autokit_wp_categories"]) {
+      expect((await q(admin, `select 1 from public.${t}`)).length, t).toBe(1);
+      expect((await q(admin2, `select 1 from public.${t}`)).length, t).toBe(0);
+      await expect(q(null, `select 1 from public.${t}`), t).rejects.toThrow();
+    }
+    await expect(addPost(member)).rejects.toThrow();
+    await expect(q(admin2, "insert into public.autokit_wp_posts (user_id, platform) values ($1, 'wordpress')", [admin])).rejects.toThrow(/row-level security/);
+  });
+
+  it("글감 일괄 수정은 본인 것·같은 저장 버전일 때만, 다르면 전체 취소", async () => {
+    const m = await addMaterial(admin);
+    const change = (rev: unknown) => JSON.stringify([{ id: m.id, revision: rev, fields: { title: "새 제목" } }]);
+    await expect(q(admin2, "select public.autokit_wp_edit_materials($1, $2)", [admin, change(m.updated_at)])).rejects.toThrow(/invalid_changes/);
+    await expect(q(admin, "select public.autokit_wp_edit_materials($1, $2)", [admin, change("2000-01-01T00:00:00Z")])).rejects.toThrow(/source_conflict/);
+    await q(admin, "select public.autokit_wp_edit_materials($1, $2)", [admin, change(m.updated_at)]);
+    expect((await q(admin, "select candidate->>'title' as t from public.autokit_wp_materials where id = $1", [m.id]))[0]).toEqual({ t: "새 제목" });
+    await expect(q(member, "select public.autokit_wp_edit_materials($1, '[]')", [member])).resolves.toBeDefined(); // 빈 목록은 할 일 없음(표는 RLS 가 막는다)
+  });
+
+  it("30일 정리는 부른 관리자 본인의 만료 원고만 지우고 이미지 경로를 돌려준다(시각이 안 온 예약은 남김)", async () => {
+    const gone = await addPost(admin, ", expires_at, images", `, now() - interval '1 day', '[{"path":"p/1.png"},{"slot":"x"}]'`);
+    const waiting = await addPost(admin, ", expires_at, status, scheduled_at", ", now() - interval '1 day', 'scheduled', now() + interval '1 day'");
+    const others = await addPost(admin2, ", expires_at", ", now() - interval '1 day'");
+    expect(await q(admin, "select image_path from public.autokit_wp_cleanup()")).toEqual([{ image_path: "p/1.png" }]);
+    const left = (await db.query<{ id: string }>("select id from public.autokit_wp_posts where id = any($1)", [[gone, waiting, others]])).rows.map((r) => r.id);
+    expect(left.sort()).toEqual([waiting, others].sort());
+    expect(await q(member, "select image_path from public.autokit_wp_cleanup()")).toEqual([]);
+    await expect(q(null, "select public.autokit_wp_cleanup()")).rejects.toThrow();
+  });
+
+  it("원고 이미지는 관리자 본인 폴더에만 올린다", async () => {
+    const put = (uid: string, name: string) => q(uid, "insert into storage.objects (bucket_id, name) values ('autokit-wp-images', $1)", [name]);
+    await put(admin, `${admin}/post/a.png`);
+    await expect(put(admin, `${admin2}/post/a.png`)).rejects.toThrow();
+    await expect(put(member, `${member}/post/a.png`)).rejects.toThrow();
+  });
+});

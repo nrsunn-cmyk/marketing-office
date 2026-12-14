@@ -183,6 +183,11 @@ export const LATER_TABLES = [
   "autokit_tistory_post_categories",
   "autokit_tistory_candidates",
   "autokit_tistory_extension_tokens",
+  // 20261215020000_autokit_wp(워드프레스·구글 블로그. 연결 토큰·응용 비밀번호는 암호문)
+  "autokit_wp_accounts",
+  "autokit_wp_posts",
+  "autokit_wp_materials",
+  "autokit_wp_categories",
   // 20261211010000_image_analysis(자료실 이미지 AI 분석 기록. 이미지 자체는 source_assets 파일로 백업한다)
   "image_analysis_runs",
 ] as const;

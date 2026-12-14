@@ -18,6 +18,10 @@ export const BUCKET_POLICY: Record<string, BucketPolicy> = {
     backup: "all",
     why: "이미지 분석 원본. 30일 지나면 지우는 임시 파일이지만 주인님 결정(2026-12-14, BACKUP-BUCKETS-02)으로 백업 시점에 남은 것을 받는다. 복원 뒤에도 30일 정리 규칙이 그대로 지운다",
   },
+  "autokit-wp-images": {
+    backup: "all",
+    why: "워드프레스·구글 블로그 원고 그림. 미발행 30일·발행 1년 뒤 정리 규칙이 지우고, 남은 것을 받는다. 크기·sha 를 적는 DB 칸이 없어 받을 때 계산한다",
+  },
   "video-files": { backup: "skip", why: "영상 원본. Master 결정 ⑥: 메타만 백업하고 원본은 주인님이 따로 보관한다" },
   "client-progress": { backup: "all", why: "고객 진행 파일. 주인님 결정(2026-12-14, BACKUP-BUCKETS-02)으로 통째로 받는다. 크기·sha 를 적는 DB 칸이 없어 받을 때 계산한다" },
   "public-cases": { backup: "skip", why: "공개 사례 그림. 백업 여부는 별도 결정 대기(app 스키마 백업 설계와 함께)" },

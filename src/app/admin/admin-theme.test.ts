@@ -68,7 +68,7 @@ describe("관리자 나다움 테마", () => {
   it("업무·자동화 화면은 그 묶음만 2줄째에, 홈·그 밖은 2줄째 없음", () => {
     const image = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/image", accounts: false }));
     expect(image).toContain('aria-label="자동화 메뉴"');
-    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video", "/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog", "/admin/autokit/tistory"]);
+    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video", "/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog", "/admin/autokit/tistory", "/admin/autokit/wordpress"]);
     expect(image.match(/aria-current="page"/g)).toHaveLength(1);
     expect(image.match(/aria-disabled="true"/g)).toHaveLength(1);
     expect(image).toContain("티스토리");

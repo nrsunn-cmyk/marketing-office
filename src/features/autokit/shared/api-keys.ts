@@ -18,6 +18,8 @@ export const PROVIDER_LABELS = {
   cronjob_org_api_key: "cron-job.org API 키 (예약 발행)",
   pixabay: "Pixabay API 키 (무료 사진)",
   pexels: "Pexels API 키 (무료 사진)",
+  google_client_id: "Google OAuth Client ID (구글 블로그 연결)",
+  google_client_secret: "Google OAuth Client Secret (구글 블로그 연결)",
 } as const;
 export type ApiKeyProvider = keyof typeof PROVIDER_LABELS;
 export const ALL_PROVIDERS = Object.keys(PROVIDER_LABELS) as ApiKeyProvider[];
