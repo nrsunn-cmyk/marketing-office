@@ -12,7 +12,8 @@ import ad from "./admin.module.css";
  * 홈(대시보드)은 2줄째 없음. 주소가 바뀌면 그 주소의 기본 묶음으로 돌아간다.
  */
 export type SubnavGroup = "work" | "automation" | "settings";
-type Item = { href: string; label: string; icon: string; soon?: boolean };
+/** base: 현재 화면 판정 기준 주소(없으면 href). 이미지 분석은 분석 화면으로 열고 보관함 등 /image 아래 전체에서 켜진다 */
+type Item = { href: string; label: string; icon: string; soon?: boolean; base?: string };
 
 export const SUBNAV_ID = "admin-tools-subbar";
 export const ACCOUNTS_HREF = "/admin?view=accounts";
@@ -37,7 +38,7 @@ export const SUBNAV_GROUPS: Record<SubnavGroup, { label: string; nav: string; ic
     nav: "자동화 메뉴",
     icon: "⚡",
     items: [
-      { href: "/admin/autokit/image", label: "이미지 분석", icon: "🖼️" },
+      { href: "/admin/autokit/image/analyze", base: "/admin/autokit/image", label: "이미지 분석", icon: "🖼️" },
       { href: "/admin/autokit/audio", label: "음악 분석", icon: "🎵" },
       { href: "/admin/autokit/video", label: "영상 분석", icon: "🎥" },
       { href: "/admin/autokit/threads", label: "쓰레드", icon: "🧵" },
@@ -176,7 +177,7 @@ export function AdminSubnav({ pathname, accounts }: { pathname: string | null; a
                   </span>
                 </li>
               );
-            const current = isSubnavCurrent(item.href, pathname, accounts);
+            const current = isSubnavCurrent(item.base ?? item.href, pathname, accounts);
             return (
               <li key={item.href}>
                 <Link href={item.href} prefetch={item.href === "/admin/dev-docs" ? false : undefined} className={`${ad.tab} ${ad.toolButton} ${current ? ad.tabActive : ""}`} aria-current={current ? "page" : undefined}>

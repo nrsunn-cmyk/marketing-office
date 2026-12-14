@@ -943,22 +943,6 @@
   border: 1px solid #a855f7;
   color: #f8f6ff;
 }
-.purpose {
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  border-radius: var(--radius-md);
-  background: rgba(16, 185, 129, 0.16);
-  color: #ecfdf5;
-}
-.purposeDev {
-  border-color: rgba(148, 163, 184, 0.45);
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--text-main);
-}
-.purposeLabel {
-  margin-right: 6px;
-}
 @media (max-width: 640px) {
   /* 좁은 화면: 구분선을 숨기고 묶음마다 새 줄에서 시작 */
   .navGroup {
@@ -1026,16 +1010,6 @@
   background: var(--accent-gradient);
   color: #fff;
   box-shadow: var(--accent-glow);
-}
-
-.functionHelp {
-  margin-block: var(--space-2) var(--space-4);
-}
-
-.functionHelp summary {
-  cursor: pointer;
-  min-height: 44px;
-  align-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

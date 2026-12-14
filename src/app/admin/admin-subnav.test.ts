@@ -6,7 +6,7 @@ vi.mock("./admin.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => 
 vi.mock("../ui.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/admin", useSearchParams: () => new URLSearchParams() }));
 
-const { AdminTopMenu, AdminSubnavProvider, isSubnavCurrent, SUBNAV_GROUPS, subnavGroupOf } = await import("./admin-subnav");
+const { AdminSubnav, AdminTopMenu, AdminSubnavProvider, isSubnavCurrent, SUBNAV_GROUPS, subnavGroupOf } = await import("./admin-subnav");
 
 /** ADMIN-TOP-NAV-V2-01 주소 → 2줄째 묶음, 1줄째 「홈 | 업무 | 자동화 | 설정」 */
 describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
@@ -27,6 +27,16 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     expect(isSubnavCurrent("/admin/autokit/threads", "/admin/autokit/threads/dashboard", false)).toBe(true);
     expect(isSubnavCurrent("/admin/autokit/blog", "/admin/autokit/blogger", false)).toBe(false);
     expect(isSubnavCurrent("/projects", "/tasks/9", false)).toBe(true);
+  });
+
+  it("이미지 분석은 분석 화면으로 열고, 보관함·분석·하위 화면 모두에서 켜진다(주인님 12-15 지시)", () => {
+    const image = SUBNAV_GROUPS.automation.items[0];
+    expect(image.href).toBe("/admin/autokit/image/analyze");
+    for (const p of ["/admin/autokit/image", "/admin/autokit/image/analyze", "/admin/autokit/image/refine"]) {
+      const html = renderToString(createElement(AdminSubnav, { pathname: p, accounts: false }));
+      expect(html, p).toMatch(/<a(?=[^>]*href="\/admin\/autokit\/image\/analyze")(?=[^>]*aria-current="page")[^>]*>/);
+      expect(html.match(/aria-current="page"/g), p).toHaveLength(1);
+    }
   });
 
   it("항목 순서·이름은 인계서 그대로, AI 사용량·비용은 없다(주소는 유지)", () => {

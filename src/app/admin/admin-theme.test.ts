@@ -33,11 +33,11 @@ describe("관리자 나다움 테마", () => {
     expect(readFileSync(join(root, "src/app/admin/layout.tsx"), "utf8")).not.toMatch(/features\/admin|isAdmin|supabase/);
   });
 
-  it("notice 를 비우면 안내 상자 없이 「이 화면에서 하는 일」 문장만 한 번(/admin/works 중복 정리)", () => {
-    const h = renderToString(createElement(AdminHeader, { current: "/admin/works", title: "사례 공개", lead: "설명", notice: "" }));
-    expect(h.split("완료된 의뢰에서 공개 사례 초안을 만들고")).toHaveLength(2);
-    expect(h).not.toMatch(/class="notice readonly/);
-    expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
+  it("AUTOKIT-SHELL-HEADER-REMOVE-01: 관리자 머리말은 화면 읽기용 제목만(큰 제목·설명 상자·? 기능 안내 없음), 되돌릴 수 없는 일의 경고만 보인다", () => {
+    const h = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명", notice: "안내" }));
+    expect(h).toBe('<h1 class="srOnly">약관·처리방침</h1>');
+    const warn = renderToString(createElement(AdminHeader, { current: "/admin", title: "계정 상세", lead: "설명", notice: "영구 삭제는 되돌릴 수 없습니다.", noticeTone: "warn" }));
+    expect(warn).toBe('<h1 class="srOnly">계정 상세</h1><p class="warnNotice" role="note">영구 삭제는 되돌릴 수 없습니다.</p>');
   });
 
   it("ADMIN-TOP-NAV-V2-01: 설정 화면 2줄째는 설정 6개(AI 사용량 제외), 현재 화면 1개, 본문 위 탭 줄 없음", () => {
@@ -49,10 +49,6 @@ describe("관리자 나다움 테마", () => {
     expect(html).not.toContain("AI 사용량");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toMatch(/<a(?=[^>]*href="\/admin\/legal")(?=[^>]*aria-current="page")[^>]*>/);
-    const header = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명" }));
-    expect(header).not.toContain("설정 메뉴");
-    expect(header).toContain("이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고");
-    expect(header).toContain("? 기능 안내");
   });
 
   it("업무실 계정은 /admin?view=accounts 또는 넘김(before)일 때만 현재 화면", () => {
@@ -72,7 +68,7 @@ describe("관리자 나다움 테마", () => {
   it("업무·자동화 화면은 그 묶음만 2줄째에, 홈·그 밖은 2줄째 없음", () => {
     const image = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/image", accounts: false }));
     expect(image).toContain('aria-label="자동화 메뉴"');
-    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video", "/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog"]);
+    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video", "/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog"]);
     expect(image.match(/aria-current="page"/g)).toHaveLength(1);
     expect(image.match(/aria-disabled="true"/g)).toHaveLength(2);
     expect(image).toContain("티스토리");

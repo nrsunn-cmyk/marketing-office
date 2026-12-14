@@ -30,29 +30,6 @@ export async function adminMetadata(title: string): Promise<Metadata> {
 
 export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/legal" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
 
-/** 화면 맨 위 「이 화면에서 하는 일」 한 줄(AGY 인계서 3절 확정본). 같은 메뉴 아래 상세 화면도 같은 문구 */
-export const ADMIN_PURPOSE: Record<Exclude<AdminHref, "/admin?view=accounts">, string> = {
-  "/admin/inquiries": "홈페이지 상담 폼으로 들어온 의뢰를 확인하고 상태·메모·다음 연락일을 관리합니다. 접수 시 의뢰 진행이 자동 생성되며, 필요하면 업무실 고객·제작 프로젝트로 옮길 수 있습니다.",
-  "/admin/projects": "의뢰받은 건의 7단계 진행 상황을 관리하고, 고객에게 공유할 자료와 중간 결과물을 올립니다.",
-  "/admin/works": "완료된 의뢰에서 공개 사례 초안을 만들고, 고객 공개 동의를 받은 뒤 공개 포트폴리오(/works·홈)에 게시하거나 즉시 내립니다.",
-  // ADMIN-HOME-TODAY-01(AGY 인계 1절, 카드 이름은 Codex 판단 '오늘까지 연락할 상담')
-  "/admin": "오늘 먼저 확인해야 할 새 상담·오늘까지 연락할 상담·3일 넘게 멈춘 의뢰를 처리하고, 업무실 계정 현황을 관리합니다.",
-  "/admin/settings": "상담 신청 접수 켜기/끄기, 대표 전화번호, 새 상담 도착 시 받을 알림 채널을 설정합니다.",
-  "/admin/legal": "이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고, 빈칸을 채운 뒤 새 판으로 게시합니다.",
-  "/admin/ops": "상담 접수(서명 키)·예약 작업·계정·DB 버전을 한눈에 점검하고, 대기 중인 알림을 즉시 발송할 수 있습니다.",
-  "/admin/audit": "생성·수정·승인·열람·삭제 등 전체 활동 기록을 기간·동작 이름·업무실별로 최신 순 조회합니다.",
-  "/admin/usage": "기간별 업무실의 작업·결과물·브리프·AI 문구·자료 수와 AI 실행 횟수·예상 비용·월 상한(80% 경고)을 확인합니다.",
-  "/admin/p3": "내부 마케팅 업무실의 프로젝트별 제작 브리프·홈페이지 문구 작성 상태와 한도·경고 건수를 집계해 봅니다.",
-  "/admin/p4": "내부 마케팅 업무실의 게시 실행 승인·대기·완료 상태와 수동 게시 기록·성과 입력 건수를 집계합니다.",
-  "/admin/autokit/threads": "쓰레드에 올릴 주제를 모아 AI로 글과 이미지를 만들고, 연결한 본인 계정에 즉시 또는 예약으로 게시합니다.",
-  "/admin/autokit/insta": "인스타그램에 올릴 주제를 모아 AI로 캡션과 이미지(1장 또는 카드뉴스 4장)를 만들고, 연결한 본인 계정에 즉시 또는 예약으로 게시합니다.",
-  "/admin/autokit/blog": "네이버 블로그에 올릴 주제를 모아 AI로 글과 이미지를 만들고 다듬은 뒤, 크롬 확장이 네이버 글쓰기 화면에 대신 입력합니다(마지막 발행은 직접).",
-  "/admin/autokit/image": "이미지 한 장의 카메라·조명·색감·스타일을 분석해 재현용 프롬프트를 만들고, 시험 생성한 결과를 원본과 비교합니다.",
-  "/admin/autokit/audio": "음원이나 녹음 파일을 올려 장르·조성·구조와 Suno 프롬프트, 또는 화자별 전사와 회의록을 얻습니다.",
-  "/admin/autokit/video": "조회수가 잘 나온 쇼츠를 찾아 구조를 분석하고, 새 소재·대본·이미지와 영상 프롬프트까지 만듭니다.",
-  "/admin/dev-docs": "AI 개발팀(CLI)의 작업 지침·진행 동기화·개발 승인을 관리하는 개발자 전용 도구입니다.",
-};
-
 /**
  * ADMIN-INQUIRY-BADGE-01(UX-SCENARIO-AUDIT-03 H2, AGY 배지 규격): 신규 건수를 한 요청에서 한 번만 읽는다.
  * ADMIN-INQUIRY-COUNT-LITE-01: 감사 기록을 남기지 않는 신규 건수 함수로 바꿈(탭을 옮길 때마다 지울 수 없는 기록이 쌓이던 것).
@@ -86,33 +63,24 @@ export async function ProjectBadge({ active }: { active: boolean }) {
   return <span className={active ? `${ad.tabBadge} ${ad.tabBadgeActive}` : ad.tabBadge}>{text}</span>;
 }
 
-/** 기존 관리자 화면 공통 안내(읽기 전용). 공개 상담 화면은 자기 안내를 넘긴다(AGY 확정 msg_ed6cda9e89ef) */
-const READONLY_NOTICE = "운영 상태를 보기만 하는 화면입니다. 가입자 정보 수정·삭제·비밀번호 초기화는 여기서 할 수 없습니다. 이 화면을 열 때마다 열람 기록이 남습니다.";
-
 /** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
-  current,
   title,
-  lead,
-  notice = READONLY_NOTICE,
+  notice,
   noticeTone,
 }: {
   current: AdminHref;
   title: string;
+  /** 화면에 쓰지 않는다(호출 호환). 메뉴 이름은 2줄째 보라 칩이 보여 준다 */
   lead: string;
   notice?: string;
   noticeTone?: "warn";
 }) {
+  // AUTOKIT-SHELL-HEADER-REMOVE-01(주인님 12-15): 큰 제목·「이 화면에서 하는 일」 상자·「? 기능 안내」는 화면에서 뺀다. 제목은 화면 읽기용으로만, 되돌릴 수 없는 일의 경고(warn)만 남긴다
   return (
     <>
-      <h1 className={styles.title}>{title}</h1>
-      <p className={ad.purpose}>{ADMIN_PURPOSE[current === "/admin?view=accounts" ? "/admin" : current]}</p>
+      <h1 className={styles.srOnly}>{title}</h1>
       {noticeTone === "warn" && notice && <p className={styles.warnNotice} role="note">{notice}</p>}
-      <details className={ad.functionHelp}>
-        <summary>? 기능 안내</summary>
-        <p className={styles.muted}>{lead}</p>
-        {noticeTone !== "warn" && notice && <p className={styles.muted}>{notice}</p>}
-      </details>
     </>
   );
 }
