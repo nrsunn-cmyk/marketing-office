@@ -179,6 +179,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"image_analysis_runs": {
+                  Row: {
+                    "asset_id": string,"cleared_at": string | null,"cost_estimate_usd_micro": number,"cost_usd_micro": number | null,"created_at": string,"created_by": string,"error_code": string | null,"finished_at": string | null,"id": string,"input_hash": string,"input_tokens": number | null,"model": string,"output_tokens": number | null,"problems": Json | null,"provider": string,"result": Json | null,"status": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"cleared_at"?: string | null,"cost_estimate_usd_micro": number,"cost_usd_micro"?: number | null,"created_at"?: string,"created_by": string,"error_code"?: string | null,"finished_at"?: string | null,"id"?: string,"input_hash": string,"input_tokens"?: number | null,"model": string,"output_tokens"?: number | null,"problems"?: Json | null,"provider": string,"result"?: Json | null,"status"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "asset_id"?: string,"cleared_at"?: string | null,"cost_estimate_usd_micro"?: number,"cost_usd_micro"?: number | null,"created_at"?: string,"created_by"?: string,"error_code"?: string | null,"finished_at"?: string | null,"id"?: string,"input_hash"?: string,"input_tokens"?: number | null,"model"?: string,"output_tokens"?: number | null,"problems"?: Json | null,"provider"?: string,"result"?: Json | null,"status"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "image_analysis_runs_asset_id_fkey"
+      columns: ["asset_id"]
+isOneToOne: false
+      referencedRelation: "source_assets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_analysis_runs_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"brief_copy_runs": {
                   Row: {
                     "accepted_at": string | null,"accepted_variant": number | null,"brief_id": string,"brief_revision": number,"claim_ids": (string)[],"cost_estimate_usd_micro": number,"cost_usd_micro": number | null,"created_at": string,"created_by": string,"error_code": string | null,"finished_at": string | null,"id": string,"input_hash": string,"input_tokens": number | null,"model": string,"output_tokens": number | null,"problems": Json | null,"provider": string,"status": string,"variants": Json | null,"workspace_id": string
@@ -1763,6 +1789,9 @@ isOneToOne: false
               "quote_id": string,"quote_number": string,"quote_version_id": string,"reused": boolean
             }[]
                            },
+"finish_image_analysis_run":
+{ Args: { "p_cost_usd_micro": number,"p_error_code": string,"p_input_tokens": number,"p_output_tokens": number,"p_problems": string,"p_result": string,"p_run_id": string,"p_signature": string,"p_status": string }; Returns: undefined
+                           },
 "finish_brief_copy_run":
 { Args: { "p_cost_usd_micro": number,"p_error_code": string,"p_input_tokens": number,"p_output_tokens": number,"p_problems": string,"p_run_id": string,"p_signature": string,"p_status": string,"p_variants": string }; Returns: undefined
                            },
@@ -1841,6 +1870,11 @@ isOneToOne: false
                            },
 "request_qa_fix":
 { Args: { "p_expected_revision": number,"p_review_id": string }; Returns: number
+                           },
+"reserve_image_analysis_run":
+{ Args: { "p_asset_id": string,"p_input_hash": string,"p_model": string,"p_provider": string,"p_signature": string,"p_signed_at": number }; Returns: {
+              "reused": boolean,"run_id": string
+            }[]
                            },
 "reserve_brief_copy_run":
 { Args: { "p_brief_id": string,"p_claim_ids": (string)[],"p_expected_revision": number,"p_input_hash": string,"p_model": string,"p_provider": string,"p_signature": string,"p_signed_at": number }; Returns: {

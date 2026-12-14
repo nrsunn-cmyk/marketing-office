@@ -176,6 +176,8 @@ export const LATER_TABLES = [
   "autokit_blog_post_categories",
   "autokit_blog_candidates",
   "autokit_blog_extension_tokens",
+  // 20261211010000_image_analysis(자료실 이미지 AI 분석 기록. 이미지 자체는 source_assets 파일로 백업한다)
+  "image_analysis_runs",
 ] as const;
 
 export const TABLES = [
