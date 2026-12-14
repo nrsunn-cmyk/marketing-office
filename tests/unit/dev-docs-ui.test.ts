@@ -15,10 +15,7 @@ describe("개발 문서 관리 화면", () => {
     for (const [f, s] of all) expect(s, f).not.toMatch(/dangerouslySetInnerHTML/);
   });
   it("관리자 탭 이름은 「개발 문서 관리」, 하위 일곱 메뉴 이름은 운영지침 그대로", () => {
-    // 업무실 머리는 「개발 문서 관리」, 관리자 콘솔은 설정 2줄째 「📚 개발 문서」(ADMIN-TOP-NAV-V2-01 인계서 이름)
-    const nav = readFileSync("src/app/_components/app-nav.tsx", "utf8");
-    expect(nav).toContain('href="/admin/dev-docs"');
-    expect(nav).toContain("<span>개발 문서 관리</span>");
+    // 관리자 머리 설정 2줄째 「📚 개발 문서」(ADMIN-TOP-NAV-V2-01 인계서 이름). 관리자는 업무실 화면에서도 이 머리를 본다(ADMIN-TOP-NAV-PERSIST-01)
     expect(readFileSync("src/app/admin/admin-subnav.tsx", "utf8")).toContain('{ href: "/admin/dev-docs", label: "개발 문서", icon: "📚" }');
     const c = readFileSync("src/features/dev-docs/contract.ts", "utf8");
     for (const label of ["한눈에 보기", "개발 진행 중", "개발완료", "개발승인 대기중", "개발 예정", "관리자 실행요청", "지침 관리"]) expect(c).toContain(`label: "${label}"`);

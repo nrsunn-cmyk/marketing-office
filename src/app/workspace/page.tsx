@@ -6,7 +6,7 @@ import { WorkspaceOverview } from "./workspace-overview";
 export default function WorkspacePage() {
   return (
     <>
-      <AppNav showDevelopmentDocs />
+      <AppNav />
       <main className={`${styles.page} ${styles.wide}`}>
         <Suspense
           fallback={

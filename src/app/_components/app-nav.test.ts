@@ -10,8 +10,8 @@ vi.mock("@/server/auth/session", () => ({ getSessionUser: vi.fn(async () => ({ u
 vi.mock("next/navigation", () => ({ usePathname: () => "/workspace", useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
-async function renderNav(showDevelopmentDocs: boolean) {
-  const stream = await renderToReadableStream(createElement(AppNav, { showDevelopmentDocs }));
+async function renderNav() {
+  const stream = await renderToReadableStream(createElement(AppNav));
   await stream.allReady;
   return new Response(stream).text();
 }
@@ -22,25 +22,33 @@ async function renderLinks(pathname: string) {
   return new Response(stream).text();
 }
 
-it("업무실에서는 관리자에게만 개발 문서 관리 메뉴를 표시한다", async () => {
+it("ADMIN-TOP-NAV-PERSIST-01: 업무실 화면에서도 관리자는 관리자 콘솔 머리(홈·업무·자동화·설정, 내 설정), 일반 사용자는 업무실 머리 그대로", async () => {
   vi.mocked(isAdmin).mockResolvedValue(false);
-  expect(await renderNav(true)).not.toContain('href="/admin/dev-docs"');
+  const normal = await renderNav();
+  expect(normal).not.toContain("data-admin-console");
+  expect(normal).not.toContain("admin-tools-subbar");
+  expect(normal).toContain("견적 현황");
+  expect(normal).toMatch(/href="\/settings"[^>]*>설정<\/a>/);
+  expect(normal).not.toContain('href="/admin/dev-docs"');
 
   vi.mocked(isAdmin).mockResolvedValue(true);
-  const html = await renderNav(true);
-  expect(html).toContain('href="/admin/dev-docs"');
-  expect(html).toContain("개발 문서 관리");
-  expect(await renderNav(false)).not.toContain('href="/admin/dev-docs"');
+  const html = await renderNav();
+  expect(html).toMatch(/<div data-theme="dark" data-admin-console="" class="[^"]*" style="display:contents"><header/);
+  expect(html).toContain(">홈</a>");
+  expect(html).toContain(">자동화</button>");
+  expect(html).toContain('id="admin-tools-subbar"');
+  expect(html).not.toContain("견적 현황");
+  expect(html).toMatch(/href="\/settings"[^>]*>내 설정<\/a>/);
 });
 
 it("ADMIN-NAV-IDENTITY-01: 관리자에게만 「설정」 왼쪽에 「관리자 / 이메일」, 전체 이메일은 글자와 title 에 남긴다", async () => {
   vi.mocked(isAdmin).mockResolvedValue(false);
-  const normal = await renderNav(false);
+  const normal = await renderNav();
   expect(normal).not.toContain("관리자</strong>");
   expect(normal).not.toContain("owner.very.long.address@nadaum.co.kr");
 
   vi.mocked(isAdmin).mockResolvedValue(true);
-  const html = await renderNav(false);
+  const html = await renderNav();
   expect(html).toContain("<strong>관리자</strong>");
   expect(html).toContain(">owner.very.long.address@nadaum.co.kr</span>");
   expect(html).toContain('title="관리자 owner.very.long.address@nadaum.co.kr"');
@@ -51,7 +59,7 @@ it("ADMIN-NAV-IDENTITY-01: 관리자에게만 「설정」 왼쪽에 「관리�
 
 it("관리자 머리글용 나다움 로고와 배지는 관리자 홈에 연결한다", async () => {
   vi.mocked(isAdmin).mockResolvedValue(true);
-  const html = await renderNav(false);
+  const html = await renderNav();
   expect(html).toMatch(/href="\/admin"[^>]*>.*?nadaum-logo\.svg.*?관리자 콘솔<\/span><\/a>/);
   expect(html).toContain("마케팅 업무실");
 });
@@ -76,7 +84,8 @@ it("ADMIN-TOP-NAV-V2-01: 관리자 콘솔 1줄째는 홈 → 업무 → 자동�
   expect(at(">자동화</button>")).toBeLessThan(at(">설정</button>"));
   for (const gone of ["견적 현황", "분석도구", "개발 문서 관리", 'href="/workspace"', "대시보드"]) expect(menu).not.toContain(gone);
   expect(html).toContain('id="admin-tools-subbar"');
-  const plain = await renderNav(true);
+  vi.mocked(isAdmin).mockResolvedValue(false);
+  const plain = await renderNav();
   expect(plain).not.toContain("admin-tools-subbar");
   expect(plain).toContain("견적 현황");
 });

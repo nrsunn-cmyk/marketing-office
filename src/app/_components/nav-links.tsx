@@ -43,7 +43,7 @@ export function ActiveNavLinks() {
 }
 
 /** 머리글의 '설정' 링크. 주 메뉴(6개)에는 넣지 않고, 설정 화면에 있을 때 현재 위치만 알린다(UI-NAV-02). */
-export function SettingsLink({ pathname }: { pathname: string | null }) {
+export function SettingsLink({ pathname, label = "설정" }: { pathname: string | null; label?: string }) {
   const active = pathname !== null && pathname.startsWith("/settings");
   return (
     <Link
@@ -51,11 +51,11 @@ export function SettingsLink({ pathname }: { pathname: string | null }) {
       className={active ? `${styles.secondaryButton} ${styles.settingsActive}` : styles.secondaryButton}
       aria-current={active ? "page" : undefined}
     >
-      설정
+      {label}
     </Link>
   );
 }
 
-export function ActiveSettingsLink() {
-  return <SettingsLink pathname={usePathname()} />;
+export function ActiveSettingsLink({ label }: { label?: string }) {
+  return <SettingsLink pathname={usePathname()} label={label} />;
 }
