@@ -1,7 +1,7 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type ComponentType, type ReactNode } from "react";
 import { AppNav } from "@/app/_components/app-nav";
 import styles from "@/app/ui.module.css";
-import { SideNav, type SideNavGroup } from "@/features/autokit/shared/side-nav";
+import { createSupabaseServerClient } from "@/server/supabase/server";
 import { AdminHeader, requireAdminOr404, type AdminHref } from "../admin-parts";
 
 type Props = {
@@ -10,14 +10,15 @@ type Props = {
   lead: string;
   notice: string;
   theme: string;
-  /** 원본 왼쪽 메뉴 제목 아래 한 줄 */
-  sub: string;
-  light?: boolean;
-  nav: readonly SideNavGroup[];
+  /** 원본 키트 사이드바(없으면 화면이 직접 그린다: 음악 분석 원본처럼) */
+  Sidebar?: ComponentType<{ userEmail: string }>;
+  /** 원본 (dashboard)/layout 바깥 틀과 본문 클래스 그대로 */
+  frame: string;
+  body: string;
   children: ReactNode;
 };
 
-/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 원본처럼 왼쪽 도구 메뉴 + 오른쪽 화면 */
+/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 원본 키트 레이아웃(왼쪽 사이드바 + 오른쪽 본문) */
 export function ToolShell(props: Props) {
   return (
     <>
@@ -37,14 +38,16 @@ export function ToolShell(props: Props) {
   );
 }
 
-async function Gate({ base, title, lead, notice, theme, sub, light, nav, children }: Props) {
+async function Gate({ base, title, lead, notice, theme, Sidebar, frame, body, children }: Props) {
   await requireAdminOr404();
+  const { data } = await (await createSupabaseServerClient()).auth.getUser();
   return (
     <>
       <AdminHeader current={base} title={title} lead={lead} notice={notice} />
-      <div className={`autokit ${theme} rounded-2xl p-3 sm:p-5 md:flex md:items-start md:gap-6 md:p-6`}>
-        <SideNav label={`${title} 메뉴`} title={title} sub={sub} light={light} groups={nav} />
-        <div className="min-w-0 flex-1">{children}</div>
+      {/* overflow-clip: 모서리만 자르고 스크롤 상자는 만들지 않아 원본 사이드바의 sticky 가 그대로 동작 */}
+      <div className={`autokit ${theme} overflow-clip rounded-2xl ${frame}`}>
+        {Sidebar && <Sidebar userEmail={data.user?.email ?? ""} />}
+        <div className={body}>{children}</div>
       </div>
     </>
   );

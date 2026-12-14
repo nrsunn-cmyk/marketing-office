@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Sidebar from "@/features/autokit/audio/components/layout/Sidebar";
 import AudioUploader from "./AudioUploader";
 import SpeechReportView from "./SpeechReportView";
 import MusicReportView from "./MusicReportView";
@@ -62,7 +63,7 @@ async function readJson(res: Response): Promise<any> {
   }
 }
 
-export default function AudioAnalyzerApp() {
+export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmail?: string | null }) {
   const [selectedMode, setSelectedMode] = useState<AnalysisMode>("auto");
   const [loading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState("");
@@ -152,9 +153,19 @@ export default function AudioAnalyzerApp() {
   };
 
   return (
-    <div className="font-sans">
+    <div className="flex min-h-screen flex-col bg-[#060911] text-slate-100 font-sans md:flex-row">
+      {/* 1. 좌측 사이버 네온 다크 사이드바(원본 그대로) */}
+      <Sidebar
+        userEmail={initialUserEmail ?? null}
+        selectedMode={selectedMode}
+        onSelectMode={setSelectedMode}
+        onOpenApiKey={() => setIsApiKeyOpen(true)}
+        onOpenGuide={() => setIsGuideOpen(true)}
+        hasResult={!!result}
+      />
+
       {/* 2. 중앙 메인 작업 영역 */}
-      <div className="flex flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* 상단 다크 콘솔 상태 바 */}
         <header className="min-h-14 flex-wrap gap-2 py-2 rounded-xl border-b border-[#1a2333] bg-[#0a0e19] px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-300">

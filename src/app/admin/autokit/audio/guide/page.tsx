@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Sidebar from "@/features/autokit/audio/components/layout/Sidebar";
 
 interface FaqItem {
   q: string;
@@ -53,7 +54,12 @@ export default function GuidePage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div className="font-sans">
+    <div className="flex min-h-screen flex-col bg-[#060911] text-slate-100 font-sans md:flex-row">
+      {/* 1. 사이드바(원본 그대로: 가이드에서는 계정 「회원」, 분석 방식 버튼은 동작 없음) */}
+      <Sidebar userEmail="회원" selectedMode="auto" onSelectMode={() => {}} onOpenApiKey={() => {}} />
+
+      {/* 2. 가이드북 메인 본문 */}
+      <div className="min-w-0 flex-1 p-4 md:p-8">
       {/* 2. 가이드북 메인 본문 */}
       <div>
         <div className="mx-auto max-w-5xl w-full space-y-10 pb-16">
@@ -287,6 +293,7 @@ export default function GuidePage() {
           </section>
 
         </div>
+      </div>
       </div>
     </div>
   );
