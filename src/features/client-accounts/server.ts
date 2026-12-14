@@ -132,6 +132,8 @@ export async function myClientAccount(): Promise<{ client: boolean; displayName:
 // ─────────────── 고객(/my) ───────────────
 
 export const CLIENT_SUSPENDED_MSG = "이용이 멈춘 계정입니다. 나다움에 문의해 주세요.";
+/** 탈퇴한 계정이 로그인하면 로그인 서버가 user_banned 로 거절한다(관리자 정지는 로그인 서버에서 막지 않는다, FLOW-D-WITHDRAW-01) */
+export const CLIENT_WITHDRAWN_MSG = "탈퇴한 계정입니다. 다시 이용하려면 나다움에 문의해 주세요.";
 export type ClientFailReason = FeedbackFailReason | "not_client" | "suspended" | "stale_text";
 export type ClientFail = { ok: false; reason: ClientFailReason; message: string };
 const MSG: Record<ClientFailReason, string> = {
@@ -287,7 +289,10 @@ export interface ClientAccountRow {
   displayName: string;
   linkedAt: string;
   unlinkedAt: string | null;
+  /** 정지 기록이 있음(관리자 정지·이용 종료 모두) */
   suspended: boolean;
+  /** 고객이 직접 이용 종료(탈퇴). 화면은 이 값이 true 면 「정지」 대신 이용 종료로 보여 준다 */
+  withdrawn: boolean;
 }
 export interface ClientInviteRow {
   id: string;
@@ -306,7 +311,7 @@ export async function adminListClientAccounts(inquiryId: string): Promise<Result
   return ok({
     accounts: arr(d.accounts).map((a) => ({
       userId: String(a.user_id), emailMasked: String(a.email_masked ?? ""), displayName: String(a.display_name ?? ""),
-      linkedAt: String(a.linked_at ?? ""), unlinkedAt: str(a.unlinked_at), suspended: a.suspended === true,
+      linkedAt: String(a.linked_at ?? ""), unlinkedAt: str(a.unlinked_at), suspended: a.suspended === true, withdrawn: a.withdrawn === true,
     })),
     invites: arr(d.invites).map((v) => ({
       id: String(v.id), emailMasked: String(v.email_masked ?? ""), status: st(v.status), expiresAt: String(v.expires_at ?? ""),
@@ -319,4 +324,11 @@ export async function adminUnlinkClientAccount(userId: string, inquiryId: string
   if (!UUID.test(userId) || !UUID.test(inquiryId)) return NOT_FOUND();
   const { error } = await call("admin_unlink_client_account", { p_user_id: userId, p_inquiry_id: inquiryId });
   return error ? adminFail("adminUnlinkClientAccount", error) : ok(null);
+}
+
+/** 고객 탈퇴 = 이용 종료(FLOW-D-WITHDRAW-01). 지우지 않고 막는다. 10분 안에 비밀번호로 로그인한 세션이어야 한다(auth-actions 의 clientWithdrawAction) */
+export async function withdrawMyClientAccount(email: string): Promise<boolean> {
+  const { error } = await call("withdraw_my_client_account", { p_email: email });
+  if (error) console.error("[withdrawMyClientAccount]", error.code ?? "UNKNOWN");
+  return !error;
 }

@@ -23,7 +23,7 @@ export interface NotifyItem {
   summary: string;
   receivedAt: string;
   /** 새 상담(기본) 또는 고객 의견 묶음(FLOW-C, 20261211001000) */
-  kind?: "inquiry_new" | "client_feedback";
+  kind?: "inquiry_new" | "client_feedback" | "client_update";
   /** 고객 의견 묶음의 건수 */
   itemCount?: number;
 }
@@ -64,6 +64,11 @@ export function buildMessage(item: NotifyItem, env: Env = process.env) {
       sms: `[나다움] ${item.refCode} 고객 의견 ${n}건. 관리자 화면에서 확인해 주세요.`,
       kakaoVariables: null,
     };
+  }
+  if (item.kind === "client_update") {
+    // 고객에게 가는 문자(20261211019000). 이름·소식 내용·금액은 넣지 않는다. 단문 90바이트에 맞추려고 https:// 는 뺀다
+    const sms = `[나다움] ${item.refCode} 진행 소식이 있습니다. ${v(env, "NEXT_PUBLIC_SITE_URL").replace(/^https?:\/\/|\/+$/g, "")}/progress`;
+    return { subject: sms, text: sms, sms, kakaoVariables: null };
   }
   const svc = item.summary || "—";
   return {

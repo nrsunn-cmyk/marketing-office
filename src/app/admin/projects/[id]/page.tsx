@@ -37,6 +37,7 @@ import {
   setStageAction,
   unhideRecordAction,
 } from "../actions";
+import { ClientNoticeCard } from "../client-notice-card";
 import { ItemFileControls } from "../item-file";
 import { projectsHref, StageBadge, StageStepper } from "../project-parts";
 import pr from "../projects.module.css";
@@ -120,6 +121,9 @@ async function Body({ params, searchParams }: { params: PageProps<"/admin/projec
         </div>
         <div>
           <StageCard p={p} />
+          <Suspense fallback={null}>
+            <ClientNoticeCard projectId={p.id} />
+          </Suspense>
           <ProjectCard p={p} />
         </div>
       </div>

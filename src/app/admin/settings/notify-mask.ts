@@ -19,7 +19,7 @@ export function maskPhone(s: string): string {
   return d.length >= 10 ? `${d.slice(0, 3)}-****-${d.slice(-4)}` : `****-${d.slice(-4)}`;
 }
 
-export const maskRecipient = (channel: NotifyRow["channel"], s: string) => (channel === "email" ? maskEmail(s) : maskPhone(s));
+export const maskRecipient = (channel: NotifyRow["channel"], s: string) => (channel === "client_sms" ? s : channel === "email" ? maskEmail(s) : maskPhone(s)); // client_sms 는 이미 「고객」
 
 /** 카드에 보일 받는 사람 한 줄: 첫 사람만 가려 보이고 나머지는 「외 n명」 */
 export function maskList(kind: "email" | "phone", list: string[]): string {
@@ -38,4 +38,4 @@ export const NOTIFY_STATUS: Record<NotifyRow["status"], { label: string; tone: B
   failed: { label: "실패", tone: "err" },
 };
 
-export const NOTIFY_CHANNEL_NAME: Record<NotifyRow["channel"], string> = { email: "메일", sms: "문자", kakao: "카카오톡" };
+export const NOTIFY_CHANNEL_NAME: Record<NotifyRow["channel"], string> = { email: "메일", sms: "문자", kakao: "카카오톡", client_sms: "고객 문자" };

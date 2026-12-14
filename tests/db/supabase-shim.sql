@@ -11,7 +11,20 @@ create table auth.users (
   -- 실제 Supabase auth.users 에도 있는 열(관리자 목록 ADMIN-IMPL-01 이 읽는다)
   created_at         timestamptz default now(),
   last_sign_in_at    timestamptz,
-  email_confirmed_at timestamptz
+  email_confirmed_at timestamptz,
+  banned_until       timestamptz
+);
+-- 실제 GoTrue 표의 일부(FLOW-D-WITHDRAW-01 이 탈퇴 때 세션을 지운다). 갱신 토큰은 세션에 딸려 지워진다
+create table auth.sessions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz default now()
+);
+create table auth.refresh_tokens (
+  id         bigserial primary key,
+  token      varchar(255),
+  user_id    varchar(255),
+  session_id uuid references auth.sessions (id) on delete cascade
 );
 
 -- Supabase의 auth.uid()와 같은 방식으로 JWT의 sub를 읽는다

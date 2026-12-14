@@ -27,6 +27,8 @@ export interface DispatchResult {
 export async function dispatchNotifications(opts: { limit?: number; env?: Record<string, string | undefined>; fetcher?: Fetcher } = {}): Promise<DispatchResult> {
   const env = opts.env ?? process.env;
   const channels = readyChannels(env);
+  // client_sms: 고객에게 가는 문자(관리자가 「보내기」를 누른 것만 대기열에 있다, 20261211019000)
+  const claim = channels.includes("sms") ? [...channels, "client_sms"] : channels;
   const key = (env.PUBLIC_INQUIRY_SIGNING_KEY ?? signingKey()).trim();
   if (!key) return { claimed: 0, sent: 0, failed: 0, channels, skipped: "no_signing_key" };
   if (channels.length === 0) return { claimed: 0, sent: 0, failed: 0, channels, skipped: "no_channel" };
@@ -36,11 +38,11 @@ export async function dispatchNotifications(opts: { limit?: number; env?: Record
   const at = Date.now();
   const nonce = randomUUID();
   const { data, error } = await sb.rpc("notify_claim", {
-    p_channels: channels,
+    p_channels: claim,
     p_limit: limit,
     p_signed_at: at,
     p_nonce: nonce,
-    p_signature: sign(key, `notify_claim|${at}|${nonce}|${channels.join(",")}|${limit}`),
+    p_signature: sign(key, `notify_claim|${at}|${nonce}|${claim.join(",")}|${limit}`),
   });
   if (error) {
     console.error("[dispatchNotifications]", error.code ?? "UNKNOWN");
@@ -50,10 +52,11 @@ export async function dispatchNotifications(opts: { limit?: number; env?: Record
   let sent = 0;
   let failed = 0;
   for (const r of rows) {
+    const toClient = r.channel === "client_sms";
     const err = await sendOne(
       {
-        channel: r.channel as NotifyChannel, recipient: String(r.recipient), refCode: String(r.ref_code), summary: String(r.summary ?? ""), receivedAt: String(r.received_at),
-        kind: r.kind === "client_feedback" ? "client_feedback" : "inquiry_new", itemCount: Number(r.item_count ?? 1),
+        channel: toClient ? "sms" : (r.channel as NotifyChannel), recipient: String(r.recipient), refCode: String(r.ref_code), summary: String(r.summary ?? ""), receivedAt: String(r.received_at),
+        kind: toClient ? "client_update" : r.kind === "client_feedback" ? "client_feedback" : "inquiry_new", itemCount: Number(r.item_count ?? 1),
       },
       { env, fetcher: opts.fetcher },
     );

@@ -32,6 +32,8 @@ export function ClientInvitePanel({
   unlinkAction: Action;
 }) {
   const linked = (data?.accounts ?? []).filter((a) => !a.unlinkedAt);
+  // NOTICE-WITHDRAWN-FE(AGY 1안): 탈퇴 계정은 연결을 끊은 뒤에도 「이용 종료」로 남겨 보인다(동작 없음, 연결 수에는 안 셈)
+  const endedUnlinked = (data?.accounts ?? []).filter((a) => a.unlinkedAt && a.withdrawn);
   const open = (data?.invites ?? []).filter((v) => v.status === "open");
   const full = linked.length >= CLIENT_ACCOUNT_MAX;
   return (
@@ -56,7 +58,7 @@ export function ClientInvitePanel({
               <h4 className={c.heading}>연결된 고객 계정</h4>
               <span className={`${c.badge} ${full ? c.red : c.green}`}>{full ? `${linked.length} / ${CLIENT_ACCOUNT_MAX}개 (상한 도달)` : `${linked.length} / ${CLIENT_ACCOUNT_MAX}개 연결됨`}</span>
             </div>
-            {linked.length === 0 ? (
+            {linked.length === 0 && endedUnlinked.length === 0 ? (
               <p className={styles.muted}>연결된 고객 계정이 없습니다.</p>
             ) : (
               <ul className={c.list}>
@@ -64,14 +66,17 @@ export function ClientInvitePanel({
                   <li key={a.userId} className={c.item}>
                     <div className={c.head}>
                       <bdi className={c.name}>{a.displayName || "이름 없음"}</bdi>
-                      <span className={`${c.badge} ${a.suspended ? c.red : c.green}`}>{a.suspended ? "정지" : "활성"}</span>
+                      <span className={`${c.badge} ${a.suspended ? c.red : c.green}`}>{a.withdrawn ? "이용 종료" : a.suspended ? "정지" : "활성"}</span>
                     </div>
                     <p className={styles.muted}>
                       {a.emailMasked} · {kstDate(a.linkedAt)} 연결
                     </p>
-                    <Link href="/admin#admin-suspend" className={styles.secondaryButton}>
-                      {a.suspended ? "계정 정지 풀기" : "계정 정지"}
-                    </Link>
+                    {/* 탈퇴 계정은 정지 풀기로 되살릴 수 없다(admin_resume_account 가 거절, Backend Q3) */}
+                    {!a.withdrawn && (
+                      <Link href="/admin#admin-suspend" className={styles.secondaryButton}>
+                        {a.suspended ? "계정 정지 풀기" : "계정 정지"}
+                      </Link>
+                    )}
                     <details className={ad.noteDelete}>
                       <summary>연결 끊기</summary>
                       <p className={styles.muted}>이 계정으로는 이 의뢰를 더 볼 수 없게 됩니다. 정말 끊을까요?</p>
@@ -80,6 +85,17 @@ export function ClientInvitePanel({
                         <input type="hidden" name="userId" value={a.userId} />
                       </ActionForm>
                     </details>
+                  </li>
+                ))}
+                {endedUnlinked.map((a) => (
+                  <li key={a.userId} className={c.item}>
+                    <div className={c.head}>
+                      <bdi className={c.name}>{a.displayName || "이름 없음"}</bdi>
+                      <span className={`${c.badge} ${c.red}`}>이용 종료</span>
+                    </div>
+                    <p className={styles.muted}>
+                      {a.emailMasked} · {kstDate(a.unlinkedAt)} 연결 해제됨
+                    </p>
                   </li>
                 ))}
               </ul>

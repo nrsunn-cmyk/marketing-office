@@ -49,8 +49,9 @@ export const isPublicInquiryStatus = (v: unknown): v is PublicInquiryStatus =>
 /**
  * 개인정보 동의 문구의 판. 동의 문구(목적·항목·보유 기간)를 바꾸면 이 값을 바꾼다 — 접수마다 함께 저장한다.
  * v2(2026-11-24): 보유 기간 「관리자 삭제 시까지 보관」(주인님 결정, INQUIRY-ADMIN-DELETE-SPEC-01). 문구는 brand-copy.ts.
+ * v3(2026-12-11): 목적에 「진행 상황 안내」(주인님 승인, CONSENT-V3-01). migration 20261211016000 이 먼저 운영에 있어야 한다.
  */
-export const PUBLIC_INQUIRY_CONSENT_VERSION = "privacy-v2-20261124";
+export const PUBLIC_INQUIRY_CONSENT_VERSION = "privacy-v3-20261211";
 
 /** 화면이 넘기는 입력(Front ContactInput 과 같은 모양) */
 export interface PublicInquiryInput {
