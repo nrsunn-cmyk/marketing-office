@@ -28,7 +28,7 @@ export async function adminMetadata(title: string): Promise<Metadata> {
 
 /* 관리자 메뉴(주 메뉴 단추·2줄째 서브 바)는 admin-subnav.tsx(ADMIN-TOP-TOOLS-SUBTAB-01) */
 
-export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/legal" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video";
+export type AdminHref = "/admin?view=accounts" | "/admin" | "/admin/usage" | "/admin/audit" | "/admin/p3" | "/admin/p4" | "/admin/inquiries" | "/admin/projects" | "/admin/works" | "/admin/settings" | "/admin/legal" | "/admin/ops" | "/admin/dev-docs" | "/admin/autokit/threads" | "/admin/autokit/insta" | "/admin/autokit/blog" | "/admin/autokit/image" | "/admin/autokit/audio" | "/admin/autokit/video" | "/admin/autokit/wordpress";
 
 /**
  * ADMIN-INQUIRY-BADGE-01(UX-SCENARIO-AUDIT-03 H2, AGY 배지 규격): 신규 건수를 한 요청에서 한 번만 읽는다.

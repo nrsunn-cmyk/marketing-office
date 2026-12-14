@@ -945,3 +945,75 @@
 .autokit :is(.bg-amber-50, .bg-yellow-50) {
   background-color: #302317 !important;
 }
+
+/* 워드프레스(AUTOKIT-WP-01): 원본 globals.css(하늘·남색 밝은 톤)의 변수·카드·발사대·버튼·태그·본문 미리보기 규칙을 이 도구 안에만 둔다.
+ * 자동화 도구 공통 다크에 맞춰 남색 다크 톤으로 옮기고(카드 #12243d·흰 제목·#e6eef8 본문·#a9bcd4 보조·#93c5fd 링크),
+ * 원본의 밝은 바탕·어두운 글자 클래스는 남색 카드·밝은 글자로 바꾼다(기능·마크업 그대로). 남색 사이드바의 흰 활성 항목은 원본 그대로 둔다. */
+.autokit.ak-wp {
+  color-scheme: dark;
+  background: #0b1a2e;
+  color: #e6eef8;
+  font-family: Pretendard, "Noto Sans KR", -apple-system, "Segoe UI", sans-serif;
+  --background: #0b1a2e; --foreground: #e6eef8; --muted: #a9bcd4; --surface: #12243d; --surface-soft: #182e4b; --border: #2b4566;
+  --navy: #e6eef8; --wp: #72aee6; --blogger: #ff9d45; --launch: #16a34a; --danger: #dc2626;
+
+  & .lp-card { background: var(--surface); border-radius: 22px; padding: 20px; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35); }
+  & .lp-pad { border-radius: 26px; padding: 22px; color: #fff; }
+  & .lp-pad-wp { background: linear-gradient(135deg, #2271b1, #0f4c81); }
+  & .lp-pad-blogger { background: linear-gradient(135deg, #e06d0c, #b54708); }
+  & .lp-pad-off { background: linear-gradient(135deg, #475569, #334155); }
+  & .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--launch); color: #fff; padding: 12px 22px; border-radius: 14px; font-weight: 900; box-shadow: 0 6px 0 #0f7a36; transition: transform 0.08s, box-shadow 0.08s; }
+  & .lp-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f7a36; }
+  & .lp-btn-ghost { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); color: var(--navy); padding: 10px 18px; border-radius: 14px; font-weight: 800; box-shadow: 0 0 0 2px #72aee6 inset; }
+  & .lp-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; color: #fff; }
+  & .lp-tag-wp { background: #2271b1; }
+  & .lp-tag-blogger { background: #c2410c; }
+  & .lp-tag-ok { background: #15803d; }
+  & .lp-tag-warn { background: var(--danger); }
+  & .lp-tag-idle { background: #64748b; }
+  & .lp-count { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; font-weight: 900; }
+  & .wba-article { line-height: 1.85; font-size: 15px; color: #e6eef8; }
+  & .wba-article h2 { font-size: 21px; font-weight: 900; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
+  & .wba-article h3 { font-size: 17px; font-weight: 800; margin: 20px 0 8px; }
+  & .wba-article p { margin: 10px 0; }
+  & .wba-article :is(ul, ol) { margin: 10px 0 10px 22px; list-style: disc; }
+  & .wba-article ol { list-style: decimal; }
+  & .wba-article blockquote { margin: 14px 0; padding: 10px 14px; border-left: 4px solid var(--wp); background: var(--surface-soft); border-radius: 0 12px 12px 0; }
+  & .wba-article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  & .wba-article :is(th, td) { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  & .wba-article img { max-width: 100%; border-radius: 14px; }
+  & .wba-article a { color: var(--wp); text-decoration: underline; }
+
+  & :is(.bg-white, .bg-slate-50, .bg-neutral-50, [class*="bg-neutral-50/"]) { background-color: #12243d !important; }
+  & :is(.bg-slate-100, .bg-slate-200, [class*="bg-slate-200/"], .bg-neutral-100, .bg-neutral-200) { background-color: #182e4b !important; }
+  & :is(.hover\:bg-white:hover, .focus\:bg-white:focus, .hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-200:hover, .hover\:bg-neutral-50:hover, .hover\:bg-neutral-100:hover, .hover\:bg-neutral-200:hover) { background-color: #203a5c !important; }
+  & :is(.bg-blue-50, [class*="bg-blue-50/"], .bg-blue-100, .bg-sky-50, .bg-indigo-50) { background-color: rgba(114, 174, 230, 0.14) !important; }
+  & :is(.hover\:bg-blue-50:hover, .hover\:bg-sky-100:hover) { background-color: rgba(114, 174, 230, 0.24) !important; }
+  & :is(.bg-amber-50, [class*="bg-amber-50/"], .bg-amber-100) { background-color: rgba(245, 158, 11, 0.14) !important; }
+  & :is(.bg-red-50, .bg-rose-50) { background-color: rgba(244, 63, 94, 0.14) !important; }
+  & :is(.hover\:bg-red-50:hover, .hover\:bg-rose-100:hover) { background-color: rgba(244, 63, 94, 0.24) !important; }
+  & :is(.bg-green-50, .bg-emerald-100) { background-color: rgba(52, 211, 153, 0.14) !important; }
+  & .hover\:bg-green-100:hover { background-color: rgba(52, 211, 153, 0.24) !important; }
+  & :is(.border-neutral-100, .border-neutral-200, .border-slate-200) { border-color: #2b4566 !important; }
+  & :is(.border-slate-300, .border-neutral-300) { border-color: #36557a !important; }
+  & :is(.border-blue-200, .border-blue-300, .border-sky-200, .border-sky-300) { border-color: rgba(114, 174, 230, 0.38) !important; }
+  & :is(.border-green-200, .border-green-300) { border-color: rgba(52, 211, 153, 0.38) !important; }
+  & :is(.border-red-200, .border-red-300, .border-rose-200) { border-color: rgba(244, 63, 94, 0.38) !important; }
+  & :is(.border-amber-200, [class*="border-amber-200/"], .border-amber-300) { border-color: rgba(245, 158, 11, 0.38) !important; }
+  & :is(.text-black, .text-slate-900, .text-neutral-900, .text-neutral-800, .hover\:text-neutral-900:hover, .hover\:text-black:hover) { color: #ffffff !important; }
+  & :is(.text-slate-700, .text-slate-600, .text-neutral-700, .text-neutral-600) { color: #e6eef8 !important; }
+  & :is(.text-slate-500, .text-slate-400, .text-neutral-500, .text-neutral-400) { color: #a9bcd4 !important; }
+  & :is(.text-blue-700, .text-blue-800, .text-blue-900, .text-sky-700, .text-indigo-600, .hover\:text-blue-700:hover) { color: #93c5fd !important; }
+  & :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-600, .hover\:text-red-600:hover) { color: #fda4af !important; }
+  & :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900, .text-emerald-700, .text-emerald-800) { color: #6ee7b7 !important; }
+  & :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950) { color: #fcd34d !important; }
+  & :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) { background-color: #0d1f35 !important; color: #e6eef8 !important; border-color: #36557a !important; }
+  & :is(input, textarea)::placeholder { color: #7f93ad !important; }
+  & .text-\[\#0f2a4a\] { color: #ffffff !important; }
+  & .text-\[\#1a0dab\] { color: #8ab4f8 !important; } /* 구글 검색 미리보기 제목(구글 다크 모드 색) */
+
+  /* 원본 남색 사이드바(넓은 화면 aside·휴대폰 위 막대 header)의 흰 활성 항목은 원본 그대로 */
+  & :is(aside, header) .bg-white { background-color: #ffffff !important; }
+  & :is(aside, header) .bg-white .text-slate-500 { color: #64748b !important; }
+  & :is(aside, header) .text-\[\#0f2a4a\] { color: #0f2a4a !important; }
+}

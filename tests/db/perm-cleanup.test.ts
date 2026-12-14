@@ -43,6 +43,10 @@ const APP_DIRECT_WRITES: Record<string, string[]> = {
   autokit_threads_candidates: ["DELETE", "INSERT", "UPDATE"],
   autokit_threads_categories: ["DELETE", "INSERT", "UPDATE"],
   autokit_threads_posts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_wp_accounts: ["DELETE", "INSERT", "UPDATE"],
+  autokit_wp_categories: ["DELETE", "INSERT", "UPDATE"],
+  autokit_wp_materials: ["DELETE", "INSERT", "UPDATE"],
+  autokit_wp_posts: ["DELETE", "INSERT", "UPDATE"],
 };
 
 describe("authenticated 쓰기 권한", () => {
