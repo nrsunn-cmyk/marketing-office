@@ -70,7 +70,7 @@ describe("관리자 나다움 테마", () => {
     expect(image).toContain('aria-label="자동화 메뉴"');
     expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video", "/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog", "/admin/autokit/tistory", "/admin/autokit/wordpress"]);
     expect(image.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(image.match(/aria-disabled="true"/g)).toHaveLength(1);
+    expect(image.match(/aria-disabled="true"/g)).toBeNull(); // 티스토리·워드프레스 열림: 준비 중 탭 없음
     expect(image).toContain("티스토리");
     expect(image).toContain("워드프레스");
     const work = renderToString(createElement(AdminSubnav, { pathname: "/admin/p4", accounts: false }));

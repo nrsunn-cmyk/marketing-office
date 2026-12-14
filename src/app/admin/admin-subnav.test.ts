@@ -57,7 +57,7 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     expect([...groups[0][0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video"]);
     expect(groups[1][0]).toMatch(/class="tabs segment segmentPublish"/);
     expect(groups[1][0]).toContain("네이버 블로그");
-    expect(groups[1][0].match(/aria-disabled="true"/g)).toHaveLength(1);
+    expect(groups[1][0].match(/aria-disabled="true"/g)).toBeNull(); // 티스토리·워드프레스 열림: 준비 중 탭 없음
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(renderToString(createElement(AdminSubnav, { pathname: "/admin/ops", accounts: false }))).not.toContain('role="group"');
   });
