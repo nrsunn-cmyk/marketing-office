@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const noStore = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
   if (!r.ok) {
     const code = r.code === "NOT_FOUND" ? 404 : r.code === "VALIDATION" ? 400 : 500;
-    return new Response(`${r.message}\n\n공개 상담 화면(/admin/inquiries)으로 돌아가 조건을 고쳐 주세요.`, {
+    return new Response(`${r.message}\n\n상담 신청 화면(/admin/inquiries)으로 돌아가 조건을 고쳐 주세요.`, {
       status: code,
       headers: { ...noStore, "content-type": "text/plain; charset=utf-8" },
     });

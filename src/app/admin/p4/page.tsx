@@ -7,7 +7,7 @@ import { AdminHeader, adminMetadata, kstDateTime, requireAdminOr404, shortId, Ta
 import ad from "../admin.module.css";
 import { blockedText, chipText, outputText, statusChips, totals, type ChipTone } from "./p4-execution-view";
 
-export const generateMetadata = () => adminMetadata("게시·성과 관리");
+export const generateMetadata = () => adminMetadata("게시·성과 현황");
 
 const TONE: Record<ChipTone, string> = { info: styles.pillInfo, warning: styles.pillWarning, danger: styles.pillDanger, neutral: styles.pillNeutral };
 
@@ -45,7 +45,7 @@ async function Execution() {
     <>
       <AdminHeader
         current="/admin/p4"
-        title="게시·성과 관리"
+        title="게시·성과 현황"
         lead="업무실·프로젝트별 게시 실행의 승인·대기·차단·완료 상태와 티스토리 수동 게시 기록, 입력된 성과 건수와 최근 활동을 보여줍니다. 게시 주소·콘텐츠 본문·개인정보는 표시하지 않습니다."
       />
 

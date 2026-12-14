@@ -40,13 +40,18 @@ describe("관리자 나다움 테마", () => {
   });
 
   it("대시보드의 하위 메뉴 7개와 현재 페이지를 표시한다", () => {
-    const html = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 관리", lead: "설명" }));
+    const html = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 현황", lead: "설명" }));
     expect(html).toContain('aria-label="대시보드 하위 메뉴"');
     expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
       "/admin", "/admin?view=accounts", "/admin/settings", "/admin/ops",
       "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4",
     ]);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toContain("업무실 계정");
+    expect(html).toContain("활동 기록");
+    expect(html).toContain("AI 사용량·비용");
+    expect(html).toContain("게시·성과 현황");
+    expect(html).toContain("접수 설정");
     expect(html).toContain("? 기능 안내");
     expect(html).not.toContain("관리자 콘솔");
   });
@@ -60,6 +65,7 @@ describe("관리자 나다움 테마", () => {
       expect(html).not.toContain('href="' + href + '"');
     }
     expect(html).toContain('href="/admin/autokit/image"');
+    expect(html).toContain("이미지 분석");
     expect(html).toContain('href="/admin/autokit/threads"');
     expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);

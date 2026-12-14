@@ -27,9 +27,9 @@ import { dockerPortLookup, preflight, SHARED_PROJECT_IDS } from "./stack-guard";
 test.describe.configure({ mode: "serial" });
 
 const PAGES = [
-  { path: "/admin", h1: "가입자·업무실" },
-  { path: "/admin/usage", h1: "이용 현황" },
-  { path: "/admin/audit", h1: "감사 기록" },
+  { path: "/admin?view=accounts", h1: "업무실 계정" },
+  { path: "/admin/usage", h1: "AI 사용량·비용" },
+  { path: "/admin/audit", h1: "활동 기록" },
 ] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -145,14 +145,15 @@ test.describe("M2 관리자", () => {
     expect(adminRows()).toBe("0");
   });
 
-  test("가입자·업무실: 시험 계정 줄, 안내, 허용 명단 추가·빼기 말고는 쓰기 단추 없음, 메뉴에 없음", async ({ page, baseURL }) => {
+  test("업무실 계정: 시험 계정 줄, 안내, 허용 명단 추가·빼기 말고는 쓰기 단추 없음, 메뉴에 없음", async ({ page, baseURL }) => {
     await signIn(page, baseURL!);
-    await page.goto("/admin");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("가입자·업무실");
+    await page.goto("/admin?view=accounts");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("업무실 계정");
     await expect(page).toHaveTitle(/관리자/);
     await expect(page.getByRole("note").filter({ hasText: "가입 허용 명단에 이메일을 넣거나 뺄 수 있습니다." })).toBeVisible(); // ADMIN-BATCH1-UI-01 D1
     const nav = page.getByRole("navigation", { name: "관리자 화면" });
-    await expect(nav.getByRole("link", { name: "가입자·업무실" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "업무실 계정" })).toHaveAttribute("href", "/admin?view=accounts");
+    await expect(nav.getByRole("link", { name: "업무실 계정" })).toHaveAttribute("aria-current", "page");
     const row = page.getByRole("region", { name: /가입자 목록/ }).getByRole("row").filter({ hasText: ACCOUNT.email });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("초기 설정 전"); // 이 계정은 업무실을 만들지 않는다
@@ -165,10 +166,10 @@ test.describe("M2 관리자", () => {
     await expect(page.getByRole("banner").getByRole("link", { name: /관리자/ })).toHaveCount(0); // 메뉴에 넣지 않음
   });
 
-  test("이용 현황: 최근 30일 바로가기 → 기간 주소·합계, 직접 기간 지정", async ({ page, baseURL }) => {
+  test("AI 사용량·비용: 최근 30일 바로가기 → 기간 주소·합계, 직접 기간 지정", async ({ page, baseURL }) => {
     await signIn(page, baseURL!);
     await page.goto("/admin/usage");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("이용 현황");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI 사용량·비용");
     await page.getByRole("link", { name: "최근 30일" }).click();
     await expect(page).toHaveURL(/\/admin\/usage\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/);
     await expect(page.getByRole("link", { name: "최근 30일" })).toHaveAttribute("aria-current", "true");
@@ -184,11 +185,11 @@ test.describe("M2 관리자", () => {
     await expect(page.getByRole("heading", { level: 2, name: "2026-01-01 ~ 2026-01-02" })).toBeVisible();
   });
 
-  test("감사 기록: 동작 조건으로 거르기, 잘못된 업무실 id 는 알리고 빼기, 조건 지우기", async ({ page, baseURL }) => {
+  test("활동 기록: 동작 조건으로 거르기, 잘못된 업무실 id 는 알리고 빼기, 조건 지우기", async ({ page, baseURL }) => {
     await signIn(page, baseURL!);
     await page.goto("/admin/audit?action=create");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("감사 기록");
-    const table = page.getByRole("region", { name: /감사 기록/ });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("활동 기록");
+    const table = page.getByRole("region", { name: /활동 기록/ });
     if ((await table.count()) > 0) {
       const actions = await table.locator("td[data-label='동작']").allTextContents();
       expect(new Set(actions)).toEqual(new Set(["create"]));
@@ -208,7 +209,7 @@ test.describe("M2 관리자", () => {
     const before = await count();
     await signIn(page, baseURL!);
     await page.goto("/admin/usage");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("이용 현황");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI 사용량·비용");
     await expect.poll(count).toBeGreaterThan(before);
   });
 });

@@ -34,13 +34,13 @@ export async function adminMetadata(title: string): Promise<Metadata> {
 type NavItem = { href: string; label: string };
 const DASHBOARD_TABS: readonly NavItem[] = [
   { href: "/admin", label: "대시보드" },
-  { href: "/admin?view=accounts", label: "가입자·업무실" },
+  { href: "/admin?view=accounts", label: "업무실 계정" },
   { href: "/admin/settings", label: "접수 설정" },
   { href: "/admin/ops", label: "운영 상태" },
-  { href: "/admin/audit", label: "감사 기록" },
-  { href: "/admin/usage", label: "이용 현황" },
+  { href: "/admin/audit", label: "활동 기록" },
+  { href: "/admin/usage", label: "AI 사용량·비용" },
   { href: "/admin/p3", label: "콘텐츠 제작 현황" },
-  { href: "/admin/p4", label: "게시·성과 관리" },
+  { href: "/admin/p4", label: "게시·성과 현황" },
 ];
 const PUBLISH_TOOLS: readonly NavItem[] = [
   { label: "쓰레드", href: "/admin/autokit/threads" },
@@ -62,8 +62,8 @@ export const ADMIN_PURPOSE: Record<Exclude<AdminHref, "/admin?view=accounts">, s
   "/admin/projects": "의뢰받은 건의 7단계 진행 상황을 관리하고, 고객에게 공유할 자료와 중간 결과물을 올립니다.",
   "/admin/works": "완료된 의뢰에서 공개 사례 초안을 만들고, 고객 공개 동의를 받은 뒤 공개 포트폴리오(/works·홈)에 게시하거나 즉시 내립니다.",
   // ADMIN-HOME-TODAY-01(AGY 인계 1절, 카드 이름은 Codex 판단 '오늘까지 연락할 상담')
-  "/admin": "오늘 먼저 확인해야 할 새 상담·오늘까지 연락할 상담·3일 넘게 멈춘 의뢰를 처리하고, 가입자·업무실 현황을 관리합니다.",
-  "/admin/settings": "공개 상담 접수 켜기/끄기, 대표 전화번호, 새 상담 도착 시 받을 알림 채널을 설정합니다.",
+  "/admin": "오늘 먼저 확인해야 할 새 상담·오늘까지 연락할 상담·3일 넘게 멈춘 의뢰를 처리하고, 업무실 계정 현황을 관리합니다.",
+  "/admin/settings": "상담 신청 접수 켜기/끄기, 대표 전화번호, 새 상담 도착 시 받을 알림 채널을 설정합니다.",
   "/admin/ops": "상담 접수(서명 키)·예약 작업·계정·DB 버전을 한눈에 점검하고, 대기 중인 알림을 즉시 발송할 수 있습니다.",
   "/admin/audit": "생성·수정·승인·열람·삭제 등 전체 활동 기록을 기간·동작 이름·업무실별로 최신 순 조회합니다.",
   "/admin/usage": "기간별 업무실의 작업·결과물·브리프·AI 문구·자료 수와 AI 실행 횟수·예상 비용·월 상한(80% 경고)을 확인합니다.",

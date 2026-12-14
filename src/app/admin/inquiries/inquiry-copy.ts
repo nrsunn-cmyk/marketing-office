@@ -8,17 +8,17 @@ export const INQ_STATUS_LABEL = PUBLIC_INQUIRY_STATUS_LABELS;
 export const INQ_STATUS_ORDER = PUBLIC_INQUIRY_STATUSES;
 
 export const INQ_COPY = {
-  title: "공개 상담",
+  title: "상담 신청",
   lead: "홈페이지 상담 폼으로 들어온 신청을 최신 순으로 봅니다. 줄 끝의 「보기」를 누르면 오른쪽에 자세한 내용이 나옵니다.",
-  notice: "홈페이지에서 접수된 공개 상담을 확인하고 처리 상태(신규·연락함·견적 발송·종료)를 관리합니다. 모든 열람과 상태 변경은 감사 기록에 남습니다.",
+  notice: "홈페이지에서 접수된 상담 신청을 확인하고 처리 상태(신규·연락함·견적 발송·종료)를 관리합니다. 모든 열람과 상태 변경은 활동 기록에 남습니다.",
   all: "전체",
   listHeading: "상담 목록",
   detailHeading: "상담 내용",
-  empty: "아직 들어온 공개 상담이 없습니다.",
-  emptyFiltered: "이 상태의 공개 상담이 없습니다.",
+  empty: "아직 들어온 상담 신청이 없습니다.",
+  emptyFiltered: "이 상태의 상담 신청이 없습니다.",
   pickOne: "목록에서 상담을 고르면 자세한 내용과 상태 바꾸기가 여기에 나옵니다.",
   notInPage: "이 쪽 목록에 없는 상담입니다. 목록에서 다시 골라 주세요.",
-  loadError: "공개 상담을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  loadError: "상담 신청을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
   next: "다음 쪽",
   first: "처음 쪽으로",
   view: "보기",
@@ -73,7 +73,7 @@ export const INQ_COPY = {
   searchSubmit: "찾기",
   searchClear: "찾기 지우기",
   searchHint: "전화번호는 숫자 4개 이상이면 하이픈 없이도 찾습니다. 기간은 최대 366일, 끝일을 포함합니다.",
-  searchEmpty: "조건에 맞는 공개 상담이 없습니다.",
+  searchEmpty: "조건에 맞는 상담 신청이 없습니다.",
   searchOn: "찾기 결과입니다. 상태 탭 건수는 전체 기준입니다.",
   // ADM-A2 업무실로 옮기기(주인님 결정 2026-11-30 업무실 하나, AGY 원안 확정 COPY-CONFIRM-BATCH-06)
   convertHeading: "업무실로 옮기기",
@@ -92,7 +92,7 @@ export const INQ_COPY = {
   convertLoadError: "옮긴 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
   // CSV 내보내기(주인님 결정 2026-11-30, AGY 원안 확정 COPY-CONFIRM-BATCH-06)
   exportHeading: "CSV 내려받기",
-  exportWarn: "이름·연락처·요청 내용이 담긴 개인정보 파일입니다. 업무에만 쓰고 다른 사람에게 보내지 말며, 다 쓰면 지워 주세요. 내려받은 사실(누가·언제·몇 건)은 감사 기록에 남습니다.",
+  exportWarn: "이름·연락처·요청 내용이 담긴 개인정보 파일입니다. 업무에만 쓰고 다른 사람에게 보내지 말며, 다 쓰면 지워 주세요. 내려받은 사실(누가·언제·몇 건)은 활동 기록에 남습니다.",
   exportNeedPeriod: "접수일 시작·끝을 골라 찾으면 그 결과를 CSV로 내려받을 수 있습니다(최대 366일, 5000건).",
   exportSubmit: "이 조건으로 CSV 내려받기",
 } as const;
