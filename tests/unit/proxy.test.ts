@@ -8,14 +8,14 @@ import { NextRequest } from "next/server";
  * - 로그인 + 관리자 → 통과
  * - /admin* 가 아닌 경로는 관리자 확인 RPC 를 부르지 않는다(요청마다 RPC 가 늘지 않음)
  */
-const S = vi.hoisted(() => ({ sub: null as string | null, whoami: { data: false as unknown, error: null as unknown }, rpcCalls: [] as string[], setCookie: false }));
+const S = vi.hoisted(() => ({ sub: null as string | null, email: undefined as string | undefined, whoami: { data: false as unknown, error: null as unknown }, rpcCalls: [] as string[], setCookie: false }));
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (_u: string, _k: string, opt: { cookies: { setAll: (c: Array<{ name: string; value: string; options?: object }>, h?: Record<string, string>) => void } }) => ({
     auth: {
       async getClaims() {
         // 세션 갱신 흉내: 쿠키를 새로 실어 보낸다
         if (S.setCookie) opt.cookies.setAll([{ name: "sb-x-auth-token", value: "새값", options: { path: "/" } }]);
-        return { data: S.sub ? { claims: { sub: S.sub } } : null };
+        return { data: S.sub ? { claims: { sub: S.sub, email: S.email } } : null };
       },
     },
     async rpc(fn: string) {
@@ -31,7 +31,7 @@ const req = (path: string) => new NextRequest(new URL(path, "http://localhost:30
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:1");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "공개키");
-  Object.assign(S, { sub: null, whoami: { data: false, error: null }, rpcCalls: [], setCookie: false });
+  Object.assign(S, { sub: null, email: undefined, whoami: { data: false, error: null }, rpcCalls: [], setCookie: false });
 });
 
 describe("Proxy 관리자 화면 404", () => {
@@ -159,8 +159,43 @@ describe("Proxy 로그인 돌아갈 주소(next)", () => {
     }
   });
 
+  it("/privacy·/terms 는 로그인 없이 연다(LEGAL-PRIVACY-TERMS-FE-01). 비슷한 주소는 그대로 /login", async () => {
+    for (const p of ["/privacy", "/terms", "/privacy?x=1"]) expect((await proxy(req(p))).status, p).toBe(200);
+    for (const p of ["/privacy/x", "/terms/x", "/termsx", "/privacyx", "/admin/terms"]) expect((await proxy(req(p))).status, p).toBe(307);
+  });
+
   it("공개 포트폴리오 /works·/works/<slug> 는 로그인 없이 연다(FLOW-B-FE-01). 더 깊은 주소·비슷한 주소는 그대로 /login", async () => {
     for (const p of ["/works", "/works/acme-home"]) expect((await proxy(req(p))).status, p).toBe(200);
     for (const p of ["/works/a/b", "/worksx", "/admin/works"]) expect((await proxy(req(p))).status, p).toBe(307);
+  });
+});
+
+describe("Proxy 고객 영역 가르기(FLOW-D D2)", () => {
+  const T = "a".repeat(43);
+  beforeEach(() => vi.stubEnv("ALLOWED_USER_EMAILS", "staff@example.com"));
+  const path = (r: Response) => new URL(r.headers.get("location") ?? "http://x/none").pathname;
+
+  it("비로그인: /join/<토큰>·/my/login 은 열리고 /my 아래는 /my/login 으로", async () => {
+    for (const p of [`/join/${T}`, "/my/login", "/my/forgot-password"]) expect((await proxy(req(p))).status, p).toBe(200);
+    for (const p of ["/my", "/my/x", "/my/reset-password"]) expect(path(await proxy(req(p))), p).toBe("/my/login");
+    for (const p of ["/join", `/join/${T}/x`, "/myx"]) expect(path(await proxy(req(p))), p).toBe("/login");
+  });
+
+  it("고객: 업무 화면은 /my 로(갱신 쿠키 실림), 고객·공개·정지 화면은 통과, 관리자 화면은 404", async () => {
+    Object.assign(S, { sub: "c1", email: "client@example.com", setCookie: true });
+    for (const p of ["/workspace", "/projects/abc", "/setup"]) {
+      const r = await proxy(req(p));
+      expect(path(r), p).toBe("/my");
+      expect(r.cookies.get("sb-x-auth-token")?.value).toBe("새값");
+    }
+    for (const p of ["/my", "/my/login", `/join/${T}`, "/", "/progress", "/suspended"]) expect((await proxy(req(p))).status, p).toBe(200);
+    expect((await proxy(req("/admin"))).status).toBe(404);
+    // 404 는 내부 주소로 rewrite 되고, 그 요청이 proxy 를 다시 거친다(QA-FLOWD-MY-03 F1)
+    expect((await proxy(req("/_admin-not-found"))).status).toBe(200);
+  });
+
+  it("업무 계정은 그대로(대소문자 무시)", async () => {
+    Object.assign(S, { sub: "u1", email: "Staff@Example.com" });
+    for (const p of ["/workspace", "/my"]) expect((await proxy(req(p))).status, p).toBe(200);
   });
 });

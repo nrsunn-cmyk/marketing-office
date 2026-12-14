@@ -15,6 +15,8 @@ import {
   type ContactIntake,
   type ContactSubmit,
 } from "./contact-model";
+import { LegalFullLink } from "../legal-links";
+import { useHydrated } from "../use-hydrated";
 import s from "./nadaum.module.css";
 
 /** 작업물 카드 → 상담 폼 미리 선택 신호(카드와 폼은 서로 다른 구획이라 브라우저 이벤트로 잇는다) */
@@ -85,7 +87,8 @@ export function ContactPending() {
   );
 }
 
-export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake?: ContactIntake }) {
+export function ContactForm({ submit, intake, privacyLink }: { submit?: ContactSubmit; intake?: ContactIntake; privacyLink?: boolean }) {
+  const hydrated = useHydrated(); // 준비 전 제출은 브라우저가 값을 주소(GET)에 붙여 보낸다: 개인정보라 막는다(PRIVACY-PREHYDRATE-01)
   const [services, setServices] = useState<string[]>([]);
   // '기타' 한 줄 칸에 미리 적을 글자(n 은 같은 글자를 다시 요청해도 효과가 다시 돌게)
   const [otherSeed, setOtherSeed] = useState<{ text: string; n: number } | null>(null);
@@ -244,7 +247,7 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
         </div>
       </div>
 
-      <fieldset className={s.fieldset} aria-describedby={errors.services ? "nd-svc-0-err" : undefined}>
+      <fieldset className={s.fieldset} disabled={!hydrated} aria-describedby={errors.services ? "nd-svc-0-err" : undefined}>
         <legend className={s.legend}>{CONTACT.labels.services}</legend>
         <div className={s.chipGroup}>
           {SERVICE_OPTIONS.map((o, i) => (
@@ -307,6 +310,7 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
         </label>
         {/* 오류 문구는 체크박스 바로 아래(안내 카드보다 먼저) */}
         {err("privacy_consent")}
+        {privacyLink && <LegalFullLink kind="privacy" />}
         {/* 개인정보 보호법 제15조 제2항 고지 4요소: 동의 전에 바로 읽히도록 늘 펼쳐 두고 동의 칸과 aria-describedby 로 잇는다 */}
         <dl id="nd-privacy" className={s.privacyNotice}>
           {CONTACT.privacy.map((p) => (
@@ -319,7 +323,7 @@ export function ContactForm({ submit, intake }: { submit?: ContactSubmit; intake
       </div>
 
       <div>
-        <button type="submit" className={`${s.btn} ${s.btnPrimary}`} aria-disabled={status.kind === "pending" ? true : undefined}>
+        <button type="submit" className={`${s.btn} ${s.btnPrimary}`} disabled={!hydrated} aria-disabled={status.kind === "pending" ? true : undefined}>
           {CTA.submit}
         </button>
       </div>

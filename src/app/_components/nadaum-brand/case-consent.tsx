@@ -28,6 +28,7 @@ export const CONSENT_COPY = {
   confirmYes: "철회하기",
   cancel: "취소",
   busy: "처리 중…",
+  lost: "처리하지 못했습니다. 연결이 끊겼거나 로그인이 풀렸을 수 있습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.",
 } as const;
 
 /** 요청받은 칸만 고객이 고를 수 있고, 요청 안 한 칸은 늘 false(늘리기 불가) */
@@ -59,8 +60,18 @@ export function CaseConsentSection({ refCode, last4, actions }: { refCode: strin
     };
   }, [actions, refCode, last4, apply]);
 
-  if (!data) return msg ? <p className={c.msg} role="alert">{msg}</p> : null;
-  if (data.requests.length === 0 && data.consents.length === 0) return null;
+  // 실패하면 이유를 남긴다: 다시 읽어 카드가 모두 사라져도 보인다(QA-FLOWD-MY-01 O3)
+  const run = async (act: () => Promise<{ ok: true } | ClientCaseFail>) => {
+    try {
+      const r = await act();
+      setMsg(r.ok ? null : r.message);
+      await reload();
+    } catch {
+      setMsg(CONSENT_COPY.lost);
+    }
+  };
+
+  if (!data || (data.requests.length === 0 && data.consents.length === 0)) return msg ? <p className={c.msg} role="alert">{msg}</p> : null;
 
   return (
     <section className={c.wrap} aria-label="결과물 공개 동의">
@@ -79,11 +90,7 @@ export function CaseConsentSection({ refCode, last4, actions }: { refCode: strin
           key={q.id}
           request={q}
           textVersion={data.textVersion}
-          onGive={async (scope) => {
-            const r = await actions.give(refCode, last4, q.id, scope, data.textVersion);
-            setMsg(r.ok ? null : r.message);
-            await reload();
-          }}
+          onGive={(scope) => run(() => actions.give(refCode, last4, q.id, scope, data.textVersion))}
         />
       ))}
       {data.consents.length > 0 && (
@@ -94,11 +101,7 @@ export function CaseConsentSection({ refCode, last4, actions }: { refCode: strin
               <ConsentRow
                 key={k.id}
                 consent={k}
-                onWithdraw={async () => {
-                  const r = await actions.withdraw(refCode, last4, k.id);
-                  setMsg(r.ok ? null : r.message);
-                  await reload();
-                }}
+                onWithdraw={() => run(() => actions.withdraw(refCode, last4, k.id))}
               />
             ))}
           </ul>

@@ -9,6 +9,9 @@ import { getInquiryConversion } from "@/features/admin/inquiry-convert";
 import { getInquiryFollowup, listDueInquiries } from "@/features/admin/inquiry-notes";
 import { hasInquirySearch, searchAdminPublicInquiries } from "@/features/admin/inquiry-search";
 import { deleteInquiryAction, setInquiryStatusAction } from "./actions";
+import { adminListClientAccounts } from "@/features/client-accounts/server";
+import { createClientInviteAction, revokeClientInviteAction, unlinkClientAccountAction } from "./client-invite-actions";
+import { ClientInvitePanel } from "./client-invite-panel";
 import { convertInquiryAction } from "./convert-actions";
 import { addInquiryNoteAction, deleteInquiryNoteAction, setNextContactAction } from "./followup-actions";
 import { deleteByPhoneAction, findByPhoneAction } from "../batch1-actions";
@@ -66,11 +69,12 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
     const d = await listDueInquiries(200);
     return d.ok ? ({ ok: true, data: { rows: d.data, next: null } } as const) : d;
   };
-  const [list, counts, followup, converted] = await Promise.all([
+  const [list, counts, followup, converted, clients] = await Promise.all([
     pageList(),
     countAdminPublicInquiries(), // 상태 탭 건수(감사 기록 한 줄). 머리글 배지는 기록 없는 신규 건수 함수(ADMIN-INQUIRY-COUNT-LITE-01)
     id ? getInquiryFollowup(id) : null, // 고른 상담의 메모·다음 연락일(ADM-A1)
     id ? getInquiryConversion(id) : null, // 고른 상담을 업무실로 옮긴 결과(ADM-A2)
+    id ? adminListClientAccounts(id) : null, // 고른 상담의 고객 계정·초대(FLOW-D D2)
   ]);
   if ((!list.ok && list.code === "NOT_FOUND") || (!counts.ok && counts.code === "NOT_FOUND")) notFound();
   const today = kstToday();
@@ -100,6 +104,11 @@ async function Inquiries({ searchParams }: { searchParams: PageProps<"/admin/inq
         noteDeleteAction={deleteInquiryNoteAction}
         conversion={converted === null ? null : converted.ok ? converted.data : undefined}
         convertAction={convertInquiryAction}
+        clientPanel={
+          id && clients ? (
+            <ClientInvitePanel inquiryId={id} data={clients.ok ? clients.data : null} createAction={createClientInviteAction} revokeAction={revokeClientInviteAction} unlinkAction={unlinkClientAccountAction} />
+          ) : null
+        }
         search={search}
         listError={!list.ok && list.code === "VALIDATION" ? list.message : null}
       />

@@ -74,6 +74,11 @@ export async function asSetup<T>(tx: Tx, fn: () => Promise<T>): Promise<T> {
 /** 로그인 역할 직접 쓰기가 권한 단계에서 거절될 때의 문구(PERM-CLEANUP-01 뒤에는 RLS 보다 먼저 막힌다) */
 export const DENIED = /permission denied for table|row-level security/;
 
+/** 고객 초대 수락에서 동의 확인을 건너뛴다(동의 자체를 시험하지 않는 시험용, FLOW-D D2) */
+export async function autoClientConsent(db: Db): Promise<void> {
+  await db.exec("create or replace function app.client_consent_done(p_invite_id uuid, p_user_id uuid) returns boolean language sql stable security definer set search_path = '' as 'select true'");
+}
+
 /** DB 오류 메시지가 패턴과 맞는지 확인한다. */
 export async function expectDbError(promise: Promise<unknown>, pattern: RegExp): Promise<void> {
   let error: unknown = null;

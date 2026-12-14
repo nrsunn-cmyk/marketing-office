@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthHtmlDark } from "../auth-html-dark";
-import { PROGRESS_NAV } from "./brand-copy";
+import { LegalFooter } from "../legal-footer";
+import { FOOTER, PROGRESS_NAV } from "./brand-copy";
 import s from "./nadaum.module.css";
 
 /** FLOW-B-FE-01 /works 공용 틀: 홈과 같은 머리글(로고 → 홈, 작업물·진행 조회·상담하기), 본문, 홈과 같은 바탕 */
@@ -34,6 +35,14 @@ export function WorksShell({ children }: { children: ReactNode }) {
       <main id="main" className={s.container}>
         {children}
       </main>
+      <footer className={s.footer}>
+        <div className={`${s.container} ${s.footerInner}`}>
+          <span>{FOOTER.copyright}</span>
+          <div className={s.footerEnd}>
+            <LegalFooter />
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

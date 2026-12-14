@@ -36,6 +36,7 @@ const PAGES = [
   "/admin/inquiries",
   "/admin/inquiries/consent",
   "/admin/settings",
+  "/admin/legal",
   "/admin/ops",
   "/admin/projects",
   // 자동화 도구(AUTOKIT-RESTORE-01)

@@ -1,8 +1,10 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { connection } from "next/server";
 import { fail, ok, type Result } from "@/server/result";
 import { createSupabaseServerClient } from "@/server/supabase/server";
-import { toProgressProjects, type ProgressProject } from "@/features/client-progress/server";
+import { serviceSignedUrlMaker } from "@/server/supabase/service-storage";
+import { fileFailed, fileLinkOf, toProgressProjects, type ProgressFileLinkResult, type ProgressProject } from "@/features/client-progress/server";
 import { FEEDBACK_MSG, FEEDBACK_TEXT_MAX, toClientFeedback, type ClientFeedbackProject, type FeedbackFailReason, type ReviewState } from "@/features/client-progress/feedback";
 import { CLIENT_CASE_MSG, toCaseLists, type CaseConsentRequest, type MyCaseConsent } from "@/features/showcase/server";
 import { isCaseScope } from "@/features/showcase/contract";
@@ -20,8 +22,10 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Array<Record<string, unknown>>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-async function call(fn: string, args: Record<string, unknown> = {}) {
-  const sb = (await createSupabaseServerClient()) as unknown as Rpc;
+/** 초대 화면이 DB 를 기다리는 한도 */
+const JOIN_WAIT_MS = 4000;
+async function call(fn: string, args: Record<string, unknown> = {}, timeoutMs?: number) {
+  const sb = (await createSupabaseServerClient({ timeoutMs })) as unknown as Rpc;
   return sb.rpc(fn, args);
 }
 
@@ -34,19 +38,20 @@ export const CLIENT_JOIN_PATH = "/join/";
 /** /join/<토큰> 화면: 쓸 수 있는 링크인지(이유는 나누지 않는다) */
 export async function checkClientInvite(token: unknown): Promise<{ ok: true; emailMasked: string; companyName: string } | { ok: false }> {
   if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false };
-  const { data, error } = await call("public_check_client_invite", { p_token_hash: inviteTokenHash(token) });
+  const { data, error } = await call("public_check_client_invite", { p_token_hash: inviteTokenHash(token) }, JOIN_WAIT_MS);
   if (error) {
     console.error("[checkClientInvite]", error.code ?? "UNKNOWN");
-    return { ok: false };
+    throw new Error("INVITE_CHECK_FAILED"); // 장애를 「쓸 수 없는 링크」로 알리지 않고 다시 시도하는 오류 화면을 보인다
   }
   const d = (data ?? {}) as Record<string, unknown>;
   return d.ok === true ? { ok: true, emailMasked: String(d.email_masked ?? ""), companyName: String(d.company_name ?? "") } : { ok: false };
 }
 
-export type AcceptFail = { ok: false; reason: "invalid" | "staff" | "limit" | "error"; message: string };
+export type AcceptFail = { ok: false; reason: "invalid" | "staff" | "limit" | "consent" | "error"; message: string };
 export const ACCEPT_MSG: Record<AcceptFail["reason"], string> = {
   invalid: "쓸 수 없는 초대 링크입니다. 초대받은 이메일로 가입·로그인했는지, 이메일 확인을 마쳤는지 확인해 주세요.",
   staff: "업무용 계정으로는 고객 초대를 받을 수 없습니다. 다른 이메일로 가입해 주세요.",
+  consent: "이용약관과 개인정보 수집·이용에 먼저 동의해 주세요.",
   limit: "이 의뢰에 연결할 수 있는 계정 수(5개)를 넘었습니다. 나다움에 문의해 주세요.",
   error: "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
@@ -61,13 +66,62 @@ export async function acceptClientInvite(token: unknown): Promise<{ ok: true; in
   }
   const d = (data ?? {}) as Record<string, unknown>;
   if (d.ok === true) return { ok: true, inquiryId: String(d.inquiry_id), refCode: String(d.ref_code ?? "") };
-  return no(d.error === "STAFF_ACCOUNT" ? "staff" : d.error === "LIMIT" ? "limit" : "invalid");
+  return no(d.error === "STAFF_ACCOUNT" ? "staff" : d.error === "LIMIT" ? "limit" : d.error === "CONSENT" ? "consent" : "invalid");
 }
 
-/** 지금 로그인한 사람이 고객 계정인가(업무 계정이면 client=false). 오류면 null */
+export interface ClientConsentText {
+  version: string;
+  title: string;
+  body: string;
+}
+/** 가입 화면에 보일 필수 동의 2종. 문구가 아직 없거나 오류면 null → 화면은 가입 칸을 닫는다 */
+export async function clientConsentTexts(): Promise<{ terms: ClientConsentText; privacy: ClientConsentText } | null> {
+  const { data, error } = await call("public_client_consent_texts", {}, JOIN_WAIT_MS);
+  if (error) {
+    console.error("[clientConsentTexts]", error.code ?? "UNKNOWN");
+    return null;
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { terms: d.terms as ClientConsentText, privacy: d.privacy as ClientConsentText } : null;
+}
+
+/** 계정을 만들기 전에 초대 링크로 동의를 남긴다. version: 화면에 보여 준 판이 바뀌었으니 문구를 다시 보여 준다 */
+export async function recordClientConsent(token: unknown, termsVersion: string, privacyVersion: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "version" | "error" }> {
+  if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
+  const { data, error } = await call("public_record_client_consent", { p_token_hash: inviteTokenHash(token), p_terms_version: termsVersion, p_privacy_version: privacyVersion });
+  if (error) {
+    console.error("[recordClientConsent]", error.code ?? "UNKNOWN");
+    return { ok: false, reason: "error" };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { ok: true } : { ok: false, reason: d.error === "VERSION" ? "version" : "invalid" };
+}
+
+/** 로그인한 본인 계정으로 동의를 남긴다. 초대 수락은 이 기록이 있어야 된다(링크로만 남긴 동의로는 안 된다) */
+export async function recordMyClientConsent(token: unknown, termsVersion: string, privacyVersion: string): Promise<{ ok: true } | { ok: false; reason: "invalid" | "staff" | "version" | "error" }> {
+  if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "invalid" };
+  const { data, error } = await call("record_my_client_consent", { p_token_hash: inviteTokenHash(token), p_terms_version: termsVersion, p_privacy_version: privacyVersion });
+  if (error) {
+    console.error("[recordMyClientConsent]", error.code ?? "UNKNOWN");
+    return { ok: false, reason: "error" };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  return d.ok === true ? { ok: true } : { ok: false, reason: d.error === "VERSION" ? "version" : d.error === "STAFF_ACCOUNT" ? "staff" : "invalid" };
+}
+
+/** 로그인한 이메일(고객·업무 구분 없음). 업무용 getSessionUser 는 고객을 비로그인으로 보므로 /join·/my 는 이것을 쓴다 */
+export async function clientSessionEmail(): Promise<string | null> {
+  await connection(); // 미리 그리기 중 세션 읽기의 Date.now() 거짓 경보를 막는다(POST85-ERROR-SUPPRESS-01 과 같음)
+  const { data } = await (await createSupabaseServerClient()).auth.getClaims();
+  return str(data?.claims?.email);
+}
+
+/** 지금 로그인한 사람이 고객 계정인가(업무 계정이면 client=false). 정지면 suspended=true(고객인지는 알 수 없어 client=false, 정지를 먼저 볼 것). 오류면 null */
 export async function myClientAccount(): Promise<{ client: boolean; displayName: string | null; suspended: boolean } | null> {
   const { data, error } = await call("my_client_account");
   if (error) {
+    // 정지 계정은 API 사전 요청 함수가 모든 요청을 거절한다
+    if (/^\s*ACCOUNT_SUSPENDED:/.test(error.message ?? "")) return { client: false, displayName: null, suspended: true };
     console.error("[myClientAccount]", error.code ?? "UNKNOWN");
     return null;
   }
@@ -77,12 +131,13 @@ export async function myClientAccount(): Promise<{ client: boolean; displayName:
 
 // ─────────────── 고객(/my) ───────────────
 
+export const CLIENT_SUSPENDED_MSG = "이용이 멈춘 계정입니다. 나다움에 문의해 주세요.";
 export type ClientFailReason = FeedbackFailReason | "not_client" | "suspended" | "stale_text";
 export type ClientFail = { ok: false; reason: ClientFailReason; message: string };
 const MSG: Record<ClientFailReason, string> = {
   ...FEEDBACK_MSG,
   not_client: "고객 계정으로 로그인해 주세요.",
-  suspended: "이용이 멈춘 계정입니다. 나다움에 문의해 주세요.",
+  suspended: CLIENT_SUSPENDED_MSG,
   stale_text: CLIENT_CASE_MSG.stale_text,
 };
 const no = (reason: ClientFailReason): ClientFail => ({ ok: false, reason, message: MSG[reason] });
@@ -122,6 +177,16 @@ export async function myProgress(): Promise<{ ok: true; inquiries: MyInquiry[] }
       projects: toProgressProjects(q.projects),
     })),
   };
+}
+
+/** 파일 받기 5분 링크. 로그인·정지·의뢰 연결·고객 공개는 DB 가 확인한다. 스위치(CLIENT_PROGRESS_FILE_LINKS)가 꺼져 있으면 DB 를 부르지 않는다 */
+export async function myProgressFileLink(inquiryId: unknown, itemId: unknown): Promise<ProgressFileLinkResult | ClientFail> {
+  const sign = await serviceSignedUrlMaker();
+  if (!sign) return fileFailed("unavailable");
+  if (badId(inquiryId, itemId)) return fileFailed("not_found");
+  const r = await clientRpc("client_progress_file", { p_inquiry_id: inquiryId, p_item_id: itemId });
+  if ("fail" in r) return r.fail.reason === "not_found" ? fileFailed("not_found") : r.fail;
+  return fileLinkOf(sign, r.data);
 }
 
 export async function myFeedback(): Promise<{ ok: true; inquiries: { inquiryId: string; projects: ClientFeedbackProject[] }[] } | ClientFail> {
@@ -171,17 +236,20 @@ export async function myDeleteComment(inquiryId: unknown, commentId: unknown): P
   return "fail" in r ? r.fail : { ok: true };
 }
 
+/** 공개 동의의 EXPIRED 는 「요청이 끝남」이다(의견의 「10분 지남」과 다르다) */
+const caseFail = (f: ClientFail): ClientFail => (f.reason === "expired" ? { ...f, message: CLIENT_CASE_MSG.expired } : f);
+
 export async function myCaseConsent(inquiryId: unknown, requestId: unknown, scope: unknown, textVersion: unknown): Promise<{ ok: true } | ClientFail> {
   if (badId(inquiryId, requestId) || !isCaseScope(scope) || typeof textVersion !== "string" || textVersion.length > 60) return no("invalid");
   const r = await clientRpc("client_case_consent", { p_inquiry_id: inquiryId, p_request_id: requestId, p_scope: scope, p_text_version: textVersion });
-  return "fail" in r ? r.fail : { ok: true };
+  return "fail" in r ? caseFail(r.fail) : { ok: true };
 }
 
 /** 철회. 내려간 사진은 관리자 목록이 열릴 때 정리된다(고객은 저장소 지우기 권한이 없다) */
 export async function myCaseWithdraw(inquiryId: unknown, consentId: unknown): Promise<{ ok: true } | ClientFail> {
   if (badId(inquiryId, consentId)) return no("invalid");
   const r = await clientRpc("client_case_withdraw", { p_inquiry_id: inquiryId, p_consent_id: consentId });
-  return "fail" in r ? r.fail : { ok: true };
+  return "fail" in r ? caseFail(r.fail) : { ok: true };
 }
 
 // ─────────────── 관리자 ───────────────

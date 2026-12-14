@@ -39,13 +39,14 @@ describe("관리자 나다움 테마", () => {
     expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
   });
 
-  it("대시보드의 하위 메뉴 7개와 현재 페이지를 표시한다", () => {
+  it("대시보드의 하위 메뉴 8개와 현재 페이지를 표시한다", () => {
     const html = renderToString(createElement(AdminHeader, { current: "/admin/p4", title: "게시·성과 현황", lead: "설명" }));
     expect(html).toContain('aria-label="대시보드 하위 메뉴"');
     expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
-      "/admin", "/admin?view=accounts", "/admin/settings", "/admin/ops",
+      "/admin", "/admin?view=accounts", "/admin/settings", "/admin/legal", "/admin/ops",
       "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4",
     ]);
+    expect(html).toContain("약관·처리방침");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toContain("업무실 계정");
     expect(html).toContain("활동 기록");
@@ -54,6 +55,14 @@ describe("관리자 나다움 테마", () => {
     expect(html).toContain("접수 설정");
     expect(html).toContain("? 기능 안내");
     expect(html).not.toContain("관리자 콘솔");
+  });
+
+  it("약관·처리방침 화면도 대시보드 탭 줄을 보이고 그 탭만 활성으로 표시한다(LEGAL-ADMIN-INTEG-01)", () => {
+    const html = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명" }));
+    expect(html).toContain('aria-label="대시보드 하위 메뉴"');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toMatch(/<a[^>]*href="\/admin\/legal"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/admin\/legal"/);
+    expect(html).toContain("이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고");
   });
 
   it("분석과 SNS 도구 및 기존 관리자 바로가기를 유지한다", () => {
