@@ -29,15 +29,18 @@ export const MY_COPY = {
 const STATE_LABELS: Record<ReviewState, string> = { none: "확인 전", approved: "확인했어요", stale: "자료가 바뀜, 다시 확인", revise: "수정 요청함" };
 
 /** 열람할 수 없을 때의 안내 카드(정지·연결 0건 / 업무 계정 / 오류) */
-export function MyNotice({ kind, signOutAction }: { kind: "empty" | "staff" | "error"; signOutAction: SignOut }) {
+export function MyNotice({ kind, signOutAction, deleteAccount }: { kind: "empty" | "staff" | "error"; signOutAction: SignOut; deleteAccount?: Action }) {
   const c = {
-    empty: { title: "현재 열람 가능한 의뢰가 없습니다", lead: "계정이 일시 정지되었거나 연결된 의뢰가 해제되었습니다. 담당자에게 문의하시거나 접수번호로 별도 조회해 주세요." },
+    empty: deleteAccount
+      ? { title: "연결된 의뢰가 없습니다", lead: "현재 고객 계정에 연결된 의뢰가 없습니다. 담당자에게 문의하거나 접수번호로 별도 조회해 주세요." }
+      : { title: "현재 열람 가능한 의뢰가 없습니다", lead: "계정이 일시 정지되었거나 연결된 의뢰가 해제되었습니다. 담당자에게 문의하시거나 접수번호로 별도 조회해 주세요." },
     staff: { title: "고객 전용 화면입니다", lead: "현재 업무·관리자 계정으로 로그인되어 있습니다. 고객 데이터는 표시되지 않으며, 업무 화면으로 이동해 주세요." },
     error: { title: "의뢰를 불러오지 못했습니다", lead: "잠시 후 다시 시도해 주세요. 계속되면 담당자에게 문의해 주세요." },
   }[kind];
   return (
     <ClientShell>
       <ClientCard title={c.title} lead={c.lead}>
+        {kind === "empty" && deleteAccount && <MyDeleteAccount action={deleteAccount} />}
         <div className={cs.buttons}>
           {kind === "staff" ? (
             <>

@@ -81,6 +81,14 @@ describe("FLOW-D /my 고객 진행 포털", () => {
       expect(h).toContain("로그아웃");
     }
   });
+  it("활성 고객의 연결 의뢰가 0건이면 기존 이용 종료 폼을 표시하고, 일반 빈 안내에는 숨긴다", () => {
+    const empty = draw(createElement(MyNotice, { kind: "empty", signOutAction: async () => {}, deleteAccount: action }));
+    expect(empty).toContain("연결된 의뢰가 없습니다");
+    expect(empty).toContain("회원 탈퇴 열기");
+    expect(empty).toContain('name="password"');
+    expect(draw(createElement(MyNotice, { kind: "empty", signOutAction: async () => {} }))).not.toContain("회원 탈퇴 열기");
+    expect(portal({ deleteAccount: action })).toContain("회원 탈퇴 열기");
+  });
 });
 
 describe("FLOW-D /my 동작", () => {

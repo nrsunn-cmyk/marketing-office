@@ -37,7 +37,7 @@ async function My({ searchParams }: Pick<PageProps<"/my">, "searchParams">) {
   const [progress, feedback] = await Promise.all([myProgress(), myFeedback()]);
   if (!progress.ok) return notice(progress.reason === "suspended" ? "empty" : "error");
   const current = progress.inquiries.find((q) => q.inquiryId === sp.i) ?? progress.inquiries[0];
-  if (!current) return notice("empty");
+  if (!current) return <MyNotice kind="empty" signOutAction={clientSignOutAction} deleteAccount={clientWithdrawAction} />;
   // 초대 연결만 실패하고 들어온 경우(로그인은 됨). 아는 이유만 문구로 바꾼다
   const reason = typeof sp.invite === "string" && Object.hasOwn(ACCEPT_MSG, sp.invite) ? ACCEPT_MSG[sp.invite as AcceptFail["reason"]] : null;
   return (
