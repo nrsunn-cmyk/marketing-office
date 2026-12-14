@@ -65,6 +65,14 @@ describe("관리자 나다움 테마", () => {
     expect(html).toContain("이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고");
   });
 
+  it("관리자 화면은 모두 최신 2줄 관리자 머리(AppNav adminConsole)를 쓴다(LEGAL-ADMIN-INTEG-01 F1)", async () => {
+    const { readdirSync } = await import("node:fs");
+    const pages = (readdirSync(join(root, "src/app/admin"), { recursive: true }) as string[]).filter((f) => /(^|[\\/])page\.tsx$/.test(f));
+    const plain = pages.filter((f) => /<AppNav(?![^>]*adminConsole)[^>]*\/>/.test(readFileSync(join(root, "src/app/admin", f), "utf8")));
+    expect(pages.length).toBeGreaterThan(10);
+    expect(plain).toEqual([]);
+  });
+
   it("분석과 SNS 도구 및 기존 관리자 바로가기를 유지한다", () => {
     const html = renderToString(createElement(AdminTools, { current: "/admin/autokit/image" }));
     expect(html).toContain("분석도구");

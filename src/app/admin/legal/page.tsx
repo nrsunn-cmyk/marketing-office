@@ -22,7 +22,7 @@ const NOTICE = "초안을 저장해도 공개되지 않습니다. 게시한 판�
 export default function AdminLegalPage({ searchParams }: PageProps<"/admin/legal">) {
   return (
     <>
-      <AppNav />
+      <AppNav adminConsole />
       <main className={`${styles.page} ${styles.wide} ${styles.touchPage}`}>
         <Suspense
           fallback={

@@ -16,6 +16,7 @@ const LINKS = [
 const ADMIN_DASHBOARD_PATHS = new Set([
   "/admin",
   "/admin/settings",
+  "/admin/legal", // LEGAL-ADMIN-INTEG-01 F1: 대시보드 하위 탭이라 상단 「대시보드」 활성
   "/admin/ops",
   "/admin/audit",
   "/admin/usage",
