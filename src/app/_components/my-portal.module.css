@@ -42,3 +42,20 @@
 .signOut .ghost { width: 100%; }
 .primary:focus-visible, .ghost:focus-visible, .textarea:focus-visible, .tab:focus-visible, .more summary:focus-visible { outline: 2px solid #f5d0fe; outline-offset: 2px; }
 @media (max-width: 860px) { .two:has(> .consent:not(:empty)) { grid-template-columns: minmax(0, 1fr); } }
+/* FLOW-D 고객 탈퇴(AGY flow-d-client-delete 1안): 맨 아래 빨간 위험 구역, 평소 접힘 */
+.danger { word-break: keep-all; margin-top: 8px; padding: 20px 22px; border-radius: 18px; background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.45); min-width: 0; }
+.dangerHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.dangerHead > div { min-width: 0; flex: 1 1 240px; }
+.dangerBody { margin-top: 16px; display: grid; gap: 14px; }
+.dangerBody[hidden] { display: none; }
+.dangerAlert { padding: 14px 16px; border-radius: 12px; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: #fee2e2; line-height: 1.6; overflow-wrap: anywhere; }
+.dangerAlert ul { margin: 6px 0 0; padding-left: 18px; }
+.dangerForm { display: grid; gap: 8px; }
+.input { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.26); background: #07050e; color: #ffffff; font: inherit; }
+.input[aria-invalid="true"] { border-color: #f87171; }
+.check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; color: #f8f6ff; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.check input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #dc2626; }
+.dangerBtn { width: 100%; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #dc2626; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer; }
+.dangerBtn:hover:not(:disabled) { background: #ef4444; }
+.dangerBtn:disabled { opacity: 0.6; cursor: progress; }
+.input:focus-visible, .check input:focus-visible, .dangerBtn:focus-visible { outline: 2px solid #f5d0fe; outline-offset: 2px; }

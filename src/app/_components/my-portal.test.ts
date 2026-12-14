@@ -81,6 +81,14 @@ describe("FLOW-D /my 고객 진행 포털", () => {
       expect(h).toContain("로그아웃");
     }
   });
+  it("활성 고객의 연결 의뢰가 0건이면 기존 이용 종료 폼을 표시하고, 일반 빈 안내에는 숨긴다", () => {
+    const empty = draw(createElement(MyNotice, { kind: "empty", signOutAction: async () => {}, deleteAccount: action }));
+    expect(empty).toContain("연결된 의뢰가 없습니다");
+    expect(empty).toContain("회원 탈퇴 열기");
+    expect(empty).toContain('name="password"');
+    expect(draw(createElement(MyNotice, { kind: "empty", signOutAction: async () => {} }))).not.toContain("회원 탈퇴 열기");
+    expect(portal({ deleteAccount: action })).toContain("회원 탈퇴 열기");
+  });
 });
 
 describe("FLOW-D /my 동작", () => {
@@ -118,5 +126,15 @@ describe("FLOW-D /my 동작", () => {
     S.myCaseWithdraw.mockResolvedValue({ ok: true });
     await A.myCaseWithdrawAction("q", "", "k");
     expect(S.updateTag).toHaveBeenCalledWith("public-cases");
+  });
+  it("탈퇴 구역: 동작이 있을 때만, 평소 접힘, 1안 안내 3가지와 계약 칸 3개", () => {
+    expect(portal()).not.toContain("회원 탈퇴");
+    const h = portal({ deleteAccount: action });
+    expect(h).toContain('aria-expanded="false"');
+    expect(h).toMatch(/<div id="[^"]+" hidden=""/);
+    for (const t of ["탈퇴(이용 종료) 전 꼭 확인해 주세요", "모든 기기에서 로그아웃", "삭제되지 않고 보관됩니다", "따로 철회", "고객 계정 탈퇴하기 (이용 종료)"]) expect(h).toContain(t);
+    for (const t of ["영구 탈퇴", "되돌릴 수 없", "복구할 수 없"]) expect(h).not.toContain(t);
+    for (const n of ['name="email"', 'name="password"', 'name="confirm" value="on"']) expect(h).toContain(n);
+    expect(h).not.toContain(" checked");
   });
 });

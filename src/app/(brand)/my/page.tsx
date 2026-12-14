@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { clientSignOutAction } from "@/features/client-accounts/auth-actions";
+import { clientSignOutAction, clientWithdrawAction } from "@/features/client-accounts/auth-actions";
 import { ACCEPT_MSG, clientSessionEmail, myClientAccount, myFeedback, myProgress, type AcceptFail } from "@/features/client-accounts/server";
 import { ClientShell } from "../../_components/client-shell";
 import { MY_COPY, MyNotice, MyPortal } from "../../_components/my-portal";
@@ -37,7 +37,7 @@ async function My({ searchParams }: Pick<PageProps<"/my">, "searchParams">) {
   const [progress, feedback] = await Promise.all([myProgress(), myFeedback()]);
   if (!progress.ok) return notice(progress.reason === "suspended" ? "empty" : "error");
   const current = progress.inquiries.find((q) => q.inquiryId === sp.i) ?? progress.inquiries[0];
-  if (!current) return notice("empty");
+  if (!current) return <MyNotice kind="empty" signOutAction={clientSignOutAction} deleteAccount={clientWithdrawAction} />;
   // 초대 연결만 실패하고 들어온 경우(로그인은 됨). 아는 이유만 문구로 바꾼다
   const reason = typeof sp.invite === "string" && Object.hasOwn(ACCEPT_MSG, sp.invite) ? ACCEPT_MSG[sp.invite as AcceptFail["reason"]] : null;
   return (
@@ -48,6 +48,7 @@ async function My({ searchParams }: Pick<PageProps<"/my">, "searchParams">) {
       feedback={feedback.ok ? (feedback.inquiries.find((q) => q.inquiryId === current.inquiryId)?.projects ?? []) : null}
       alert={reason && `${MY_COPY.inviteFailed} ${reason}`}
       signOutAction={clientSignOutAction}
+      deleteAccount={clientWithdrawAction}
       openFile={myFileAction.bind(null, current.inquiryId)}
       actions={{ review: myReviewAction, cancelReview: myCancelReviewAction, comment: myCommentAction, deleteComment: myDeleteCommentAction }}
       consent={{ load: myCaseLoadAction, give: myCaseGiveAction, withdraw: myCaseWithdrawAction }}
