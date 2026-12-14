@@ -151,7 +151,7 @@ test.describe("M2 관리자", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("업무실 계정");
     await expect(page).toHaveTitle(/관리자/);
     await expect(page.getByRole("note").filter({ hasText: "가입 허용 명단에 이메일을 넣거나 뺄 수 있습니다." })).toBeVisible(); // ADMIN-BATCH1-UI-01 D1
-    const nav = page.getByRole("navigation", { name: "대시보드 하위 메뉴" }); // ADMIN-TOP-TOOLS-SUBTAB-01 머리 2줄째
+    const nav = page.getByRole("navigation", { name: "설정 메뉴" }); // ADMIN-TOP-NAV-V2-01 머리 2줄째(설정 묶음)
     await expect(nav.getByRole("link", { name: "업무실 계정" })).toHaveAttribute("href", "/admin?view=accounts");
     await expect(nav.getByRole("link", { name: "업무실 계정" })).toHaveAttribute("aria-current", "page");
     const row = page.getByRole("region", { name: /가입자 목록/ }).getByRole("row").filter({ hasText: ACCOUNT.email });

@@ -16,8 +16,8 @@ async function renderNav(showDevelopmentDocs: boolean) {
   return new Response(stream).text();
 }
 
-async function renderLinks(pathname: string, adminConsole: boolean) {
-  const stream = await renderToReadableStream(createElement(NavLinks, { pathname, adminConsole }));
+async function renderLinks(pathname: string) {
+  const stream = await renderToReadableStream(createElement(NavLinks, { pathname }));
   await stream.allReady;
   return new Response(stream).text();
 }
@@ -56,36 +56,27 @@ it("관리자 머리글용 나다움 로고와 배지는 관리자 홈에 연결
   expect(html).toContain("마케팅 업무실");
 });
 
-it("관리자 대시보드 하위 화면은 상단 대시보드 메뉴 하나만 현재 페이지로 표시한다", async () => {
-  for (const pathname of ["/admin", "/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4"]) {
-    const html = await renderLinks(pathname, true);
-    expect(html).toMatch(/<a(?=[^>]*href="\/admin")(?=[^>]*aria-current="page")[^>]*>/);
-    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-  }
-});
-
-it("관리자가 아닌 화면과 비대시보드 관리자 화면은 기존 메뉴 현재 위치만 표시한다", async () => {
-  const project = await renderLinks("/projects/123", false);
+it("업무실 메뉴는 지금 화면 하나만 현재 위치로 표시한다", async () => {
+  const project = await renderLinks("/projects/123");
   expect(project).toMatch(/<a(?=[^>]*href="\/projects")(?=[^>]*aria-current="page")[^>]*>/);
   expect(project.match(/aria-current="page"/g)).toHaveLength(1);
-
-  const adminTool = await renderLinks("/admin/projects", true);
-  expect(adminTool).not.toContain('aria-current="page"');
+  expect(await renderLinks("/admin/projects")).not.toContain('aria-current="page"');
 });
 
-it("ADMIN-TOP-TOOLS-SUBTAB-01: 관리자 콘솔 주 메뉴는 견적 현황 → 분석도구 → SNS·블로그 → 개발 문서 관리, 업무실에는 단추·2줄째 없음", async () => {
+it("ADMIN-TOP-NAV-V2-01: 관리자 콘솔 1줄째는 홈 → 업무 → 자동화 → 설정(업무실 6메뉴·개발 문서 관리·분석도구 없음), 업무실에는 단추·2줄째 없음", async () => {
   vi.mocked(isAdmin).mockResolvedValue(true);
   const stream = await renderToReadableStream(createElement(AppNav, { adminConsole: true }));
   await stream.allReady;
   const html = await new Response(stream).text();
-  const at = (t: string) => html.indexOf(t);
-  expect(at("견적 현황")).toBeGreaterThan(0);
-  expect(at("견적 현황")).toBeLessThan(at("분석도구"));
-  expect(at("분석도구")).toBeLessThan(at("SNS·블로그"));
-  expect(at("SNS·블로그")).toBeLessThan(at("개발 문서 관리"));
+  const menu = html.slice(html.indexOf('aria-label="주 메뉴"'), html.indexOf('id="admin-tools-subbar"'));
+  const at = (t: string) => menu.indexOf(t);
+  expect(at(">홈</a>")).toBeGreaterThan(0);
+  expect(at(">홈</a>")).toBeLessThan(at(">업무</button>"));
+  expect(at(">업무</button>")).toBeLessThan(at(">자동화</button>"));
+  expect(at(">자동화</button>")).toBeLessThan(at(">설정</button>"));
+  for (const gone of ["견적 현황", "분석도구", "개발 문서 관리", 'href="/workspace"', "대시보드"]) expect(menu).not.toContain(gone);
   expect(html).toContain('id="admin-tools-subbar"');
-  expect(html).not.toContain('aria-label="관리자 화면"');
   const plain = await renderNav(true);
   expect(plain).not.toContain("admin-tools-subbar");
-  expect(plain).not.toContain("aria-controls=\"admin-tools-subbar\"");
+  expect(plain).toContain("견적 현황");
 });

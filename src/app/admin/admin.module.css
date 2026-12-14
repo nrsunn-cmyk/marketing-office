@@ -101,6 +101,7 @@
 /* 공용 머리글 메뉴 글자는 테마별 고정값(!important)이라 관리자 안에서 밝은 보조색으로 맞춘다(#B5ACC6 8:1+) */
 :root .theme.theme [class*="navLink"] {
   color: #b5acc6 !important;
+  border-radius: 12px; /* ADMIN-TOP-NAV-V2-01 1줄째 가로 이모티콘 칩 */
 }
 :root .theme.theme [class*="navLink"]:hover {
   color: #ffffff !important;
@@ -1010,22 +1011,21 @@
   margin-bottom: var(--space-4);
 }
 
+/* ADMIN-TOP-NAV-V2-01: 2줄째는 1줄째와 같은 톤의 평평한 둥근 칩(고정 3D 바 제거), 활성은 퍼플 그라데이션 */
 .theme .toolNavigation .toolButton {
   min-height: 44px;
-  border-radius: 11px;
-  background: linear-gradient(#332459, #21163d);
-  box-shadow: 0 3px 0 #120b24, inset 0 1px rgba(255, 255, 255, 0.24);
+  gap: 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 .theme .toolNavigation .toolButton.tabActive,
 .theme .toolNavigation .toolButton.tabActive:hover {
-  background: linear-gradient(#7833bf, #581c87);
+  border-color: transparent;
+  background: var(--accent-gradient);
   color: #fff;
-}
-
-.theme .toolNavigation a.toolButton:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #120b24;
+  box-shadow: var(--accent-glow);
 }
 
 .functionHelp {

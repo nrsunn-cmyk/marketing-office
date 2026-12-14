@@ -40,17 +40,17 @@ describe("관리자 나다움 테마", () => {
     expect(readFileSync(join(root, "src/app/admin/works/page.tsx"), "utf8")).toContain('notice=""');
   });
 
-  it("ADMIN-TOP-TOOLS-SUBTAB-01: 머리 2줄째 대시보드 하위 7개(대시보드·AI 사용량 제외), 현재 화면 1개, 본문 위 탭 줄 없음", () => {
-    const html = renderToString(createElement(AdminSubnav, { pathname: "/admin/p4", accounts: false }));
-    expect(html).toContain('aria-label="대시보드 하위 메뉴"');
+  it("ADMIN-TOP-NAV-V2-01: 설정 화면 2줄째는 설정 6개(AI 사용량 제외), 현재 화면 1개, 본문 위 탭 줄 없음", () => {
+    const html = renderToString(createElement(AdminSubnav, { pathname: "/admin/legal", accounts: false }));
+    expect(html).toContain('aria-label="설정 메뉴"');
     expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
-      "/admin?view=accounts", "/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/p3", "/admin/p4",
+      "/admin?view=accounts", "/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/dev-docs",
     ]);
     expect(html).not.toContain("AI 사용량");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toMatch(/<a(?=[^>]*href="\/admin\/p4")(?=[^>]*aria-current="page")[^>]*>/);
+    expect(html).toMatch(/<a(?=[^>]*href="\/admin\/legal")(?=[^>]*aria-current="page")[^>]*>/);
     const header = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명" }));
-    expect(header).not.toContain("대시보드 하위 메뉴");
+    expect(header).not.toContain("설정 메뉴");
     expect(header).toContain("이용약관·개인정보 처리방침·가입 동의 문구의 초안을 고치고");
     expect(header).toContain("? 기능 안내");
   });
@@ -69,18 +69,19 @@ describe("관리자 나다움 테마", () => {
     expect(plain).toEqual([]);
   });
 
-  it("분석도구·SNS·블로그 화면은 그 묶음만 2줄째에, 다른 메뉴 화면은 2줄째 없음", () => {
+  it("업무·자동화 화면은 그 묶음만 2줄째에, 홈·그 밖은 2줄째 없음", () => {
     const image = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/image", accounts: false }));
-    expect(image).toContain('aria-label="분석도구 메뉴"');
-    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video"]);
+    expect(image).toContain('aria-label="자동화 메뉴"');
+    expect([...image.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video", "/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog"]);
     expect(image.match(/aria-current="page"/g)).toHaveLength(1);
-    const blog = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/blog", accounts: false }));
-    expect(blog).toContain('aria-label="SNS·블로그 메뉴"');
-    expect([...blog.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/threads", "/admin/autokit/insta", "/admin/autokit/blog"]);
-    expect(blog.match(/aria-disabled="true"/g)).toHaveLength(2);
-    expect(blog).toContain("티스토리");
-    expect(blog).toContain("워드프레스+구글");
-    for (const p of ["/admin/inquiries", "/admin/projects", "/admin/works", "/admin/dev-docs", "/clients", null]) {
+    expect(image.match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(image).toContain("티스토리");
+    expect(image).toContain("워드프레스");
+    const work = renderToString(createElement(AdminSubnav, { pathname: "/admin/p4", accounts: false }));
+    expect(work).toContain('aria-label="업무 메뉴"');
+    expect([...work.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/inquiries", "/clients", "/projects", "/assets", "/results", "/quotes", "/admin/p3", "/admin/p4"]);
+    expect(work).toMatch(/<a(?=[^>]*href="\/admin\/p4")(?=[^>]*aria-current="page")[^>]*>/);
+    for (const p of ["/admin", "/admin/usage", "/workspace", null]) {
       const h = renderToString(createElement(AdminSubnav, { pathname: p, accounts: false }));
       expect(h).toMatch(/<nav[^>]*id="admin-tools-subbar"[^>]*hidden=""/);
       expect(h).not.toContain("<a");

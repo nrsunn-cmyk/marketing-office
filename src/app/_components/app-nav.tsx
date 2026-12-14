@@ -6,7 +6,7 @@ import { isAdmin } from "@/features/admin/server";
 import { getSessionUser } from "@/server/auth/session";
 import styles from "../ui.module.css";
 import type { AdminHref } from "../admin/admin-parts";
-import { ActiveAdminGroupButtons, ActiveAdminSubnav, AdminGroupButtons, AdminSubnav, AdminSubnavProvider } from "../admin/admin-subnav";
+import { ActiveAdminSubnav, ActiveAdminTopMenu, AdminSubnav, AdminSubnavProvider, AdminTopMenu } from "../admin/admin-subnav";
 import { ActiveNavLinks, ActiveSettingsLink, NavLinks, SettingsLink } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -15,7 +15,8 @@ import { ThemeToggle } from "./theme-toggle";
  * 넓은 화면: 메뉴가 머리글 가운데. 태블릿(641~900px): 메뉴가 둘째 줄. 휴대폰(640px 이하): 메뉴가 화면 아래에 고정되는 탭바(AGY 04 §2.1).
  * 현재 위치 표시는 주소를 읽어야 해서 Suspense 안에서 그린다(그 전에는 표시 없이 같은 메뉴).
  */
-export function AppNav({ showDevelopmentDocs = false, adminConsole = false, adminTool }: { showDevelopmentDocs?: boolean; adminConsole?: boolean; adminTool?: AdminHref }) {
+// adminTool: 자동화 도구 화면(tool-shell)이 넘기는 값. 지금 위치는 주소로 정하므로 쓰지 않는다
+export function AppNav({ showDevelopmentDocs = false, adminConsole = false }: { showDevelopmentDocs?: boolean; adminConsole?: boolean; adminTool?: AdminHref }) {
   const header = (
     <header className={styles.appHeader}>
       <div className={styles.appHeaderInner}>
@@ -30,21 +31,23 @@ export function AppNav({ showDevelopmentDocs = false, adminConsole = false, admi
           <span className={styles.adminBrandPill}>관리자 콘솔</span>
         </Link>
         <nav aria-label="주 메뉴" className={styles.nav}>
-          <Suspense fallback={<NavLinks pathname={null} adminConsole={adminConsole} />}>
-            <ActiveNavLinks adminConsole={adminConsole} />
-          </Suspense>
-          {adminConsole && (
-            <Suspense fallback={<AdminGroupButtons pathname={null} />}>
-              <ActiveAdminGroupButtons />
+          {/* ADMIN-TOP-NAV-V2-01: 관리자 콘솔은 「홈 | 업무 | 자동화 | 설정」(개발 문서는 설정 2줄째) */}
+          {adminConsole ? (
+            <Suspense fallback={<AdminTopMenu pathname={null} accounts={false} />}>
+              <ActiveAdminTopMenu />
+            </Suspense>
+          ) : (
+            <Suspense fallback={<NavLinks pathname={null} />}>
+              <ActiveNavLinks />
             </Suspense>
           )}
-          {(adminConsole || showDevelopmentDocs) && (
+          {!adminConsole && showDevelopmentDocs && (
             <Suspense fallback={null}>
-              <DevelopmentDocsLink active={adminTool === "/admin/dev-docs"} />
+              <DevelopmentDocsLink />
             </Suspense>
           )}
         </nav>
-        {/* ADMIN-TOP-TOOLS-SUBTAB-01: 2줄째는 하나의 동적 서브 바(대시보드 하위·분석도구·SNS·블로그) */}
+        {/* 2줄째는 하나의 동적 서브 바(업무·자동화·설정) */}
         {adminConsole && (
           <Suspense fallback={<AdminSubnav pathname={null} accounts={false} />}>
             <ActiveAdminSubnav />
@@ -93,12 +96,12 @@ async function AdminIdentity() {
   );
 }
 
-async function DevelopmentDocsLink({ active }: { active: boolean }) {
+async function DevelopmentDocsLink() {
   await connection();
   if (!(await isAdmin())) return null;
 
   return (
-    <Link href="/admin/dev-docs" aria-current={active ? "page" : undefined} prefetch={false} className={`${styles.navLink} ${styles.navDevelopmentDocs}`}>
+    <Link href="/admin/dev-docs" prefetch={false} className={`${styles.navLink} ${styles.navDevelopmentDocs}`}>
       <span className={styles.navIcon} aria-hidden="true">📄</span>
       <span>개발 문서 관리</span>
     </Link>

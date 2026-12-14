@@ -6,38 +6,54 @@ vi.mock("./admin.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => 
 vi.mock("../ui.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/admin", useSearchParams: () => new URLSearchParams() }));
 
-const { AdminGroupButtons, AdminSubnavProvider, isSubnavCurrent, SUBNAV_GROUPS, subnavGroupOf } = await import("./admin-subnav");
+const { AdminTopMenu, AdminSubnavProvider, isSubnavCurrent, SUBNAV_GROUPS, subnavGroupOf } = await import("./admin-subnav");
 
-/** ADMIN-TOP-TOOLS-SUBTAB-01 주소 → 2줄째 묶음, 주 메뉴 단추 */
-describe("관리자 2줄째 서브 바", () => {
-  it("주소마다 기본 묶음: 대시보드 하위 8곳 → dashboard, 도구 6종 → analysis·publish, 나머지 → 없음", () => {
-    for (const p of ["/admin", "/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/usage", "/admin/p3", "/admin/p4"]) expect(subnavGroupOf(p)).toBe("dashboard");
-    for (const p of ["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video/new"]) expect(subnavGroupOf(p)).toBe("analysis");
-    for (const p of ["/admin/autokit/threads", "/admin/autokit/insta/x", "/admin/autokit/blog"]) expect(subnavGroupOf(p)).toBe("publish");
-    for (const p of ["/admin/inquiries", "/admin/projects", "/admin/works", "/admin/dev-docs", "/admin/accounts/1", "/clients", "/admin/autokit", null]) expect(subnavGroupOf(p)).toBeNull();
+/** ADMIN-TOP-NAV-V2-01 주소 → 2줄째 묶음, 1줄째 「홈 | 업무 | 자동화 | 설정」 */
+describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
+  it("주소마다 기본 묶음: 홈은 없음, 업무·자동화·설정은 인계서 경로대로", () => {
+    expect(subnavGroupOf("/admin")).toBeNull();
+    expect(subnavGroupOf("/admin", true)).toBe("settings");
+    for (const p of ["/admin/inquiries", "/admin/inquiries/1", "/admin/projects", "/admin/works/2", "/clients/3", "/projects", "/tasks/4", "/assets", "/results", "/quotes/5", "/admin/p3", "/admin/p4"]) expect(subnavGroupOf(p), p).toBe("work");
+    for (const p of ["/admin/autokit/image", "/admin/autokit/audio", "/admin/autokit/video/new", "/admin/autokit/threads/dashboard", "/admin/autokit/insta", "/admin/autokit/blog"]) expect(subnavGroupOf(p), p).toBe("automation");
+    for (const p of ["/admin/settings", "/admin/legal", "/admin/ops", "/admin/audit", "/admin/accounts/1", "/admin/dev-docs/x"]) expect(subnavGroupOf(p), p).toBe("settings");
+    for (const p of ["/admin/usage", "/workspace", "/admin/settingsx", null]) expect(subnavGroupOf(p), String(p)).toBeNull();
   });
 
-  it("현재 화면 판정: 업무실 계정만 쿼리를 본다", () => {
+  it("현재 화면 판정: 업무실 계정만 쿼리를 본다, 하위 주소 포함", () => {
     expect(isSubnavCurrent("/admin?view=accounts", "/admin", true)).toBe(true);
     expect(isSubnavCurrent("/admin?view=accounts", "/admin", false)).toBe(false);
     expect(isSubnavCurrent("/admin/ops", "/admin/ops", false)).toBe(true);
     expect(isSubnavCurrent("/admin/ops", null, false)).toBe(false);
     expect(isSubnavCurrent("/admin/autokit/threads", "/admin/autokit/threads/dashboard", false)).toBe(true);
     expect(isSubnavCurrent("/admin/autokit/blog", "/admin/autokit/blogger", false)).toBe(false);
+    expect(isSubnavCurrent("/projects", "/tasks/9", false)).toBe(true);
   });
 
-  it("AI 사용량·비용과 중복 「대시보드」는 메뉴에 없다(주인님 삭제 지시, 주소는 유지)", () => {
+  it("항목 순서·이름은 인계서 그대로, AI 사용량·비용은 없다(주소는 유지)", () => {
+    const names = (g: keyof typeof SUBNAV_GROUPS) => SUBNAV_GROUPS[g].items.map((i) => `${i.icon} ${i.label}`);
+    expect(names("work")).toEqual(["📩 상담 신청", "🏢 고객", "📁 프로젝트", "🗂️ 자료실", "✨ 결과물", "🧾 견적 현황", "🎬 콘텐츠 제작", "📈 게시·성과"]);
+    expect(names("automation")).toEqual(["🖼️ 이미지 분석", "🎵 음악 분석", "🎥 영상 분석", "🧵 쓰레드", "📸 인스타", "✍️ 네이버 블로그", "🟠 티스토리", "🔵 워드프레스"]);
+    expect(SUBNAV_GROUPS.automation.items.filter((i) => i.soon).map((i) => i.label)).toEqual(["티스토리", "워드프레스"]);
+    expect(names("settings")).toEqual(["🔑 업무실 계정", "🏢 접수·사업자 설정", "📜 약관·처리방침", "🩺 운영 상태", "🧾 활동 기록", "📚 개발 문서"]);
     const all = Object.values(SUBNAV_GROUPS).flatMap((g) => g.items.map((i) => i.href + i.label));
-    expect(all.join()).not.toMatch(/usage|AI 사용량|대시보드/);
+    expect(all.join()).not.toMatch(/usage|AI 사용량/);
   });
 
-  it("「분석도구」「SNS·블로그」는 단추(aria-expanded·aria-controls), 도구 화면이면 그 단추만 열림", () => {
-    const html = renderToString(createElement(AdminSubnavProvider, null, createElement(AdminGroupButtons, { pathname: "/admin/autokit/insta" })));
-    expect(html.match(/<button[^>]*type="button"[^>]*>/g)).toHaveLength(2);
-    expect(html.match(/aria-controls="admin-tools-subbar"/g)).toHaveLength(2);
-    expect(html).toMatch(/<button(?=[^>]*aria-expanded="true")[^>]*>.*?SNS·블로그<\/button>/);
-    expect(html).toMatch(/<button(?=[^>]*aria-expanded="false")[^>]*>.*?분석도구<\/button>/);
-    const plain = renderToString(createElement(AdminGroupButtons, { pathname: "/admin/settings" }));
-    expect(plain.match(/aria-expanded="false"/g)).toHaveLength(2);
+  it("1줄째는 홈 링크 + 단추 3개(aria-expanded·aria-controls), 지금 화면의 묶음만 열림", () => {
+    const render = (pathname: string, accounts = false) => renderToString(createElement(AdminSubnavProvider, null, createElement(AdminTopMenu, { pathname, accounts })));
+    const insta = render("/admin/autokit/insta");
+    expect(insta.match(/<button[^>]*type="button"[^>]*>/g)).toHaveLength(3);
+    expect(insta.match(/aria-controls="admin-tools-subbar"/g)).toHaveLength(3);
+    expect(insta).toMatch(/<button(?=[^>]*aria-expanded="true")[^>]*>.*?자동화<\/button>/);
+    expect(insta.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(insta.indexOf("홈")).toBeLessThan(insta.indexOf("업무"));
+    expect(insta.indexOf("업무")).toBeLessThan(insta.indexOf("자동화"));
+    expect(insta.indexOf("자동화")).toBeLessThan(insta.indexOf("설정"));
+    const home = render("/admin");
+    expect(home).toMatch(/<a(?=[^>]*href="\/admin")(?=[^>]*aria-current="page")[^>]*>.*?홈<\/a>/);
+    expect(home.match(/aria-expanded="false"/g)).toHaveLength(3);
+    const accounts = render("/admin", true);
+    expect(accounts).not.toContain('aria-current="page"');
+    expect(accounts).toMatch(/<button(?=[^>]*aria-expanded="true")[^>]*>.*?설정<\/button>/);
   });
 });

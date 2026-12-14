@@ -173,9 +173,9 @@ test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 
         .filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${v.id}(${v.nodes.length}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" ; ")})`);
       if (ax.length) problems.push(`${where}: axe ${ax.join(", ")}`);
-      // ADMIN-TOP-TOOLS-SUBTAB-01: 2줄째 서브 바는 대시보드 하위·도구 화면에서만 현재 화면 1개(/admin·/admin/usage 는 하위 항목이 아님), 다른 화면은 0개
+      // ADMIN-TOP-NAV-V2-01: 2줄째 서브 바는 업무·자동화·설정 항목 화면(하위 주소 포함)에서만 현재 화면 1개(/admin 홈·/admin/usage 는 0개)
       const current = await page.locator('#admin-tools-subbar [aria-current="page"]').count();
-      const want = /^\/admin\/(settings|legal|ops|audit|p3|p4|autokit\/(image|audio|video|threads|insta|blog))$/.test(p) ? 1 : 0;
+      const want = /^\/admin\/(settings|legal|ops|audit|dev-docs|inquiries|p3|p4|autokit\/(image|audio|video|threads|insta|blog))(\/|$)/.test(p) ? 1 : 0;
       if (current !== want) problems.push(`${where}: 서브 바 활성 ${current}개(기대 ${want})`);
       const robots = await page.locator('meta[name="robots"]').getAttribute("content").catch(() => null);
       if (!robots || !/noindex/.test(robots)) problems.push(`${where}: noindex 없음(${robots})`);
