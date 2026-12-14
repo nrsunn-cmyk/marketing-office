@@ -10,6 +10,9 @@ import { setIntakeAction } from "../batch1-actions";
 import { getNotifySettings, listNotifyOutbox } from "@/features/admin/notify";
 import { saveNotifySettingsAction } from "../notify-actions";
 import { NotifySettingsSection } from "./notify-settings";
+import { getAdminBusinessInfo } from "@/features/business-info/server";
+import { saveBusinessInfoAction } from "../business-info-actions";
+import { BusinessInfoSection } from "./business-info-section";
 
 export const generateMetadata = () => adminMetadata("접수 설정");
 
@@ -37,7 +40,7 @@ export default function AdminSettingsPage() {
 
 async function Settings() {
   await requireAdminOr404();
-  const [r, notify, recent] = await Promise.all([getAdminInquiryIntake(), getNotifySettings(), listNotifyOutbox(5)]);
+  const [r, notify, recent, biz] = await Promise.all([getAdminInquiryIntake(), getNotifySettings(), listNotifyOutbox(5), getAdminBusinessInfo()]);
   if ((!r.ok && r.code === "NOT_FOUND") || (!notify.ok && notify.code === "NOT_FOUND")) notFound();
 
   return (
@@ -84,6 +87,8 @@ async function Settings() {
       )}
       {/* ADM-A3 새 상담 알림(주인님 결정: 메일 Resend, 카카오톡·문자 솔라피) */}
       <NotifySettingsSection settings={notify.ok ? notify.data : null} recent={recent.ok ? recent.data : null} action={saveNotifySettingsAction} />
+      {/* BUSINESS-INFO-ADMIN-01 공개 바닥글 사업자 정보(주인님 6번 지시) */}
+      <BusinessInfoSection info={biz.ok ? biz.data : null} action={saveBusinessInfoAction} />
     </>
   );
 }

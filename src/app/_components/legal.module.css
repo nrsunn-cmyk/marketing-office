@@ -34,3 +34,9 @@
 @media print, (scripting: none) { .body[hidden] { display: block; } }
 /* 고객 초대·로그인 화면의 바닥 */
 .clientFoot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; padding: 8px 20px 24px; }
+/* BUSINESS-INFO-ADMIN-01 바닥글 사업자 정보: 바닥글 줄 전체를 차지하고, 모바일은 항목마다 한 줄 */
+.biz { flex: 1 0 100%; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--nd-border); font-size: 12px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.bizTitle { margin: 0 0 2px; font-size: 12px; font-weight: 800; color: #d6cfe4; }
+.bizLine { margin: 0; display: flex; flex-wrap: wrap; gap: 0 14px; }
+.bizItem { min-width: 0; }
+@media (max-width: 600px) { .bizLine { display: block; } .bizItem { display: block; } }

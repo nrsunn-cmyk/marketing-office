@@ -12,7 +12,7 @@ import p from "./progress.module.css";
  * 머리글은 공개 홈과 같은 주 메뉴(작업물·컬렉션·자주 묻는 질문은 첫 화면 구역으로, 「진행 조회」는 지금 화면 표시).
  * 로그인 없이 열리고(proxy 공개 경로), 검색에는 나오지 않는다(noindex).
  */
-export function ProgressScreen({ lookup, fileLink, consent, legal }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink; consent?: CaseConsentActions; legal?: ReactNode }) {
+export function ProgressScreen({ lookup, fileLink, consent, legal, business }: { lookup?: ProgressLookup; fileLink?: ProgressFileLink; consent?: CaseConsentActions; legal?: ReactNode; business?: ReactNode }) {
   const homeHref = (h: string) => `/${h}`;
   return (
     <div className={`${s.root} ${p.screen}`}>
@@ -74,6 +74,7 @@ export function ProgressScreen({ lookup, fileLink, consent, legal }: { lookup?: 
           <Link href="/" prefetch={false} className={s.footerLogin}>
             {PROGRESS.backHome}
           </Link>
+          {business}
         </div>
       </footer>
     </div>

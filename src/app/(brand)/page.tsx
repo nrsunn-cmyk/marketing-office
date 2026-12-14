@@ -3,6 +3,7 @@ import { Suspense, cache } from "react";
 import { BRAND_INDEXABLE, BRAND_META } from "../_components/nadaum-brand/brand-copy";
 import { brandRobots } from "../_components/nadaum-brand/brand-seo";
 import { AuthHtmlDark } from "../_components/auth-html-dark";
+import { BusinessInfoFooter } from "../_components/business-info-footer";
 import { LegalFooter } from "../_components/legal-footer";
 import { ContactForm, ContactPending } from "../_components/nadaum-brand/brand-contact";
 import { FooterPhone, FooterPhonePending, NadaumHome } from "../_components/nadaum-brand/nadaum-home";
@@ -40,6 +41,7 @@ export default async function HomePage() {
       <NadaumHome
         works={works}
         legal={<LegalFooter />}
+        business={<BusinessInfoFooter />}
         submit={submitNadaumInquiry}
         contact={
           <Suspense fallback={<ContactPending />}>
