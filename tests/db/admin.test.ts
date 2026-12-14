@@ -193,6 +193,7 @@ describe("열람 기록 보호·회수", () => {
     // admin_create_client_invite·admin_revoke_client_invite·admin_list_client_accounts·admin_unlink_client_account 는 FLOW-D-IMPL-01(20261211002000)
     // admin_legal_docs·admin_publish_legal_doc·admin_save_legal_draft 는 LEGAL-ADMIN-01(20261211018000)
     // admin_today_summary 는 ADMIN-HOME-TODAY-01(20261211003000)
+    // admin_business_info·admin_save_business_info 는 BUSINESS-INFO-ADMIN-01(20261211027000)
     expect(fns.map((f) => f.name)).toEqual([
       "admin_ack_feedback",
       "admin_add_public_inquiry_note",
@@ -200,6 +201,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_ai_month_status",
       "admin_ai_usage",
       "admin_begin_project_item_upload",
+      "admin_business_info",
       "admin_confirm_progress_file_trash",
       "admin_confirm_purge_storage_trash",
       "admin_conversions_for_inquiries",
@@ -275,6 +277,7 @@ describe("열람 기록 보호·회수", () => {
       "admin_resume_account",
       "admin_retry_notify",
       "admin_revoke_client_invite",
+      "admin_save_business_info",
       "admin_save_legal_draft", "admin_save_public_case",
       "admin_save_request_project",
       "admin_save_request_project_item",
