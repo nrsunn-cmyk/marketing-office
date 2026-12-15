@@ -8,6 +8,7 @@ import type { ProjectSummary } from "@/features/autokit/insta/cardnews/lib/types
 import { useStudio } from "@/features/autokit/insta/cardnews/components/studio/ProjectProvider";
 import { BTN_GHOST, BTN_PRIMARY, Card, ErrorNote } from "@/features/autokit/insta/cardnews/components/studio/ui";
 import { APP_VERSION } from "@/features/autokit/insta/cardnews/lib/version";
+import { CardnewsWeekPosts } from "@/features/autokit/insta/cardnews/components/CardnewsWeekPosts";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -96,7 +97,12 @@ export default function DashboardPage() {
         )}
       </Card>
 
-      {/* v1.45 카드뉴스 최근 7일 게시(원본 InstaWeekPosts, 게시 기록 cns_insta_posts) — AUTOKIT-CARDNEWS-01: 인스타 게시와 함께 2단계에서 연결 */}
+      {/* v1.45 카드뉴스 최근 7일 게시(원본 InstaWeekPosts) — AUTOKIT-CARDNEWS-02: 앱 인스타 글 중 카드뉴스 게시 완료만 */}
+      <CardnewsWeekPosts
+        defaultOpen
+        cardClassName="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 text-slate-100"
+        classes={{ border: "border-[#262c3d]", item: "bg-[#11141c]", muted: "text-slate-400", danger: "text-red-400" }}
+      />
 
       {/* 2. 5단계 카드뉴스 제작 가이드 바 */}
       <Card className="border-[#262c3d]">

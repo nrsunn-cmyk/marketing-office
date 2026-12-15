@@ -90,6 +90,12 @@ describe("인스타 예약 실행", () => {
     await anon("public.autokit_insta_claim($1)", [TOKEN]);
     expect((await db.query("select status from public.autokit_insta_posts where id = $1", [id])).rows[0]).toEqual({ status: "failed" });
   });
+  it("카드뉴스 스튜디오 글(post_type card_news)도 같은 예약 실행으로 장 순서대로 집힌다(AUTOKIT-CARDNEWS-02)", async () => {
+    const id = (await asUser(db, admin, (tx) => tx.query<{ id: string }>("insert into public.autokit_insta_posts (user_id, post_type, caption, status, scheduled_at) values ($1, 'card_news', '카드', 'scheduled', now() - interval '1 minute') returning id", [admin]))).rows[0]!.id;
+    await asUser(db, admin, (tx) => tx.query("insert into public.autokit_insta_post_slides (post_id, user_id, slide_order, image_url) values ($1, $2, 2, 'c2'), ($1, $2, 1, 'c1')", [id, admin]));
+    expect(await anon("public.autokit_insta_claim($1)", [TOKEN])).toMatchObject({ posts: [{ id, caption: "카드", image_urls: ["c1", "c2"] }] });
+    await expect(asUser(db, admin, (tx) => tx.query("insert into public.autokit_insta_posts (user_id, post_type, caption) values ($1, 'reels', 'x')", [admin]))).rejects.toThrow(/check/);
+  });
   it("비관리자는 인스타 표에 못 쓴다", async () => {
     await expect(asUser(db, member, (tx) => tx.query("insert into public.autokit_insta_posts (user_id, caption) values ($1, 'x')", [member]))).rejects.toThrow();
   });

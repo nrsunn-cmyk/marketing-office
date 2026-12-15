@@ -8,6 +8,7 @@ import { POST_STATUS_LABELS, type PostStatus } from "@/features/autokit/insta/ty
 import { deletePostAction } from "@/features/autokit/insta/lib/actions/posts";
 import { schedulerState as getSchedulerState } from "@/features/autokit/shared/scheduler";
 import { SchedulePublishingControl } from "@/features/autokit/insta/components/posts/SchedulePublishingControl";
+import { CardnewsPostsSection } from "@/features/autokit/insta/cardnews/components/CardnewsPostsSection";
 
 const FILTERS: Array<{ value: PostStatus | "all"; label: string }> = [
   { value: "all", label: "전체" },
@@ -133,6 +134,9 @@ export default async function PostsPage({
           </ul>
         )}
       </div>
+
+      {/* 원본 v1.37: 카드뉴스 스튜디오 예약·게시 기록도 여기서(AUTOKIT-CARDNEWS-02, 앱 인스타 글 card_news) */}
+      <CardnewsPostsSection />
     </div>
   );
 }

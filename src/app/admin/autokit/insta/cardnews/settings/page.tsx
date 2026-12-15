@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Key, CheckCircle2, AlertCircle, Trash2, ShieldCheck } from "lucide-react";
 import { GuideLinkButton } from "@/features/autokit/insta/cardnews/components/settings/GuideLinkButton";
+import { CardnewsScheduleStatus } from "@/features/autokit/insta/cardnews/components/CardnewsScheduleStatus";
 
 type KeyState = Record<string, { registered: boolean; maskedKey?: string }>;
 
@@ -221,21 +222,29 @@ export default function SettingsPage() {
         <div>
           <h2 className="text-base font-bold text-slate-100">⏰ 예약 발행</h2>
           <p className="mt-1 text-xs text-slate-400">
-            인스타 예약 게시를 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「AIMaster 기본(Vercel)」이라 따로 할 일이 없고, 본인 계정으로 돌리고 싶으면 「내 cron-job.org」를 고르세요. 예약은 카드뉴스의 「인스타그램 게시」에서 합니다. <b className="text-pink-300">이 설정은 피드 글(「API키등록·플랫폼연동」의 예약 발행)과 같은 하나의 설정</b>이라, 어느 쪽에서 바꿔도 피드 글과 카드뉴스 예약이 함께 그 방식으로 실행됩니다.
+            인스타 예약 게시를 정한 시각에 본인 cron-job.org가 1분마다 확인해 자동으로 올립니다(이 앱은 「내 cron-job.org」 방식 하나만 씁니다). 예약은 카드뉴스의 「인스타그램 게시」에서 합니다. <b className="text-pink-300">이 설정은 피드 글(「API키등록·플랫폼연동」의 예약 발행)과 같은 하나의 설정</b>이라, 어느 쪽에서 바꿔도 피드 글과 카드뉴스 예약이 함께 그 방식으로 실행됩니다.
           </p>
         </div>
-        {/* 원본 SchedulerModePicker(실행 방식 선택) — AUTOKIT-CARDNEWS-01: 인스타 게시·예약과 함께 2단계에서 연결 */}
-        <p className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-3 text-xs text-slate-400">실행 방식 선택은 2단계에서 연결합니다.</p>
+        {/* 원본 SchedulerModePicker(Vercel / 내 cron-job.org) — AUTOKIT-CARDNEWS-02: 앱 예약 발행은 cron-job.org 하나뿐이라 고르는 칸 대신
+            그 방식을 보여 주고, 원본 SchedulePublishingControl 과 같은 앱 상태 줄(일시정지·재개)을 둔다 */}
+        <div>
+          <p className="mb-2 text-xs font-semibold text-slate-300">실행 방식</p>
+          <div className="w-full rounded-xl border-2 border-rose-500 bg-rose-500/10 p-3 text-left">
+            <span className="flex items-center gap-2 text-sm font-bold text-slate-100"><span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-rose-500 bg-rose-500" />내 cron-job.org (본인 계정)</span>
+            <span className="mt-1 block text-xs text-slate-400">{keys.cronjob_org_api_key?.registered ? "본인 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 본인 cron-job.org API 키를 먼저 저장해야 예약할 수 있습니다."}</span>
+          </div>
+        </div>
+        <CardnewsScheduleStatus refreshKey={keys.cronjob_org_api_key?.registered ? 1 : 0} />
         <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-3.5 text-xs text-slate-400">
-          <p className="mb-1 font-semibold text-slate-300">cron-job.org API 키 (「내 cron-job.org」를 쓸 때만)</p>
+          <p className="mb-1 font-semibold text-slate-300">cron-job.org API 키 (예약 게시에 필요)</p>
           <ol className="list-decimal space-y-0.5 pl-4">
             <li><a className="font-semibold text-rose-300 underline" href="https://console.cron-job.org/signup" target="_blank" rel="noopener noreferrer">cron-job.org</a> 무료 가입 → 이메일 인증 → 로그인</li>
             <li>콘솔 Settings → API → Create API key → 키 복사(<b className="text-slate-200">IP 제한은 켜지 마세요</b>)</li>
-            <li>아래에 붙여 넣고 저장 → 위에서 「내 cron-job.org」 선택. 이 키는 예약 기능이 있는 다른 프로그램에서도 그대로 씁니다.</li>
+            <li>아래에 붙여 넣고 저장하면 예약할 때 자동으로 켜집니다. 이 키는 예약 기능이 있는 다른 프로그램에서도 그대로 씁니다.</li>
           </ol>
         </div>
       </div>
-      <KeyCard provider="cronjob_org_api_key" title="cron-job.org API 키" description="예약 발행 — 「내 cron-job.org」 방식에서만 필요 (선택)" placeholder="cron-job.org 콘솔에서 만든 API 키" {...common} />
+      <KeyCard provider="cronjob_org_api_key" title="cron-job.org API 키" description="예약 발행에 필요 (즉시 게시는 키 없이 됩니다)" placeholder="cron-job.org 콘솔에서 만든 API 키" {...common} />
 
       <div className="space-y-3 rounded-2xl border border-[#262c3d] bg-[#161922] p-6 shadow-xs">
         <h2 className="text-sm font-bold text-slate-200">📖 연동 매뉴얼</h2>

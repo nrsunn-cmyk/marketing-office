@@ -12,7 +12,8 @@ const STATE_TEXT: Record<SchedulerState["state"], { label: string; tone: string;
   "no-key": { label: "cron-job.org 키 미등록", tone: "text-rose-700", help: "예약 발행에는 본인 cron-job.org API 키가 필요합니다." },
 };
 
-export function SchedulePublishingControl({ initial }: { initial: SchedulerState }) {
+// onChanged: 화면이 상태를 직접 불러오는 곳(카드뉴스)에서 일시정지·재개 뒤 다시 불러오게 한다
+export function SchedulePublishingControl({ initial, onChanged }: { initial: SchedulerState; onChanged?: () => void }) {
   const state = initial.state;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -24,6 +25,7 @@ export function SchedulePublishingControl({ initial }: { initial: SchedulerState
     const result = await setScheduledPublishingPaused(pause);
     setBusy(false);
     setMessage(result.error ?? result.notice ?? "");
+    if (!result.error) onChanged?.();
   }
 
   return <div className="mb-4 flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
