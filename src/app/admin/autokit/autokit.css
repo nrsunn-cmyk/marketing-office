@@ -1483,7 +1483,9 @@
   & :is(.border-green-300, .border-emerald-300) { border-color: rgba(52, 211, 153, 0.4) !important; }
   & .border-red-300 { border-color: rgba(248, 113, 113, 0.45) !important; }
   & :is(.border-amber-200, .border-amber-300) { border-color: rgba(251, 191, 36, 0.4) !important; }
-  & :is(.text-neutral-950, .text-neutral-900, .text-neutral-800, .hover\:text-neutral-900:hover) { color: #ffffff !important; }
+  /* :hover 를 같은 :is() 목록에 넣으면 우선순위가 올라 흰 단추 글자 규칙을 이긴다. 따로 둔다 */
+  & :is(.text-neutral-950, .text-neutral-900, .text-neutral-800) { color: #ffffff !important; }
+  & .hover\:text-neutral-900:hover { color: #ffffff !important; }
   & :is(.text-neutral-700, .text-neutral-600) { color: #e2e8f0 !important; }
   & :is(.text-neutral-500, .text-neutral-400, .text-slate-500) { color: #a5b4c8 !important; }
   & :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900, .text-indigo-600) { color: #60a5fa !important; }
@@ -1514,3 +1516,14 @@
 .autokit.ak-video :is(.from-red-50, .from-rose-50) { --tw-gradient-from: #3a1526 !important; }
 .autokit.ak-video .via-white { --tw-gradient-via: #2c1924 !important; }
 .autokit.ak-video :is(.to-red-50, .to-rose-50) { --tw-gradient-to: #2a1424 !important; }
+
+/* 다크로 바꾼 도구 안의 아주 진한 글자(900·950단계)는 어두운 틴트 바탕에서 안 보인다. 같은 계열 밝은 색으로(AUTOKIT-CONTRAST-FIX-02).
+ * 영상 가이드 DO/DON'T, 티스토리 이미지 보관 안내·CTA 제목 등. 티스토리 주황은 블럭 자체 규칙을 따른다 */
+.autokit:is(.ak-video, .ak-tistory, .ak-blog, .ak-threads, .ak-insta) {
+  & :is(.text-emerald-900, .text-emerald-950, .text-green-900, .text-green-950, .text-teal-900) { color: #a7f3d0 !important; }
+  & :is(.text-red-900, .text-red-950, .text-rose-900, .text-rose-950) { color: #fecaca !important; }
+  & :is(.text-amber-900, .text-amber-950, .text-yellow-900, .text-yellow-950) { color: #fde68a !important; }
+  & :is(.text-indigo-900, .text-indigo-950, .text-blue-900, .text-blue-950, .text-violet-900, .text-purple-900) { color: #c7d2fe !important; }
+}
+/* 티스토리 「최우선 블로그 지침」 배지 등 밝은 주황 바탕 */
+.autokit.ak-tistory :is(.bg-orange-100, .bg-orange-200) { background-color: rgba(249, 115, 22, 0.24) !important; }
