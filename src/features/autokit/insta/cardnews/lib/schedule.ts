@@ -2,6 +2,8 @@
 export const MIN_LEAD_MS = 10 * 60 * 1000;
 export const MAX_AHEAD_MS = 60 * 24 * 60 * 60 * 1000;
 export const MAX_PENDING_PER_USER = 20;
+/** 「예약 취소」 누를 때 묻는 문구(게시 패널·게시 기록 공용, AUTOKIT-CARDNEWS-CANCEL-CONFIRM-01) */
+export const CANCEL_CONFIRM = "이 예약을 취소할까요?\n취소하면 예약 시각에 인스타그램에 올라가지 않고 임시저장으로 돌아갑니다.";
 
 export function validateScheduleTime(raw: unknown, now: number = Date.now()): { ok: true; at: Date } | { ok: false; error: string } {
   const t = typeof raw === "string" ? Date.parse(raw) : NaN;

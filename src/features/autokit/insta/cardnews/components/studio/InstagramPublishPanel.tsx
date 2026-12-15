@@ -12,7 +12,7 @@ import { CalendarClock, Camera, ExternalLink, Loader2, Send, X } from "lucide-re
 import { useStudio } from "./ProjectProvider";
 import { BTN_GHOST, BTN_PRIMARY, Card, ErrorNote, INPUT } from "./ui";
 import { renderCardToJpegBlob } from "@/features/autokit/insta/cardnews/lib/renderClient";
-import { formatKst, kstLocalToIso } from "@/features/autokit/insta/cardnews/lib/schedule";
+import { CANCEL_CONFIRM, formatKst, kstLocalToIso } from "@/features/autokit/insta/cardnews/lib/schedule";
 import { uploadImageDirect } from "@/features/autokit/insta/lib/uploadImageClient";
 import {
   cancelCardnewsScheduleAction,
@@ -122,6 +122,8 @@ export function InstagramPublishPanel() {
   // 예약 취소(취소 중 다른 버튼 막기·성공 즉시 임시저장 표시, 원본 useScheduledPostCancel)
   async function cancel(id: string) {
     if (canceling) return;
+    // 실수로 누르는 것을 막는다(AUTOKIT-CARDNEWS-CANCEL-CONFIRM-01)
+    if (!window.confirm(CANCEL_CONFIRM)) return;
     setError(null);
     setCanceling(id);
     try {

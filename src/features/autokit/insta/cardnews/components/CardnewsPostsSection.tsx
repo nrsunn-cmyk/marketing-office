@@ -5,7 +5,7 @@
 // 앱에는 「취소」 상태가 없어 취소한 예약은 임시저장으로 돌아간다(위 게시글 목록에서 다시 예약·게시).
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { formatKst } from "@/features/autokit/insta/cardnews/lib/schedule";
+import { CANCEL_CONFIRM, formatKst } from "@/features/autokit/insta/cardnews/lib/schedule";
 import { cancelCardnewsScheduleAction, listCardnewsPostsAction, type CardnewsPostRow, type CardnewsPostStatus } from "@/features/autokit/insta/cardnews/lib/instaPostActions";
 
 export const STATUS: Record<CardnewsPostStatus, { text: string; cls: string }> = {
@@ -45,6 +45,8 @@ export function CardnewsPostsSection() {
   // 취소 중에는 다른 취소 버튼을 막고, 성공하면 다시 불러오기 전에 바로 바꾼다(원본 useScheduledPostCancel)
   async function cancel(id: string) {
     if (canceling) return;
+    // 실수로 누르는 것을 막는다(AUTOKIT-CARDNEWS-CANCEL-CONFIRM-01)
+    if (!window.confirm(CANCEL_CONFIRM)) return;
     setError(null);
     setCanceling(id);
     try {
