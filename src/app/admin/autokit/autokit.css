@@ -1464,3 +1464,53 @@
   & :is(aside, header) .bg-white .text-slate-500 { color: #64748b !important; }
   & :is(aside, header) .text-\[\#0f2a4a\] { color: #0f2a4a !important; }
 }
+
+/* 쓰레드·인스타 다크 대비(AUTOKIT-THREADS-CONTRAST-01): 원본의 흰·연회색 카드(bg-white, bg-neutral-50~200)에 공통 .autokit 규칙이 글자만 희게 바꿔
+ * 흰 바탕에 흰 글씨가 되던 문제. 블로그·티스토리처럼 카드도 다크(#17171f, 한 단계 안쪽 #22222c)로, 글자는 제목 흰색·본문 #e2e8f0·보조 #a5b4c8·링크 #60a5fa 로 맞춘다.
+ * 쓰레드 기본 단추(button.bg-white, 원본 흰 단추)는 흰 바탕·검은 글자 그대로 둔다. 기능·마크업 변경 없음 */
+.autokit:is(.ak-threads, .ak-insta) {
+  & :is(.bg-white, [class*="bg-white/"], .bg-neutral-50, [class*="bg-neutral-50/"], .bg-zinc-50, .bg-gray-50, .bg-slate-50) { background-color: #17171f !important; }
+  & :is(.bg-neutral-100, .bg-neutral-200, .bg-neutral-300) { background-color: #22222c !important; }
+  & :is(.hover\:bg-neutral-50:hover, .hover\:bg-neutral-100:hover, .hover\:bg-neutral-200:hover) { background-color: #2c2c38 !important; }
+  & :is(.bg-red-50, .bg-rose-50, .bg-red-100, .hover\:bg-red-50:hover, .hover\:bg-rose-50:hover, .hover\:bg-red-100:hover) { background-color: rgba(239, 68, 68, 0.14) !important; }
+  & :is(.bg-pink-50, .hover\:bg-pink-50:hover) { background-color: rgba(236, 72, 153, 0.14) !important; }
+  & :is(.bg-green-50, .bg-emerald-50, .bg-emerald-100, .hover\:bg-emerald-50:hover) { background-color: rgba(34, 197, 94, 0.13) !important; }
+  & :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-indigo-50, .hover\:bg-blue-50:hover, .hover\:bg-blue-100:hover, .hover\:bg-sky-50:hover, .hover\:bg-indigo-100:hover) { background-color: rgba(59, 130, 246, 0.13) !important; }
+  & .bg-purple-50 { background-color: rgba(168, 85, 247, 0.13) !important; }
+  & :is(.bg-amber-50, .bg-amber-100, .hover\:bg-amber-50:hover) { background-color: rgba(245, 158, 11, 0.13) !important; }
+  & :is(.border-neutral-200, .border-neutral-300, .border-gray-200, .border-slate-200) { border-color: #3f3f50 !important; }
+  & :is(.border-blue-200, [class*="border-blue-200/"], .border-blue-300) { border-color: rgba(96, 165, 250, 0.45) !important; }
+  & :is(.border-green-300, .border-emerald-300) { border-color: rgba(52, 211, 153, 0.4) !important; }
+  & .border-red-300 { border-color: rgba(248, 113, 113, 0.45) !important; }
+  & :is(.border-amber-200, .border-amber-300) { border-color: rgba(251, 191, 36, 0.4) !important; }
+  & :is(.text-neutral-950, .text-neutral-900, .text-neutral-800, .hover\:text-neutral-900:hover) { color: #ffffff !important; }
+  & :is(.text-neutral-700, .text-neutral-600) { color: #e2e8f0 !important; }
+  & :is(.text-neutral-500, .text-neutral-400, .text-slate-500) { color: #a5b4c8 !important; }
+  & :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900, .text-indigo-600) { color: #60a5fa !important; }
+  & :is(.text-green-600, .text-green-700, .text-green-800, .text-emerald-600, .text-emerald-700, .text-emerald-900) { color: #34d399 !important; }
+  & :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-500, .text-rose-700) { color: #fca5a5 !important; }
+  & :is(.text-amber-700, .text-amber-800, .text-amber-900) { color: #fcd34d !important; }
+  /* 쓰레드 원본 흰 단추는 흰 바탕·검은 글자 */
+  & button.bg-white { background-color: #ffffff !important; }
+  & button.bg-white, & button.bg-white * { color: #171717 !important; }
+  & button.bg-white:hover { background-color: #e5e5e5 !important; }
+  & button.bg-white:disabled { background-color: #3f3f46 !important; }
+  & button.bg-white:disabled, & button.bg-white:disabled * { color: #a3a3a3 !important; }
+}
+
+/* 밝은 그라데이션 카드(from-*-50, via-white 등) 일괄 다크화(AUTOKIT-THREADS-CONTRAST-01 추가): 공통 .autokit 규칙이 글자만 희게 바꿔
+ * 흰 그라데이션 위 흰 글씨가 되던 문제. Tailwind 그라데이션 변수만 어두운 틴트로 바꾼다(영상 가이드 히어로, 티스토리 가이드 끝 카드, 오디오 가이드 배너).
+ * 새 밝은 그라데이션 클래스를 쓰면 여기에 추가한다 */
+.autokit :is(.from-white, .via-white, .to-white) { --tw-gradient-from: #1d1a2c !important; --tw-gradient-via: #1d1a2c !important; --tw-gradient-to: #1d1a2c !important; }
+.autokit :is(.from-red-50, .from-rose-50) { --tw-gradient-from: rgba(239, 68, 68, 0.16) !important; }
+.autokit :is(.to-red-50, .to-rose-50) { --tw-gradient-to: rgba(244, 63, 94, 0.12) !important; }
+.autokit :is(.from-orange-50, .from-amber-50) { --tw-gradient-from: rgba(249, 115, 22, 0.16) !important; }
+.autokit :is(.via-orange-50, .via-amber-50) { --tw-gradient-via: rgba(245, 158, 11, 0.1) !important; }
+.autokit :is(.to-orange-50, .to-amber-50, .to-orange-100, [class*="to-orange-100/"]) { --tw-gradient-to: rgba(249, 115, 22, 0.14) !important; }
+.autokit :is(.from-indigo-50, .from-blue-50) { --tw-gradient-from: rgba(99, 102, 241, 0.16) !important; }
+.autokit :is(.to-indigo-50, .to-blue-50) { --tw-gradient-to: rgba(59, 130, 246, 0.12) !important; }
+.autokit :is(.border-indigo-100, .border-orange-200, [class*="border-orange-200/"]) { border-color: rgba(167, 139, 250, 0.28) !important; }
+/* 영상 분석 가이드 히어로: HomePanel 과 같은 딥 버건디·와인 톤 */
+.autokit.ak-video :is(.from-red-50, .from-rose-50) { --tw-gradient-from: #3a1526 !important; }
+.autokit.ak-video .via-white { --tw-gradient-via: #2c1924 !important; }
+.autokit.ak-video :is(.to-red-50, .to-rose-50) { --tw-gradient-to: #2a1424 !important; }
