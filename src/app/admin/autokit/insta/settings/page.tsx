@@ -34,6 +34,17 @@ const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[
     description: "실시간 트렌드 기반 게시글 주제 수집 전용입니다.",
     providers: ["perplexity"],
   },
+  // AUTOKIT-CARDNEWS-01: 카드뉴스 스튜디오를 보이게 하면서 원본에서 독립 모드로 숨겼던 두 묶음을 원본 문구 그대로 되살림
+  {
+    title: "🔥 인기 게시물 수집 (선택)",
+    description: "카드뉴스 「떡상 리메이크」에서 해시태그·다른 계정의 인기 게시물을 가져올 때 씁니다(apify.com 가입 → Settings → API & Integrations의 Personal API token, 매달 무료 크레딧 $5). 파란 버튼(Facebook 페이지 방식)으로 연결했다면 계정 이름 수집은 토큰 없이 인스타 공식 API로 됩니다. 공식 API가 아닌 수집이라 공개 게시물만, 본인 책임으로 사용해 주세요.",
+    providers: ["apify"],
+  },
+  {
+    title: "📷 카드뉴스 배경 무료 사진 (선택)",
+    description: "카드뉴스 4단계 「배경 생성」에서 AI 대신 무료 사진을 고를 때 씁니다. 둘 중 하나만 있어도 됩니다 — Pixabay(pixabay.com/api/docs 로그인 후 Parameters의 key), Pexels(pexels.com/api 가입 후 Your API Key). 둘 다 무료이며, 다른 프로그램(감성 글귀 등)에서 이미 넣었다면 그대로 「등록됨」입니다.",
+    providers: ["pixabay", "pexels"],
+  },
 ];
 
 export default async function SettingsPage({

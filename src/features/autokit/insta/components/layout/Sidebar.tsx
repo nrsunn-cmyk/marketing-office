@@ -137,7 +137,8 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
         })}
       </nav>
 
-      {!IS_STANDALONE && (
+      {/* AUTOKIT-CARDNEWS-01: 원본 배포판(독립 모드)은 카드뉴스 표가 없어 숨겼지만 앱에는 표가 있어 보여 준다 */}
+      {(
         <div className="mt-5 border-t border-[#262c3d] pt-3.5">
           <div className="mb-1.5 px-2 text-[11px] font-semibold text-slate-400">카드뉴스 스튜디오</div>
           {CARDNEWS_ITEMS.map((item) => {

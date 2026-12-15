@@ -260,6 +260,41 @@ describe("워드프레스·구글 블로그(AUTOKIT-WP-01)", () => {
   });
 });
 
+describe("카드뉴스 스튜디오(AUTOKIT-CARDNEWS-01)", () => {
+  const q = (uid: string | null, sql: string, args: unknown[] = []) => asUser(db, uid, (tx) => tx.query<Record<string, unknown>>(sql, args)).then((x) => x.rows);
+  const TABLES = ["autokit_cardnews_projects", "autokit_cardnews_templates", "autokit_cardnews_watch_accounts"];
+  const addAll = async (uid: string) => {
+    await q(uid, "insert into public.autokit_cardnews_projects (user_id, title, data) values ($1, '카드', '{\"pages\":[]}')", [uid]);
+    await q(uid, "insert into public.autokit_cardnews_templates (user_id, name, style) values ($1, '내 템플릿', '{}')", [uid]);
+    await q(uid, "insert into public.autokit_cardnews_watch_accounts (user_id, handle) values ($1, 'some.account')", [uid]);
+  };
+
+  it("관리자는 본인 프로젝트·템플릿·즐겨찾기만 쓰고 보며, 다른 관리자 것은 안 보이고 비관리자·비로그인은 막힌다", async () => {
+    await addAll(admin);
+    for (const t of TABLES) {
+      expect((await q(admin, `select 1 from public.${t}`)).length, t).toBe(1);
+      expect((await q(admin2, `select 1 from public.${t}`)).length, t).toBe(0);
+      expect((await q(member, `select 1 from public.${t}`)).length, t).toBe(0);
+      await expect(q(null, `select 1 from public.${t}`), t).rejects.toThrow();
+      expect((await q(admin2, `update public.${t} set user_id = user_id returning 1`)).length, t).toBe(0);
+      expect((await q(admin2, `delete from public.${t} returning 1`)).length, t).toBe(0);
+    }
+    await expect(addAll(member)).rejects.toThrow();
+    await expect(q(admin2, "insert into public.autokit_cardnews_projects (user_id) values ($1)", [admin])).rejects.toThrow(/row-level security/);
+    await expect(q(admin, "insert into public.autokit_cardnews_watch_accounts (user_id, handle) values ($1, 'Bad Name')", [admin])).rejects.toThrow();
+  });
+
+  it("배경 이미지는 관리자 본인 폴더에만 올리고, 공개 버킷이다", async () => {
+    const put = (uid: string, name: string) => q(uid, "insert into storage.objects (bucket_id, name) values ('autokit-cardnews-images', $1)", [name]);
+    await put(admin, `${admin}/a.webp`);
+    await expect(put(admin, `${admin2}/a.webp`)).rejects.toThrow();
+    await expect(put(member, `${member}/a.webp`)).rejects.toThrow();
+    await expect(put(null as unknown as string, `${admin}/b.webp`)).rejects.toThrow();
+    expect((await q(admin2, "select 1 from storage.objects where bucket_id = 'autokit-cardnews-images'")).length).toBe(0);
+    expect((await db.query("select public from storage.buckets where id = 'autokit-cardnews-images'")).rows).toEqual([{ public: true }]);
+  });
+});
+
 describe("공용 키·연동(AUTOKIT-SHARED-KEYS-01, 주인님 결정 2026-12-14)", () => {
   const TOKEN = "ak_" + "f".repeat(64);
   const anon = (sql: string, args: unknown[]) => asUser(db, null, (tx) => tx.query<{ r: never }>(`select ${sql} as r`, args)).then((x) => x.rows[0]!.r as unknown);

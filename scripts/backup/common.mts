@@ -188,6 +188,10 @@ export const LATER_TABLES = [
   "autokit_wp_posts",
   "autokit_wp_materials",
   "autokit_wp_categories",
+  // 20261215040000_autokit_cardnews(카드뉴스 스튜디오 프로젝트·디자인 템플릿·경쟁 계정 즐겨찾기)
+  "autokit_cardnews_projects",
+  "autokit_cardnews_templates",
+  "autokit_cardnews_watch_accounts",
   // 20261211010000_image_analysis(자료실 이미지 AI 분석 기록. 이미지 자체는 source_assets 파일로 백업한다)
   "image_analysis_runs",
 ] as const;
