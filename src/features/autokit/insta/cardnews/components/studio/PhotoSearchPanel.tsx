@@ -100,7 +100,7 @@ export function PhotoSearchPanel({ defaultQuery, ratio, disabled, onPicked, targ
           {busy === "search" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
         </button>
       </div>
-      <p className="text-[11px] text-slate-500">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 영어 검색어가 결과가 더 많습니다.</p>
+      <p className="text-[11px] text-slate-500">관리자 공용 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 영어 검색어가 결과가 더 많습니다.</p>
       {translateNote && <p className="text-[11px] text-amber-300">{translateNote}</p>}
       {error && <ErrorNote message={error.message} needKey={error.needKey} />}
       {photos && photos.length === 0 && <p className="text-xs text-slate-400">검색 결과가 없습니다. 다른 검색어로 찾아보세요.</p>}

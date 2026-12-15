@@ -22,7 +22,7 @@ export async function requireOwnKey(userId: string, provider: ApiKeyProvider, la
     return {
       ok: false as const,
       response: NextResponse.json(
-        { error: `${label} API 키가 없습니다. [API키등록·플랫폼연동]에서 본인 키를 먼저 등록해주세요.`, needApiKey: true, provider },
+        { error: `${label} API 키가 없습니다. [API키등록·플랫폼연동]에서 관리자 공용 키를 먼저 등록해주세요.`, needApiKey: true, provider },
         { status: 400 }
       ),
     };

@@ -207,10 +207,10 @@ export default function GuidePage() {
       <div className="rounded-xl bg-[#161922] p-5 sm:p-6 border border-[#262c3d] space-y-4">
         <div className="flex items-center gap-2 text-purple-400 font-bold text-base">
           <KeyRound className="w-5 h-5" />
-          <h3>본인 API 키 (BYOK) 연동 및 안전 보안 안내</h3>
+          <h3>관리자 공용 API 키 연동 및 안전 보안 안내</h3>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          AIMaster 플랫폼은 최상위 원칙에 따라 회원의 소중한 개인정보와 데이터를 보호하기 위해 <strong>회원 본인의 API 키로만 동작</strong>합니다.
+          AIMaster 플랫폼은 최상위 원칙에 따라 회원의 소중한 개인정보와 데이터를 보호하기 위해 <strong>관리자 공용 API 키로 동작</strong>합니다. 한 번 등록하면 모든 자동화 도구와 관리자 계정이 함께 씁니다.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -314,7 +314,7 @@ export default function GuidePage() {
               인스타 예약 게시는 언제, 무엇으로 올라가나요?
             </p>
             <p className="text-xs text-slate-400 leading-relaxed">
-              설정 → ⏰ 예약 발행에서 방식을 고릅니다. 기본 「AIMaster 기본(Vercel)」은 따로 할 일 없이 예약 시각 후 5분 안에 올라갑니다. 「내 cron-job.org」를 고르고 본인 무료 cron-job.org API 키를 등록하면, 예약할 때 본인 계정에 작업이 자동으로 켜져 1분 안에 올라가고 남은 예약이 없으면 자동으로 멈춥니다. 예약 게시 화면의 「일시정지」로 전체를 잠시 멈출 수 있으며, 예약 시각이 24시간 넘게 지난 글은 자동으로 올리지 않습니다.
+              설정 → ⏰ 예약 발행에서 방식을 고릅니다. 기본 「AIMaster 기본(Vercel)」은 따로 할 일 없이 예약 시각 후 5분 안에 올라갑니다. 「내 cron-job.org」를 고르고 관리자 공용 무료 cron-job.org API 키를 등록하면, 예약할 때 공용 계정에 작업이 자동으로 켜져 1분 안에 올라가고 남은 예약이 없으면 자동으로 멈춥니다. 예약 게시 화면의 「일시정지」로 전체를 잠시 멈출 수 있으며, 예약 시각이 24시간 넘게 지난 글은 자동으로 올리지 않습니다.
             </p>
           </div>
 
@@ -324,7 +324,7 @@ export default function GuidePage() {
               다른 계정의 인기 게시물을 자동으로 가져올 수 있나요?
             </p>
             <p className="text-xs text-slate-400 leading-relaxed">
-              떡상 리메이크 맨 위 「🔍 인기 게시물 수집」에 @계정 이름이나 #해시태그를 넣으면 반응이 좋은 게시물 상위 5개를 보여 줍니다. Facebook 페이지 방식으로 인스타를 연결했다면 계정 수집은 인스타 공식 API로 무료로 되고, 그 밖의 경우와 해시태그는 「API키등록·플랫폼연동」에 등록한 본인 Apify 토큰을 씁니다(Apify 무료 크레딧 안에서 1회 약 $0.02~0.06). ☆로 자주 보는 계정을 즐겨찾기하고, 릴스는 「🎬 영상까지 분석」(Gemini)이나 「🎙 말소리까지 분석」(OpenAI 받아쓰기)으로 말한 내용까지 분석할 수 있습니다. 공개 게시물만, 본인 책임으로 사용해 주세요.
+              떡상 리메이크 맨 위 「🔍 인기 게시물 수집」에 @계정 이름이나 #해시태그를 넣으면 반응이 좋은 게시물 상위 5개를 보여 줍니다. Facebook 페이지 방식으로 인스타를 연결했다면 계정 수집은 인스타 공식 API로 무료로 되고, 그 밖의 경우와 해시태그는 「API키등록·플랫폼연동」에 등록한 관리자 공용 Apify 토큰을 씁니다(Apify 무료 크레딧 안에서 1회 약 $0.02~0.06). ☆로 자주 보는 계정을 즐겨찾기하고, 릴스는 「🎬 영상까지 분석」(Gemini)이나 「🎙 말소리까지 분석」(OpenAI 받아쓰기)으로 말한 내용까지 분석할 수 있습니다. 공개 게시물만, 본인 책임으로 사용해 주세요.
             </p>
           </div>
 
@@ -334,7 +334,7 @@ export default function GuidePage() {
               AI 배경 대신 무료 사진을 쓸 수 있나요? 만든 카드는 언제까지 남나요?
             </p>
             <p className="text-xs text-slate-400 leading-relaxed">
-              4단계 배경 화면에서 장마다 「무료 사진 검색」을 누르거나 「전체 무료 사진 자동 채우기」를 쓰면 AI 비용 없이 Pixabay·Pexels 사진으로 배경을 채웁니다(본인 무료 키 필요, 「API키등록·플랫폼연동」에서 등록). 인스타 예약·게시 기록과 그 이미지는 만든 날부터 30일 뒤 자동으로 지워지니, 오래 둘 카드는 5단계에서 ZIP으로 저장해 두세요.
+              4단계 배경 화면에서 장마다 「무료 사진 검색」을 누르거나 「전체 무료 사진 자동 채우기」를 쓰면 AI 비용 없이 Pixabay·Pexels 사진으로 배경을 채웁니다(관리자 공용 무료 키 필요, 「API키등록·플랫폼연동」에서 등록). 인스타 예약·게시 기록과 그 이미지는 만든 날부터 30일 뒤 자동으로 지워지니, 오래 둘 카드는 5단계에서 ZIP으로 저장해 두세요.
             </p>
           </div>
         </div>

@@ -26,7 +26,7 @@ export async function uploadToGemini(apiKey: string, bytes: Uint8Array, mimeType
   });
   const uploadUrl = start.headers.get("x-goog-upload-url");
   if (!start.ok || !uploadUrl) {
-    if (start.status === 400 || start.status === 401 || start.status === 403) throw new GeminiFileError("Gemini API 키가 올바르지 않거나 파일 업로드 권한이 없습니다. 본인 Gemini 키를 확인해 주세요.");
+    if (start.status === 400 || start.status === 401 || start.status === 403) throw new GeminiFileError("Gemini API 키가 올바르지 않거나 파일 업로드 권한이 없습니다. 관리자 공용 Gemini 키를 확인해 주세요.");
     throw new GeminiFileError(`Gemini에 영상을 올리지 못했습니다(${start.status}).`);
   }
   const up = await fetch(uploadUrl, {

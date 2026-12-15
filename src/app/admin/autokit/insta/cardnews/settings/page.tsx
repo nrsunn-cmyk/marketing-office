@@ -180,7 +180,7 @@ export default function SettingsPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-100">카드뉴스 키·예약 실행 설정</h1>
             <p className="mt-1 text-xs text-slate-400">
-              이 프로그램은 회원님 본인의 API 키로만 동작합니다. 운영자나 다른 회원의 키는 사용되지 않으며, 키는 본인 계정에 연결해 저장합니다.
+              이 프로그램은 관리자 공용 API 키로 동작합니다. 한 번 등록하면 모든 자동화 도구와 관리자 계정이 함께 쓰며, 키는 암호화해 저장합니다.
             </p>
           </div>
         </div>
@@ -222,7 +222,7 @@ export default function SettingsPage() {
         <div>
           <h2 className="text-base font-bold text-slate-100">⏰ 예약 발행</h2>
           <p className="mt-1 text-xs text-slate-400">
-            인스타 예약 게시를 정한 시각에 본인 cron-job.org가 1분마다 확인해 자동으로 올립니다(이 앱은 「내 cron-job.org」 방식 하나만 씁니다). 예약은 카드뉴스의 「인스타그램 게시」에서 합니다. <b className="text-pink-300">이 설정은 피드 글(「API키등록·플랫폼연동」의 예약 발행)과 같은 하나의 설정</b>이라, 어느 쪽에서 바꿔도 피드 글과 카드뉴스 예약이 함께 그 방식으로 실행됩니다.
+            인스타 예약 게시를 정한 시각에 관리자 공용 cron-job.org가 1분마다 확인해 자동으로 올립니다(이 앱은 「내 cron-job.org」 방식 하나만 씁니다). 예약은 카드뉴스의 「인스타그램 게시」에서 합니다. <b className="text-pink-300">이 설정은 피드 글(「API키등록·플랫폼연동」의 예약 발행)과 같은 하나의 설정</b>이라, 어느 쪽에서 바꿔도 피드 글과 카드뉴스 예약이 함께 그 방식으로 실행됩니다.
           </p>
         </div>
         {/* 원본 SchedulerModePicker(Vercel / 내 cron-job.org) — AUTOKIT-CARDNEWS-02: 앱 예약 발행은 cron-job.org 하나뿐이라 고르는 칸 대신
@@ -230,8 +230,8 @@ export default function SettingsPage() {
         <div>
           <p className="mb-2 text-xs font-semibold text-slate-300">실행 방식</p>
           <div className="w-full rounded-xl border-2 border-rose-500 bg-rose-500/10 p-3 text-left">
-            <span className="flex items-center gap-2 text-sm font-bold text-slate-100"><span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-rose-500 bg-rose-500" />내 cron-job.org (본인 계정)</span>
-            <span className="mt-1 block text-xs text-slate-400">{keys.cronjob_org_api_key?.registered ? "본인 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 본인 cron-job.org API 키를 먼저 저장해야 예약할 수 있습니다."}</span>
+            <span className="flex items-center gap-2 text-sm font-bold text-slate-100"><span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-rose-500 bg-rose-500" />내 cron-job.org (관리자 공용 계정)</span>
+            <span className="mt-1 block text-xs text-slate-400">{keys.cronjob_org_api_key?.registered ? "관리자 공용 무료 cron-job.org가 1분마다 확인합니다. 예약하면 자동으로 켜지고, 예약이 없으면 자동으로 멈춥니다." : "아래에 관리자 공용 cron-job.org API 키를 먼저 저장해야 예약할 수 있습니다."}</span>
           </div>
         </div>
         <CardnewsScheduleStatus refreshKey={keys.cronjob_org_api_key?.registered ? 1 : 0} />

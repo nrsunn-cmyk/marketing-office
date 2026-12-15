@@ -78,7 +78,7 @@ export default function DashboardPage() {
               </span>
             </div>
             <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
-              주제만 입력하면 AI가 페이지별 문구와 고화질 배경을 만들고, 글자가 얹힌 완성형 카드뉴스와 인스타그램 피드 캡션을 제작합니다. 모든 AI 호출은 회원 본인 소유의 키로 안전하게 격리 처리됩니다.
+              주제만 입력하면 AI가 페이지별 문구와 고화질 배경을 만들고, 글자가 얹힌 완성형 카드뉴스와 인스타그램 피드 캡션을 제작합니다. 모든 AI 호출은 관리자 공용 키로 안전하게 처리됩니다.
             </p>
           </div>
 
@@ -89,7 +89,7 @@ export default function DashboardPage() {
 
         {imageKeyMissing && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-300 flex items-center justify-between">
-            <span>⚠️ 배경 이미지를 생성하려면 Gemini API 키가 필요합니다. 본인 키를 등록해주세요.</span>
+            <span>⚠️ 배경 이미지를 생성하려면 Gemini API 키가 필요합니다. 관리자 공용 키를 등록해주세요.</span>
             <Link href="/admin/autokit/insta/cardnews/settings" className="font-bold underline text-amber-400 hover:text-amber-300 ml-2">
               API 키 등록하기 →
             </Link>

@@ -113,7 +113,7 @@ export function CollectPanel({ maxImages, isGemini, onPick }: { maxImages: numbe
           ))}
         </div>
       )}
-      <p className="text-[11px] text-slate-400">파란 버튼(Facebook 페이지 방식)으로 연결했다면 계정 수집은 인스타 공식 API(무료), 그 밖에는 본인 Apify 토큰을 씁니다(최근 20개 중 좋아요+댓글×3+조회수×0.05 상위 5개). 공개 게시물만, 결과는 저장하지 않습니다.</p>
+      <p className="text-[11px] text-slate-400">파란 버튼(Facebook 페이지 방식)으로 연결했다면 계정 수집은 인스타 공식 API(무료), 그 밖에는 관리자 공용 Apify 토큰을 씁니다(최근 20개 중 좋아요+댓글×3+조회수×0.05 상위 5개). 공개 게시물만, 결과는 저장하지 않습니다.</p>
       {busy && <p className="text-[11px] text-slate-400">가져오는 중입니다(Apify는 30초~2분 걸릴 수 있어요)…</p>}
       {error && <ErrorNote message={error.message} needKey={error.needKey} />}
       {posts && posts.length === 0 && <p className="text-xs text-slate-400">가져올 게시물이 없습니다. 공개 프로페셔널 계정인지, 해시태그 철자를 확인해 주세요.</p>}
@@ -153,7 +153,7 @@ export function CollectPanel({ maxImages, isGemini, onPick }: { maxImages: numbe
                     {picking === p.id ? "이미지 받는 중…" : "🔥 이 게시물로 분석"}
                   </button>
                   {p.type === "video" && p.videoUrl && (
-                    <button type="button" onClick={() => void pick(p, true)} disabled={!!picking} title={isGemini ? "영상(화면+소리)을 Gemini가 직접 봅니다" : "본인 OpenAI 키로 말소리를 받아써 함께 분석합니다(25MB까지)"} className="whitespace-nowrap text-xs font-bold text-sky-300 hover:text-sky-200 disabled:opacity-50">
+                    <button type="button" onClick={() => void pick(p, true)} disabled={!!picking} title={isGemini ? "영상(화면+소리)을 Gemini가 직접 봅니다" : "관리자 공용 OpenAI 키로 말소리를 받아써 함께 분석합니다(25MB까지)"} className="whitespace-nowrap text-xs font-bold text-sky-300 hover:text-sky-200 disabled:opacity-50">
                       {picking === `${p.id}:video` ? (isGemini ? "영상 준비 중(최대 1~2분)…" : "말소리 받아쓰는 중…") : isGemini ? "🎬 영상까지 분석" : "🎙 말소리까지 분석"}
                     </button>
                   )}
@@ -162,7 +162,7 @@ export function CollectPanel({ maxImages, isGemini, onPick }: { maxImages: numbe
               </div>
             </div>
           ))}
-          <p className="text-[11px] text-slate-400">릴스(▶)는 「🔥 이 게시물로 분석」이면 표지·캡션만, 「🎬 영상까지 분석」이면 분석 AI가 Gemini일 때 영상의 화면과 소리까지 보고, 다른 AI면 「🎙 말소리까지 분석」으로 본인 OpenAI 키가 말소리를 받아씁니다(영상은 분석용으로 잠깐 받아 본인 Gemini에 올리고, 분석 직후 지움 — 우리 서버에 저장하지 않음. 공개 게시물만, 본인 책임).</p>
+          <p className="text-[11px] text-slate-400">릴스(▶)는 「🔥 이 게시물로 분석」이면 표지·캡션만, 「🎬 영상까지 분석」이면 분석 AI가 Gemini일 때 영상의 화면과 소리까지 보고, 다른 AI면 「🎙 말소리까지 분석」으로 관리자 공용 OpenAI 키가 말소리를 받아씁니다(영상은 분석용으로 잠깐 받아 공용 Gemini 키로 올리고, 분석 직후 지움 — 우리 서버에 저장하지 않음. 공개 게시물만, 본인 책임).</p>
         </div>
       )}
     </div>

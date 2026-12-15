@@ -87,7 +87,7 @@ export function parsePhotos(provider: PhotoProvider, data: unknown): Photo[] {
 
 function providerError(status: number, provider: PhotoProvider) {
   const name = providerLabel(provider);
-  if (status === 401 || status === 403) return new PhotoError(`${name} 본인 API 키와 사용 권한을 확인해주세요.`, 400);
+  if (status === 401 || status === 403) return new PhotoError(`${name} 관리자 공용 API 키와 사용 권한을 확인해주세요.`, 400);
   if (status === 429) return new PhotoError(`${name} 검색 한도에 도달했습니다. 잠시 뒤 다시 시도해주세요.`, 429);
   return new PhotoError(`${name} 사진 검색에 실패했습니다. 잠시 뒤 다시 시도해주세요.`, 502);
 }

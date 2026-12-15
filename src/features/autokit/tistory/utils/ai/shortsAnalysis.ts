@@ -161,7 +161,7 @@ export async function analyzeShortForBlog(params: {
   } else {
     note = 'Gemini 키가 없어 영상을 직접 보지 못하고 제목·수치·댓글로 추정해 분석했습니다. 영상 직접 분석은 Gemini API 키를 등록하면 됩니다.'
   }
-  if (!openaiKey) throw new Error('분석에는 본인의 Gemini 또는 OpenAI API 키가 필요합니다. API키등록·플랫폼연동에서 등록해 주세요.')
+  if (!openaiKey) throw new Error('분석에는 관리자 공용 Gemini 또는 OpenAI API 키가 필요합니다. API키등록·플랫폼연동에서 등록해 주세요.')
   const raw = await callOpenAi(openaiKey, buildShortsSystemPrompt('metadata', maxItems), user)
   return { evidence: 'metadata', note, ...parseShortAnalysis(raw, maxItems) }
 }

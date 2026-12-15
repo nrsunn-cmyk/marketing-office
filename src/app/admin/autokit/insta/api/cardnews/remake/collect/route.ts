@@ -15,7 +15,7 @@ export const maxDuration = 300;
 
 // v1.50 🔍 인기 게시물 수집. 회원 본인 값만 쓴다(폴백 없음):
 // - 계정 이름 + Facebook 페이지 방식으로 연결한 회원 → 인스타 공식 API business_discovery(무료)
-// - 그 밖(Instagram 로그인 방식 회원의 계정 수집, 해시태그) → 회원 본인 Apify 토큰(apify/instagram-scraper)
+// - 그 밖(Instagram 로그인 방식 회원의 계정 수집, 해시태그) → 회원 관리자 공용 Apify 토큰(apify/instagram-scraper)
 // 수집 결과는 저장하지 않고 화면에만 돌려준다. action=images 는 고른 게시물 이미지를 1024px JPEG(base64)로 줄여 분석 재료로 돌려준다.
 const GRAPH = "https://graph.facebook.com/v21.0";
 // 계정은 범용 수집기(프로필 주소), 해시태그는 전용 수집기 — 범용 수집기에 해시태그 주소를 넣으면 no_items(2026-10-22 실측)
@@ -35,7 +35,7 @@ async function transcribeVideo(apiKey: string, bytes: Uint8Array, mime: string):
   const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
     method: "POST", headers: { Authorization: `Bearer ${apiKey}` }, body: form, cache: "no-store", signal: AbortSignal.timeout(120_000),
   });
-  if (res.status === 401 || res.status === 403) throw new BlockedUrlError("OpenAI API 키가 올바르지 않습니다. 본인 키를 확인해 주세요.");
+  if (res.status === 401 || res.status === 403) throw new BlockedUrlError("OpenAI API 키가 올바르지 않습니다. 관리자 공용 키를 확인해 주세요.");
   if (res.status === 429) throw new BlockedUrlError("OpenAI 사용 한도나 잔액을 초과했습니다. OpenAI 계정을 확인해 주세요.");
   if (!res.ok) throw new BlockedUrlError(`OpenAI 받아쓰기에 실패했습니다(${res.status}).`);
   return (await res.text()).trim().slice(0, 6000);
@@ -95,7 +95,7 @@ async function viaApify(token: string, kind: CollectKind, q: string): Promise<Co
   } catch {
     throw new BlockedUrlError("Apify 수집이 시간 안에 끝나지 않았습니다. 잠시 뒤 다시 시도해 주세요.");
   }
-  if (res.status === 401 || res.status === 403) throw new BlockedUrlError("Apify 토큰이 올바르지 않습니다. [API키등록·플랫폼연동]에서 본인 토큰을 확인해 주세요.");
+  if (res.status === 401 || res.status === 403) throw new BlockedUrlError("Apify 토큰이 올바르지 않습니다. [API키등록·플랫폼연동]에서 관리자 공용 토큰을 확인해 주세요.");
   if (res.status === 402) throw new BlockedUrlError("Apify 크레딧이 부족합니다. Apify 계정의 사용량·결제를 확인해 주세요.");
   if (!res.ok) throw new BlockedUrlError(`Apify 수집에 실패했습니다(${res.status}). 잠시 뒤 다시 시도해 주세요.`);
   const raw = (await res.json().catch(() => [])) as unknown;
@@ -162,8 +162,8 @@ export async function POST(request: Request) {
       const key = await getCardnewsKey(userId, transcribe ? "openai" : "gemini");
       if (!key) {
         return json(400, transcribe
-          ? { error: "말소리 받아쓰기는 본인 OpenAI 키가 필요합니다(Claude로 분석해도 받아쓰기는 OpenAI). [API키등록·플랫폼연동]에서 등록해 주세요.", needApiKey: true, provider: "openai" }
-          : { error: "영상 분석은 본인 Gemini 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.", needApiKey: true, provider: "gemini" });
+          ? { error: "말소리 받아쓰기는 관리자 공용 OpenAI 키가 필요합니다(Claude로 분석해도 받아쓰기는 OpenAI). [API키등록·플랫폼연동]에서 등록해 주세요.", needApiKey: true, provider: "openai" }
+          : { error: "영상 분석은 관리자 공용 Gemini 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.", needApiKey: true, provider: "gemini" });
       }
       let bytes: Uint8Array | null = null; let mime = "video/mp4";
       try {
@@ -210,8 +210,8 @@ export async function POST(request: Request) {
     if (!token) {
       return json(400, {
         error: kind === "account"
-          ? "다른 계정 수집은 파란 버튼(Facebook 페이지 방식)으로 연결했거나 본인 Apify 토큰이 있어야 합니다. [API키등록·플랫폼연동]에서 Apify 토큰을 등록해 주세요."
-          : "해시태그 수집은 본인 Apify 토큰이 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.",
+          ? "다른 계정 수집은 파란 버튼(Facebook 페이지 방식)으로 연결했거나 관리자 공용 Apify 토큰이 있어야 합니다. [API키등록·플랫폼연동]에서 Apify 토큰을 등록해 주세요."
+          : "해시태그 수집은 관리자 공용 Apify 토큰이 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.",
         needApiKey: true, provider: "apify",
       });
     }

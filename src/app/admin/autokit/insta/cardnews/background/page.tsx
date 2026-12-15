@@ -200,14 +200,14 @@ export default function BackgroundPage() {
             <input type="checkbox" data-photo-distinct checked={distinctPhotos} onChange={(e) => setDistinctPhotos(e.target.checked)} className="accent-pink-500" />
             장마다 서로 다른 사진
           </label>
-          <span className="text-xs text-gray-500" title="배경이 없는 장마다 그 장 제목으로 찾은 사진을 넣습니다">AI 비용 없이 · 본인 무료 키</span>
+          <span className="text-xs text-gray-500" title="배경이 없는 장마다 그 장 제목으로 찾은 사진을 넣습니다">AI 비용 없이 · 관리자 공용 무료 키</span>
         </div>
         {photoKeyNote && <ErrorNote message={photoKeyNote} needKey />}
 
         {confirmAll && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <p>
-              <b>{missing}장</b>의 배경을 {model.label.split("·")[0].trim()}로 만듭니다. 회원님 본인의 Gemini 계정으로 이미지 생성이 <b>{missing}회</b> 호출되며 요금이 청구될 수 있습니다. 진행할까요?
+              <b>{missing}장</b>의 배경을 {model.label.split("·")[0].trim()}로 만듭니다. 관리자 공용 Gemini 키로 이미지 생성이 <b>{missing}회</b> 호출되며 요금이 청구될 수 있습니다. 진행할까요?
             </p>
             <div className="mt-2 flex gap-2">
               <button type="button" onClick={() => void generateAll()} className={BTN_PRIMARY}>

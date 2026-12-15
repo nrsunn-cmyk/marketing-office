@@ -1,4 +1,4 @@
-// 🔍 인기 게시물 수집(v1.50) — 공식 API(business_discovery, Facebook 페이지 방식 회원)와 회원 본인 Apify 토큰 결과를
+// 🔍 인기 게시물 수집(v1.50) — 공식 API(business_discovery, Facebook 페이지 방식 회원)와 회원 관리자 공용 Apify 토큰 결과를
 // 같은 모양으로 바꾸고 반응도순으로 고른다. 서버·화면·시험에서 함께 쓰는 순수 함수만 둔다.
 
 import { guardText } from "./referenceCopy";

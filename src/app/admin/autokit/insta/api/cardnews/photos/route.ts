@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     const key = await getUserApiKey(userId, provider);
     if (!key) {
       return NextResponse.json(
-        { error: `${providerLabel(provider)} API 키가 없습니다. [API키등록·플랫폼연동]에서 본인 키를 먼저 등록해주세요(무료 발급).`, needApiKey: true, provider },
+        { error: `${providerLabel(provider)} API 키가 없습니다. [API키등록·플랫폼연동]에서 관리자 공용 키를 먼저 등록해주세요(무료 발급).`, needApiKey: true, provider },
         { status: 400 }
       );
     }

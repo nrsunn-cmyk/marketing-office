@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
       const geminiKey = await getUserApiKey(user.id, 'gemini')
       const openaiKey = await getUserApiKey(user.id, 'openai')
-      if (!geminiKey && !openaiKey) return json({ error: '쇼츠를 분석하려면 본인의 Gemini 또는 OpenAI API 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.', needKey: true }, 400)
+      if (!geminiKey && !openaiKey) return json({ error: '쇼츠를 분석하려면 관리자 공용 Gemini 또는 OpenAI API 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.', needKey: true }, 400)
 
       // YouTube 키가 있으면 설명·댓글도 근거로 쓰고(약 2유닛), 없어도 분석은 동작한다.
       const extra = youtubeKey ? await fetchShortContext(id, youtubeKey) : { description: '', comments: [] as string[] }
