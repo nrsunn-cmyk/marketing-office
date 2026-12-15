@@ -299,6 +299,19 @@ describe("카드뉴스 스튜디오(AUTOKIT-CARDNEWS-01)", () => {
     expect((await q(admin2, "select 1 from storage.objects where bucket_id = 'autokit-cardnews-images'")).length).toBe(0);
     expect((await db.query("select public from storage.buckets where id = 'autokit-cardnews-images'")).rows).toEqual([{ public: true }]);
   });
+
+  it("인스타 글은 본인 카드뉴스 프로젝트에만 이어지고, 프로젝트를 지우면 글은 남고 연결만 비워진다(AUTOKIT-CARDNEWS-03)", async () => {
+    const project = async (uid: string) => (await q(uid, "insert into public.autokit_cardnews_projects (user_id) values ($1) returning id", [uid]))[0]!.id as string;
+    const post = (uid: string, pid: string) =>
+      q(uid, "insert into public.autokit_insta_posts (user_id, post_type, caption, cardnews_project_id) values ($1, 'card_news', '연결', $2) returning id", [uid, pid]);
+    const mine = await project(admin);
+    const other = await project(admin2);
+    const id = (await post(admin, mine))[0]!.id as string;
+    await expect(post(admin, other)).rejects.toThrow(/foreign key/);
+    expect(await q(admin, "update public.autokit_insta_posts set cardnews_project_id = $2 where id = $1 returning 1", [id, other]).catch((e: Error) => e.message)).toMatch(/foreign key/);
+    await q(admin, "delete from public.autokit_cardnews_projects where id = $1", [mine]);
+    expect(await q(admin, "select user_id, cardnews_project_id from public.autokit_insta_posts where id = $1", [id])).toEqual([{ user_id: admin, cardnews_project_id: null }]);
+  });
 });
 
 describe("공용 키·연동(AUTOKIT-SHARED-KEYS-01, 주인님 결정 2026-12-14)", () => {

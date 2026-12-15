@@ -8,7 +8,7 @@ import Link from "next/link";
 import { formatKst } from "@/features/autokit/insta/cardnews/lib/schedule";
 import { cancelCardnewsScheduleAction, listCardnewsPostsAction, type CardnewsPostRow, type CardnewsPostStatus } from "@/features/autokit/insta/cardnews/lib/instaPostActions";
 
-const STATUS: Record<CardnewsPostStatus, { text: string; cls: string }> = {
+export const STATUS: Record<CardnewsPostStatus, { text: string; cls: string }> = {
   draft: { text: "임시저장", cls: "bg-slate-500/15 text-slate-400" },
   scheduled: { text: "예약됨", cls: "bg-sky-500/15 text-sky-300" },
   publishing: { text: "게시 중", cls: "bg-amber-500/15 text-amber-300" },
@@ -17,7 +17,7 @@ const STATUS: Record<CardnewsPostStatus, { text: string; cls: string }> = {
 };
 
 /** 게시 기록 한 줄의 시각 문구 — 예약은 예약 시각, 게시는 게시 시각 기준(원본 postTimeLabel) */
-function postTimeLabel(p: CardnewsPostRow): string {
+export function postTimeLabel(p: CardnewsPostRow): string {
   if (p.status === "scheduled") return `${formatKst(p.scheduled_at)} ${p.error_message ? "다시 시도 예정" : "예약"}`;
   if (p.published_at) return `${formatKst(p.published_at)} 게시`;
   return `${formatKst(p.created_at)} 등록`;

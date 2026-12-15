@@ -15,6 +15,7 @@ import { buildCardnewsPostRequest } from "./instaPost";
 
 const TABLE = "autokit_insta_posts";
 const CONNECT_URL = "/admin/autokit/insta/settings";
+const UUID = /^[0-9a-f-]{36}$/i;
 
 export type InstaStatus = { connected: boolean; username: string; expired: boolean; connectUrl: string };
 export type CardnewsPostStatus = "draft" | "scheduled" | "publishing" | "published" | "failed";
@@ -42,7 +43,7 @@ export async function getCardnewsInstaStatusAction(): Promise<InstaStatus> {
  * 지금 게시·예약. 이미지는 화면이 카드를 JPEG로 그려 인스타 글 이미지 자리에 먼저 올린 공개 주소.
  * 피드 글 저장(insta/lib/actions/posts.ts savePost)과 같은 순서: 글(임시) → 슬라이드 → 예약 상태/즉시 게시.
  */
-export async function createCardnewsPostAction(input: { imageUrls: string[]; caption: string; scheduledAt: string | null }): Promise<
+export async function createCardnewsPostAction(input: { imageUrls: string[]; caption: string; scheduledAt: string | null; projectId?: string | null }): Promise<
   { error: string } | { status: CardnewsPostStatus; permalink: string | null; scheduledAt: string | null; username: string }
 > {
   const user = await requireProgramAccess();
@@ -64,9 +65,12 @@ export async function createCardnewsPostAction(input: { imageUrls: string[]; cap
   if (!status.connected || status.expired) return { error: "먼저 「API키등록·플랫폼연동」에서 인스타그램 계정을 연결해 주세요." };
 
   const supabase = await createClient();
+  // 원본 ownProjectId: 본인 프로젝트일 때만 잇고, 아니면 연결 없이 올린다(DB 외래키도 본인 것만 허용)
+  const pid = typeof input.projectId === "string" && UUID.test(input.projectId) ? input.projectId : null;
+  const { data: own } = pid ? await supabase.from("autokit_cardnews_projects").select("id").eq("id", pid).eq("user_id", user.id).maybeSingle() : { data: null };
   const { data: saved, error } = await supabase
     .from(TABLE)
-    .insert({ user_id: user.id, post_type: "card_news", caption, hashtags: [], cover_image_url: imageUrls[0], status: "draft", scheduled_at: null })
+    .insert({ user_id: user.id, post_type: "card_news", caption, hashtags: [], cover_image_url: imageUrls[0], status: "draft", scheduled_at: null, cardnews_project_id: own ? pid : null })
     .select("id")
     .single();
   if (error || !saved) return { error: "게시글 저장에 실패했습니다." };
@@ -98,17 +102,18 @@ export async function createCardnewsPostAction(input: { imageUrls: string[]; cap
   return { status: "published", permalink: (after.ig_permalink as string | null) ?? null, scheduledAt: null, username: status.username };
 }
 
-/** 카드뉴스 예약·게시 기록(최근 30건, 예약을 취소해 임시저장으로 돌아간 글 포함) */
-export async function listCardnewsPostsAction(): Promise<{ posts?: CardnewsPostRow[]; error?: string }> {
+/** 카드뉴스 예약·게시 기록(최근 30건, 예약을 취소해 임시저장으로 돌아간 글 포함). projectId 를 주면 그 카드뉴스에서 올린 글만 */
+export async function listCardnewsPostsAction(projectId?: string): Promise<{ posts?: CardnewsPostRow[]; error?: string }> {
   const user = await requireProgramAccess();
+  if (projectId !== undefined && !UUID.test(String(projectId))) return { posts: [] };
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from(TABLE)
     .select("id, caption, status, scheduled_at, published_at, ig_permalink, error_message, created_at")
     .eq("user_id", user.id)
-    .eq("post_type", "card_news")
-    .order("created_at", { ascending: false })
-    .limit(30);
+    .eq("post_type", "card_news");
+  if (projectId !== undefined) query = query.eq("cardnews_project_id", String(projectId));
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(30);
   if (error) return { error: "카드뉴스 게시 기록을 불러오지 못했습니다." };
   const ids = data.map((r) => r.id as string);
   const counts = new Map<string, number>();
