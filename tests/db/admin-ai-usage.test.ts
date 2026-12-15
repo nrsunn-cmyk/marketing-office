@@ -36,6 +36,10 @@ type Run = {
   outT?: number | null;
   accepted?: boolean;
 };
+const kstDay0 =
+  "(((now() at time zone 'Asia/Seoul')::date)::timestamp at time zone 'Asia/Seoul')";
+/** 오늘 건: now() 보다 n 앞이되 한국 0시 앞으로는 넘어가지 않는다(자정 직후 실행에도 어제로 새지 않게) */
+const recent = (n: string) => `greatest(now() - interval '${n}', ${kstDay0})`;
 /** at 은 SQL 시각 식(예: "now() - interval '1 minute'") */
 async function addRun(r: Run) {
   const done = r.status !== "reserved";
@@ -76,7 +80,7 @@ beforeAll(async () => {
   await addRun({
     ...B,
     status: "succeeded",
-    at: "now() - interval '1 minute'",
+    at: recent("1 minute"),
     cost: 1000,
     inT: 100,
     outT: 200,
@@ -85,7 +89,7 @@ beforeAll(async () => {
   await addRun({
     ...B,
     status: "succeeded",
-    at: "now() - interval '2 minutes'",
+    at: recent("2 minutes"),
     cost: 2000,
     inT: 300,
     outT: 400,
@@ -93,7 +97,7 @@ beforeAll(async () => {
   await addRun({
     ...B,
     status: "rejected",
-    at: "now() - interval '3 minutes'",
+    at: recent("3 minutes"),
     cost: 500,
     inT: 10,
     outT: 20,
@@ -101,25 +105,25 @@ beforeAll(async () => {
   await addRun({
     ...B,
     status: "refused",
-    at: "now() - interval '4 minutes'",
+    at: recent("4 minutes"),
     cost: 0,
   });
   await addRun({
     ...B,
     status: "failed",
-    at: "now() - interval '5 minutes'",
+    at: recent("5 minutes"),
     cost: 0,
   });
   await addRun({
     ...B,
     status: "reserved",
-    at: "now() - interval '1 minute'",
+    at: recent("1 minute"),
     est: 700,
   });
   await addRun({
     ...B,
     status: "reserved",
-    at: "now() - interval '11 minutes'",
+    at: recent("11 minutes"),
     est: 800,
   });
   await addRun({
@@ -127,14 +131,12 @@ beforeAll(async () => {
     provider: "openai",
     model: "gpt-x",
     status: "succeeded",
-    at: "now() - interval '1 minute'",
+    at: recent("1 minute"),
     cost: 3000,
     inT: 1,
     outT: 2,
   });
   // 한국 날짜 어제 끝 1초 전(오늘 범위 밖), 지난달 마지막 1초(이번 달 밖)
-  const kstDay0 =
-    "(((now() at time zone 'Asia/Seoul')::date)::timestamp at time zone 'Asia/Seoul')";
   const kstMonth0 =
     "(date_trunc('month', (now() at time zone 'Asia/Seoul')::date::timestamp) at time zone 'Asia/Seoul')";
   await addRun({
@@ -220,13 +222,20 @@ describe("관리자 AI 사용량 거절", () => {
 describe("기간 집계 admin_ai_usage", () => {
   it("오늘: 업무실×공급자×모델 묶음, 상태 개수, 진행 중/멈춤 10분 기준, 예약은 추정 비용, 어제 건 제외, 기록 1행", async () => {
     const t = KST_TODAY();
+    // 한국 0시~0시 10분에는 오늘 안에 10분 넘은 예약이 있을 수 없어 멈춤 건이 진행 중으로 잡힌다(RPC 와 같은 now())
+    let early = false;
     const rows = (
-      await asA((tx) =>
-        tx.query<Record<string, unknown>>(
+      await asA(async (tx) => {
+        early = (
+          await tx.query<{ e: boolean }>(
+            `select now() < ${kstDay0} + interval '10 minutes' as e`,
+          )
+        ).rows[0]!.e;
+        return tx.query<Record<string, unknown>>(
           "select * from admin_ai_usage($1, $1)",
           [t],
-        ),
-      )
+        );
+      })
     ).rows.filter((r) => r.workspace_id === b.workspaceId);
     expect(rows.map((r) => `${r.provider}/${r.model}`)).toEqual([
       "anthropic/claude-sonnet-5-5",
@@ -240,8 +249,8 @@ describe("기간 집계 admin_ai_usage", () => {
       rejected: 1,
       refused: 1,
       failed: 1,
-      in_progress: 1,
-      stuck: 1,
+      in_progress: early ? 2 : 1,
+      stuck: early ? 0 : 1,
       accepted: 1,
     });
     expect(Number(an.input_tokens)).toBe(410);
