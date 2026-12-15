@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     if (!apiKey) {
       return NextResponse.json(
         {
-          error: "회원 본인의 Google Gemini API 키가 등록되어 있지 않습니다. 화면 위 [API 키 설정]에서 본인 키를 등록해주세요.",
+          error: "관리자 공용 Google Gemini API 키가 등록되어 있지 않습니다. 화면 위 [API 키 설정]에서 공용 키를 등록해주세요.",
           needKey: true,
         },
         { status: 400 }

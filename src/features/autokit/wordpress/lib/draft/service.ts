@@ -39,7 +39,7 @@ export function parseDraftRequest(body: unknown) {
 export async function createDraft(admin: AdminDb, userId: string, body: unknown, deps: CreateDeps = {}): Promise<{ id: string; draft: Draft; references: Reference[] }> {
   const req = parseDraftRequest(body);
   const apiKey = await getMemberKey(admin, userId, "anthropic");
-  if (!apiKey) throw new InputError("원고를 만들려면 본인 Anthropic(Claude) API 키를 먼저 등록해 주세요.", 400, "need_key");
+  if (!apiKey) throw new InputError("원고를 만들려면 관리자 공용 Anthropic(Claude) API 키를 먼저 등록해 주세요.", 400, "need_key");
 
   // 글감 원문 근거 — 남의 것·없는 것 404, 만료 410(원고 줄을 만들기 전에 막는다)
   let source: Awaited<ReturnType<typeof loadCollected>> | null = null;

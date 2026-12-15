@@ -44,7 +44,7 @@ export function HelpGuideModal({ isOpen, onClose }: HelpGuideModalProps) {
   ];
 
   const TIPS = [
-    "Gemini / OpenAI / Claude API 키는 회원 본인의 키로 연동되어 안전하게 보호됩니다.",
+    "Gemini / OpenAI / Claude API 키는 관리자 공용 키로 한 번 등록하면 모든 자동화 도구가 함께 쓰며, 안전하게 보호됩니다.",
     "유전자 변이 기능은 레벨이 높을수록 원본의 기본 구도 축만 유지한 채 완전히 새로운 질감과 미학적 DNA를 주입합니다.",
     "화면 비율(AR)은 업로드된 이미지의 실제 픽셀 비율(16:9, 1:1, 9:16 등 12종)을 자동 감지하여 프롬프트에 자연어로 자동 통합됩니다.",
   ];

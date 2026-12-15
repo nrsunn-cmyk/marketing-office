@@ -28,7 +28,7 @@ export default async function SettingsPage() {
       <div>
         <span className="inline-block rounded-full bg-blue-100 px-3 py-1 text-xs font-extrabold text-blue-700">⚙️ 연료 점검</span>
         <h1 className="mt-2 text-3xl font-black">AI 키·모델</h1>
-        <p className="mt-1 text-sm text-[color:var(--muted)]">이 프로그램은 회원님 본인 키로만 동작합니다. {IS_STANDALONE ? "아래 칸에 키를 붙여 넣고 저장하면 됩니다(저장한 값은 다시 보이지 않습니다)." : `키는 ${KEYS_LABEL}에서 한 번 넣으면 ${SHARED_NOTE}이 함께 씁니다.`}</p>
+        <p className="mt-1 text-sm text-[color:var(--muted)]">이 프로그램은 관리자 공용 키로 동작합니다. {IS_STANDALONE ? "아래 칸에 키를 붙여 넣고 저장하면 됩니다(저장한 값은 다시 보이지 않습니다)." : `키는 ${KEYS_LABEL}에서 한 번 넣으면 ${SHARED_NOTE}이 함께 씁니다.`}</p>
       </div>
 
       <div className="lp-card">
@@ -69,7 +69,7 @@ export default async function SettingsPage() {
           </ul>
         </div>
       </div>
-      <p className="text-xs text-[color:var(--muted)]">금액은 2026년 11월 공식 가격 기준 대략값이며, 실제 요금은 각 AI 회사가 회원님 키로 청구합니다.</p>
+      <p className="text-xs text-[color:var(--muted)]">금액은 2026년 11월 공식 가격 기준 대략값이며, 실제 요금은 각 AI 회사가 관리자 공용 키 계정으로 청구합니다.</p>
     </div>
   );
 }

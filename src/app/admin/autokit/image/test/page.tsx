@@ -222,7 +222,7 @@ export default function TestPage() {
 
           {geminiMissing && <ErrorNote message="이미지 생성에는 Google Gemini API 키가 필요합니다." needKey />}
           <p className="text-[11px] text-slate-500 leading-tight">
-            생성 1회마다 회원 본인의 Gemini 이미지 호출 1건(유료)이 발생합니다.
+            생성 1회마다 관리자 공용 Gemini 키로 이미지 호출 1건(유료)이 발생합니다.
           </p>
           {error && <ErrorNote message={error.message} needKey={error.needKey} />}
         </Card>

@@ -107,10 +107,10 @@ export function EnginePicker({ label = "분석 AI" }: { label?: string }) {
           <Link href="/admin/autokit/image/settings" className="font-bold underline text-amber-200 hover:text-white">
             API 키 등록
           </Link>
-          에서 본인 키를 등록하거나 키가 있는 AI를 선택해주세요.
+          에서 관리자 공용 키를 등록하거나 키가 있는 AI를 선택해주세요.
         </div>
       )}
-      <p className="text-[11px] text-slate-400">회원님 본인의 AI 키로 호출되며 요금은 해당 AI 계정에 직접 청구됩니다.</p>
+      <p className="text-[11px] text-slate-400">관리자 공용 AI 키로 호출되며 요금은 그 키의 AI 계정에 청구됩니다.</p>
     </div>
   );
 }

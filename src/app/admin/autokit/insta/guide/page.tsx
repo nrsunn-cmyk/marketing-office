@@ -58,7 +58,7 @@ export default function GuidePage() {
               </div>
               <h3 className="font-bold text-slate-100 text-sm mb-1.5">AI API 키 등록</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Gemini(이미지) 및 OpenAI/Claude(캡션), Perplexity(트렌드) 본인 키를 등록합니다.
+                Gemini(이미지) 및 OpenAI/Claude(캡션), Perplexity(트렌드) 관리자 공용 키를 등록합니다.
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-pink-400 font-medium">
@@ -286,7 +286,7 @@ export default function GuidePage() {
           <div className="p-4 rounded-lg bg-[#0d0f17] border border-[#262c3d] space-y-2">
             <h4 className="font-bold text-pink-300 text-xs">Q. 예약 포스팅이 지정한 시간에 자동으로 안 올라가요.</h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              <strong>설정 → ⏰ 예약 발행</strong>에 본인 cron-job.org API 키를 저장해 두어야 예약 시간에 올라갑니다. 예약하면 cron-job.org 작업이 자동으로 켜지고, 남은 예약이 없으면 자동으로 멈춥니다. 게시글 관리 위 상태 줄이 「일시정지됨」이면 재개해 주세요. 예약 시각이 24시간 넘게 지난 글은 자동으로 올리지 않습니다.
+              <strong>설정 → ⏰ 예약 발행</strong>에 관리자 공용 cron-job.org API 키를 저장해 두어야 예약 시간에 올라갑니다. 예약하면 cron-job.org 작업이 자동으로 켜지고, 남은 예약이 없으면 자동으로 멈춥니다. 게시글 관리 위 상태 줄이 「일시정지됨」이면 재개해 주세요. 예약 시각이 24시간 넘게 지난 글은 자동으로 올리지 않습니다.
             </p>
           </div>
 
@@ -300,7 +300,7 @@ export default function GuidePage() {
           <div className="p-4 rounded-lg bg-[#0d0f17] border border-[#262c3d] space-y-2">
             <h4 className="font-bold text-pink-300 text-xs">Q. 등록한 API 키와 인스타 계정 토큰은 안전한가요?</h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              API 키와 계정 토큰은 암호화해 저장하고, 저장한 관리자 본인만 읽을 수 있습니다.
+              API 키와 계정 토큰은 암호화해 저장하며, 관리자 공용으로 모든 자동화 도구와 관리자 계정이 함께 씁니다.
             </p>
           </div>
 

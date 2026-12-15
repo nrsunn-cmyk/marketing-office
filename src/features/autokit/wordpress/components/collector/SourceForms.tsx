@@ -22,7 +22,7 @@ export function UrlSource({ collecting, busy, collect }: Common) {
         <input type="url" required maxLength={2000} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://뉴스사이트/기사 또는 목록 주소" className={field} aria-label="웹 페이지 주소" />
         <button type="submit" disabled={collecting || busy || !url.trim()} className={runBtn}><Globe size={15} className="mr-1 inline" />{collecting ? "읽고 정리하는 중…" : "글감 수집"}</button>
       </div>
-      <p className="text-[11px] text-[color:var(--muted)]">※ 공개 웹 페이지만 읽습니다(내부·사설 주소 차단). 정리는 본인 Claude 키로 1번 합니다.</p>
+      <p className="text-[11px] text-[color:var(--muted)]">※ 공개 웹 페이지만 읽습니다(내부·사설 주소 차단). 정리는 관리자 공용 Claude 키로 1번 합니다.</p>
     </form>
   );
 }
@@ -36,7 +36,7 @@ export function RssSource({ collecting, busy, collect }: Common) {
         <input id="wba-rss-url" type="url" required maxLength={2000} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://사이트/feed 또는 /rss.xml" className={field} />
         <button disabled={collecting || busy || !url.trim()} className={runBtn}><Rss size={15} className="mr-1 inline" />{collecting ? "피드 수집 중…" : "피드 글감 수집"}</button>
       </div>
-      <p className={hint}>본문이 있는 공개 항목 최대 5개를 읽고 본인 Claude 키로 정리합니다. 워드프레스 사이트는 대부분 주소 끝에 <code>/feed</code>를 붙이면 피드가 열립니다. 로그인이 필요한 피드는 읽지 않습니다.</p>
+      <p className={hint}>본문이 있는 공개 항목 최대 5개를 읽고 관리자 공용 Claude 키로 정리합니다. 워드프레스 사이트는 대부분 주소 끝에 <code>/feed</code>를 붙이면 피드가 열립니다. 로그인이 필요한 피드는 읽지 않습니다.</p>
     </form>
   );
 }
@@ -48,7 +48,7 @@ export function NewsSource({ collecting, busy, collect }: Common) {
   const run = (topic?: NewsTopicId) => collect({ action: "news", region, ...(topic ? { topic } : { query: query.trim() }) });
   return (
     <div className="space-y-3">
-      <p className={hint}>주소 없이 구글 뉴스에서 바로 가져옵니다. 최근 72시간 기사 최대 5건의 제목·언론사·요약으로 글감을 만들고, 기사 사진은 가져오지 않습니다. 무료이며 별도 키가 필요 없습니다(정리만 본인 Claude 키).</p>
+      <p className={hint}>주소 없이 구글 뉴스에서 바로 가져옵니다. 최근 72시간 기사 최대 5건의 제목·언론사·요약으로 글감을 만들고, 기사 사진은 가져오지 않습니다. 무료이며 별도 키가 필요 없습니다(정리만 관리자 공용 Claude 키).</p>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-extrabold text-[color:var(--muted)]">뉴스 지역</span>
         <button type="button" className={chip(region === "ko")} onClick={() => setRegion("ko")}>🇰🇷 국내(한국어)</button>
@@ -75,13 +75,13 @@ export function PerplexitySource({ collecting, busy, collect, ready, modeLabel, 
   return (
     <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); if (topic.trim()) await collect({ action: "perplexity", topic: topic.trim() }); }}>
       <p className={hint}>{sonar
-        ? "관심 주제를 넣으면 Perplexity가 최근 72시간 화제가 된 이슈와 핵심 사실을 실시간 웹 검색으로 요약하고, 본인 Claude 키로 글감 후보 최대 4건을 기획합니다."
+        ? "관심 주제를 넣으면 Perplexity가 최근 72시간 화제가 된 이슈와 핵심 사실을 실시간 웹 검색으로 요약하고, 관리자 공용 Claude 키로 글감 후보 최대 4건을 기획합니다."
         : "관심 주제를 넣으면 고른 검색 방식으로 자료를 모아 글감 후보를 최대 4건 기획합니다."}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={200} placeholder={`예: ${new Date().getFullYear()} 청년 지원금 정책, 겨울 캠핑 장비 트렌드`} className={field} aria-label="화제 검색 주제" />
         <button type="submit" disabled={collecting || busy || !topic.trim() || !ready} className={runBtn}><Sparkles size={15} className="mr-1 inline" />{collecting ? "검색·기획 중…" : sonar ? "72h 화제 검색" : "화제 검색"}</button>
       </div>
-      <p className="text-[11px] text-[color:var(--muted)]">※ 본인 Perplexity API 키(pplx-…)가 필요합니다(유료, 회원님 키로 청구).{SHARED_NOTE && ` ${SHARED_NOTE}에 등록한 키를 그대로 씁니다.`}</p>
+      <p className="text-[11px] text-[color:var(--muted)]">※ 관리자 공용 Perplexity API 키(pplx-…)가 필요합니다(유료, 공용 키 계정으로 청구).{SHARED_NOTE && ` ${SHARED_NOTE}에 등록한 키를 그대로 씁니다.`}</p>
       {modeLabel && (
         <p className="text-xs text-[color:var(--muted)]">검색 방식: {modeLabel} · <Link href="/admin/autokit/wordpress/settings" onClick={onGoSettings} className="font-bold text-[color:var(--wp)] underline">설정에서 변경</Link></p>
       )}
@@ -111,7 +111,7 @@ export function MemoSource({ collecting, busy, collect, onError }: Common & { on
         </label>
         <span>{memo.length.toLocaleString()} / {MAX_MEMO.toLocaleString()}자</span>
       </div>
-      <p className={hint}>본인 Claude 키로 메모를 글감 후보 최대 4개로 정리합니다. 이 글감으로 원고를 만들면 메모 원문이 사실 근거로 들어갑니다. 파일은 이 브라우저에서 글자만 읽고 서버에 올리지 않습니다.</p>
+      <p className={hint}>관리자 공용 Claude 키로 메모를 글감 후보 최대 4개로 정리합니다. 이 글감으로 원고를 만들면 메모 원문이 사실 근거로 들어갑니다. 파일은 이 브라우저에서 글자만 읽고 서버에 올리지 않습니다.</p>
       <button disabled={collecting || busy || memo.trim().length < MIN_MEMO} className={runBtn}>{collecting ? "글감 만드는 중…" : "메모로 글감 만들기"}</button>
     </form>
   );

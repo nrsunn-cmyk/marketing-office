@@ -72,7 +72,7 @@ export default async function SettingsPage({
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">API키등록·플랫폼연동</h1>
             <p className="mt-1 text-xs text-slate-300">
-              캡션/이미지 AI 생성용 본인 키와 인스타그램 자동 포스팅용 Meta 비즈니스 계정을 안전하게 연동합니다.
+              캡션/이미지 AI 생성용 관리자 공용 키와 인스타그램 자동 포스팅용 Meta 비즈니스 계정을 안전하게 연동합니다.
             </p>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default async function SettingsPage({
             ) : (
               <div>
                 <p className="mb-4 text-xs text-slate-300 leading-relaxed">
-                  게시글을 자동으로 게시하려면 먼저 위 &quot;API 키 등록 및 연동&quot;에서 본인 소유의 Meta 앱(App ID/Secret)을 등록한 뒤, 인스타그램 계정을 연결해야 합니다.
+                  게시글을 자동으로 게시하려면 먼저 위 &quot;API 키 등록 및 연동&quot;에서 관리자 공용 Meta 앱(App ID/Secret)을 등록한 뒤, 인스타그램 계정을 연결해야 합니다.
                 </p>
                 {hasMetaKeys ? (
                   <div className="space-y-3">
@@ -280,7 +280,7 @@ export default async function SettingsPage({
           <div className="mb-3.5">
             <h2 className="text-sm font-bold text-slate-100">⏰ 예약 발행</h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              예약한 글을 정한 시각에 본인 cron-job.org가 1분마다 확인해 자동으로 올립니다. 무료 키를 한 번 넣어 두면 예약할 때 자동으로 켜지고, 남은 예약이 없으면 자동으로 멈춥니다. 즉시 게시는 이 키 없이도 됩니다.
+              예약한 글을 정한 시각에 관리자 공용 cron-job.org가 1분마다 확인해 자동으로 올립니다. 무료 키를 한 번 넣어 두면 예약할 때 자동으로 켜지고, 남은 예약이 없으면 자동으로 멈춥니다. 즉시 게시는 이 키 없이도 됩니다.
             </p>
           </div>
           <p className="mb-2 text-xs font-semibold text-slate-200">cron-job.org API 키</p>

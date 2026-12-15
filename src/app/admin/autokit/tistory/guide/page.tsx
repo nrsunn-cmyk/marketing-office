@@ -46,12 +46,12 @@ const PIPELINE_STEPS: StepCard[] = [
   {
     step: 3,
     title: 'AI 및 YouTube API 키 설정',
-    subtitle: '회원 본인 키 100% 개인 소유 격리',
+    subtitle: '관리자 공용 키 한 번 등록',
     desc: '본문 생성(Gemini, Claude, OpenAI), 이미지 생성(Gemini NanoBanana), 쇼츠 분석(YouTube Data API) 키를 직접 등록합니다.',
     icon: '🔑',
     color: 'from-blue-500 to-indigo-500',
     details: [
-      '운영자/타 회원과 공유되지 않는 본인 전용 API 키 직접 입력',
+      '한 번 등록하면 모든 자동화 도구·관리자 계정이 함께 쓰는 관리자 공용 API 키',
       'YouTube Data API: 쇼츠 떡상 분석 및 트렌드 영상 지표 수집용',
       'Gemini API: 고품질 텍스트 초안 및 본문 삽입 이미지 자동 생성',
     ],

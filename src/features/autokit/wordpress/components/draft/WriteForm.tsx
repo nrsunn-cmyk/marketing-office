@@ -77,7 +77,7 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
           <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {sourceError} <Link href="/admin/autokit/wordpress/collector" className="font-bold underline">글 수집으로 가기</Link></p>
         ) : <p className="text-xs text-[color:var(--muted)]">글감을 불러오는 중…</p>)}
         {!hasKey && (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">🔑 원고를 만들려면 본인 Anthropic(Claude) API 키가 필요합니다. <a href={KEYS_URL} target="_blank" rel="noreferrer" className="font-bold underline">{KEYS_LABEL}</a>에서 한 번만 넣어 주세요.</p>
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">🔑 원고를 만들려면 관리자 공용 Anthropic(Claude) API 키가 필요합니다. <a href={KEYS_URL} target="_blank" rel="noreferrer" className="font-bold underline">{KEYS_LABEL}</a>에서 한 번만 넣어 주세요.</p>
         )}
         <label className={label}>주제 *
           <input className={field} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예: 초보자를 위한 겨울 캠핑 장비 준비" maxLength={200} required />
@@ -113,7 +113,7 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
             {Object.entries(LENGTHS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </label>
-        <label className={label}>원고 AI(본인 키 사용)
+        <label className={label}>원고 AI(관리자 공용 키 사용)
           <select className={field} value={model} onChange={(e) => setModel(e.target.value)}>
             {DRAFT_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>

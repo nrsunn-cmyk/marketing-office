@@ -61,7 +61,7 @@ export async function generatePostContent(
   apiKey: string,
 ): Promise<GeneratePostResult> {
   if (!apiKey) {
-    throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const toneInstruction = TONE_INSTRUCTIONS[input.tone ?? "친근함"];
@@ -161,7 +161,7 @@ export async function generateCardNewsContent(
   apiKey: string,
 ): Promise<GenerateCardNewsContentResult> {
   if (!apiKey) {
-    throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const keywords = (input.keywords ?? []).filter((k) => k.trim().length > 0);
@@ -297,7 +297,7 @@ export async function generateCardNewsCaption(
   apiKey: string,
 ): Promise<GenerateCardNewsCaptionResult> {
   if (!apiKey) {
-    throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -398,7 +398,7 @@ export async function generateVisualPrompts(
   apiKey: string,
 ): Promise<VisualPromptSlide[]> {
   if (!apiKey) {
-    throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -479,7 +479,7 @@ export async function generatePostImage(
   apiKey: string,
 ): Promise<GeneratePostImageResult> {
   if (!apiKey) {
-    throw new Error("Gemini API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("Gemini API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const modelConfig = getNanoBananaConfig(input.model ?? DEFAULT_IMAGE_MODEL);

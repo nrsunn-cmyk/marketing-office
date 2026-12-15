@@ -25,8 +25,8 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="mb-2 text-2xl font-bold text-zinc-900">API 키 설정</h1>
       <p className="mb-6 text-sm text-zinc-600">
-        AI 글·이미지 생성은 여기 등록한 본인 API 키로만 동작합니다. 이 키는
-        이 사이트 계정에 저장되어 다음부터 다시 입력하지 않아도 됩니다.
+        AI 글·이미지 생성은 여기 등록한 관리자 공용 API 키로 동작합니다. 한 번 등록하면
+        모든 자동화 도구와 관리자 계정이 함께 쓰며, 다음부터 다시 입력하지 않아도 됩니다.
       </p>
 
       <div className="space-y-6">

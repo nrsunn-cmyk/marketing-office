@@ -35,7 +35,7 @@ const ALL_FAQ: FaqItem[] = [
   },
   {
     q: "API 키와 생성된 블로그 글 데이터는 안전하게 보관되나요?",
-    a: "직접 등록한 본인 API 키만 쓰고 키는 암호로 바꿔 보관합니다. 글과 글감은 관리자 본인만 볼 수 있고 직접 지울 때까지 남습니다. 이미지는 네이버가 가져갈 수 있도록 공개 주소(추측할 수 없는 값)에 둡니다.",
+    a: "관리자가 한 번 등록한 공용 API 키를 모든 자동화 도구와 관리자 계정이 함께 쓰며, 키는 암호로 바꿔 보관합니다. 글과 글감은 관리자 본인만 볼 수 있고 직접 지울 때까지 남습니다. 이미지는 네이버가 가져갈 수 있도록 공개 주소(추측할 수 없는 값)에 둡니다.",
     category: "보안·원칙",
   },
   {
@@ -343,13 +343,13 @@ export default function GuidePage() {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-blue-500/20 text-blue-300 border border-blue-400/30 mb-2">
-              🔒 100% 개인 소유 & 격리 보안 원칙
+              🔒 관리자 공용 키 & 보안 원칙
             </div>
             <h3 className="text-lg sm:text-xl font-black">
-              본인 키 사용 & 관리자 본인 전용
+              관리자 공용 키 사용 & 관리자 전용
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              모든 AI 생성 및 외부 API 호출은 사용자가 직접 등록한 본인 키로만 처리되며, 플랫폼 공용 키 폴백이 일절 없습니다. 게시글은 관리자 본인만 볼 수 있으며 직접 지울 때까지 보관합니다. 이미지는 네이버가 가져갈 수 있게 공개 주소에 둡니다.
+              모든 AI 생성 및 외부 API 호출은 관리자가 한 번 등록한 공용 키로 처리되며, 이 키는 모든 자동화 도구와 관리자 계정이 함께 씁니다. 게시글은 관리자 본인만 볼 수 있으며 직접 지울 때까지 보관합니다. 이미지는 네이버가 가져갈 수 있게 공개 주소에 둡니다.
             </p>
           </div>
           <Link

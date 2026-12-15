@@ -22,10 +22,10 @@ export function ApiKeyRequiredModal({ missingLabels, onClose }: ApiKeyRequiredMo
       >
         <h2 className="mb-2 text-lg font-semibold text-neutral-900">API 키 등록이 필요합니다</h2>
         <p className="mb-4 text-sm text-neutral-600">
-          이 기능을 쓰려면 본인의{" "}
+          이 기능을 쓰려면 관리자 공용{" "}
           <span className="font-medium text-neutral-900">{missingLabels.join(", ")}</span> API
-          키를 먼저 등록해야 합니다. 다른 사용자의 API 키는 공유되지 않으며, 각자 본인 키로만
-          이용할 수 있습니다.
+          키를 먼저 등록해야 합니다. 한 번 등록하면 모든 자동화 도구와 관리자 계정이
+          함께 씁니다.
         </p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>

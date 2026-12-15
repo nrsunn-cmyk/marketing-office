@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           code: 'API_KEY_REQUIRED',
-          error: `본문 생성에 쓸 ${CONTENT_PROVIDER_LABELS[contentProvider]} API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 본인 키를 등록해주세요.`,
+          error: `본문 생성에 쓸 ${CONTENT_PROVIDER_LABELS[contentProvider]} API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 관리자 공용 키를 등록해주세요.`,
         },
         { status: 400 },
       )
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           code: 'API_KEY_REQUIRED',
-          error: '이미지 생성(나노바나나)에 쓸 Google Gemini API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 본인 키를 등록해주세요.',
+          error: '이미지 생성(나노바나나)에 쓸 Google Gemini API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 관리자 공용 키를 등록해주세요.',
         },
         { status: 400 },
       )
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
 
     // 1. 최근 24시간 뉴스 수집 및 4대 신호 분석 + (BLK-F4) 유튜브 참고 영상 읽기를 동시에 — 실패한 영상은 경고만 남기고 글은 계속 만든다.
     const sourceWarnings: string[] = []
-    if (videoIds.length && !resolvedApiKey) sourceWarnings.push('유튜브 참고 영상은 본인 Gemini API 키가 있어야 읽을 수 있어 주소만 참고했습니다. 자막·내용을 「원문 붙여넣기」에 넣어 주세요.')
+    if (videoIds.length && !resolvedApiKey) sourceWarnings.push('유튜브 참고 영상은 관리자 공용 Gemini API 키가 있어야 읽을 수 있어 주소만 참고했습니다. 자막·내용을 「원문 붙여넣기」에 넣어 주세요.')
     const [newsData, videoResults, pdfResults] = await Promise.all([
       collect24HourNews(options.topic.trim()),
       resolvedApiKey ? Promise.allSettled(videoIds.map((id) => readYoutube(resolvedApiKey, id))) : Promise.resolve([] as PromiseSettledResult<{ title: string; link: string; text: string }>[]),

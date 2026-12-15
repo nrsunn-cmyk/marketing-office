@@ -28,7 +28,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: "업로드한 음원이 서버에 저장되거나 외부에 유출되지 않나요?",
-    a: "완벽하게 보호됩니다. AI Audio분석 자동화는 회원님 본인이 등록한 Google Gemini API 키를 통해 직접 멀티모달 분석을 수행하며, 오디오 파일은 분석 직후 메모리에서 파기되어 어떤 서버나 영구 스토리지에도 보관되지 않습니다.",
+    a: "완벽하게 보호됩니다. AI Audio분석 자동화는 관리자가 한 번 등록한 공용 Google Gemini API 키를 통해 직접 멀티모달 분석을 수행하며, 오디오 파일은 분석 직후 메모리에서 파기되어 어떤 서버나 영구 스토리지에도 보관되지 않습니다.",
   },
 ];
 
@@ -232,7 +232,7 @@ export default function GuidePage() {
             <div className="flex items-center gap-2">
               <span className="text-cyan-400 text-lg">🛡️</span>
               <h3 className="text-sm font-bold text-cyan-300">
-                100% 회원 본인 API 키 원칙 (BYOK) 및 음원 보안 안내
+                관리자 공용 API 키 원칙 및 음원 보안 안내
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300 leading-relaxed">
@@ -243,9 +243,9 @@ export default function GuidePage() {
                 </p>
               </div>
               <div className="space-y-1">
-                <p className="font-semibold text-white">② 독립된 본인 Gemini API 키 구동</p>
+                <p className="font-semibold text-white">② 관리자 공용 Gemini API 키 구동</p>
                 <p className="text-slate-400">
-                  운영자 또는 타인의 키를 공유하지 않고, 회원님이 [API키등록·플랫폼연동] 메뉴에서 등록한 본인 Google Gemini API 키로만 독립 호출됩니다.
+                  관리자가 [API키등록·플랫폼연동] 메뉴에서 한 번 등록한 공용 Google Gemini API 키로 호출됩니다. 이 키는 모든 자동화 도구와 관리자 계정이 함께 씁니다.
                 </p>
               </div>
             </div>

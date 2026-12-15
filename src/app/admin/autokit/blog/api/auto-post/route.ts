@@ -231,7 +231,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           code: 'API_KEY_REQUIRED',
-          error: `본문 생성에 쓸 ${CONTENT_PROVIDER_LABELS[contentProvider]} API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 본인 키를 등록해주세요.`,
+          error: `본문 생성에 쓸 ${CONTENT_PROVIDER_LABELS[contentProvider]} API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 관리자 공용 키를 등록해주세요.`,
         },
         { status: 400 },
       )
@@ -240,7 +240,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           code: 'API_KEY_REQUIRED',
-          error: '이미지 생성(나노바나나)에 쓸 Google Gemini API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 본인 키를 등록해주세요.',
+          error: '이미지 생성(나노바나나)에 쓸 Google Gemini API 키가 없습니다. 설정 페이지(API키등록·플랫폼연동)에서 관리자 공용 키를 등록해주세요.',
         },
         { status: 400 },
       )

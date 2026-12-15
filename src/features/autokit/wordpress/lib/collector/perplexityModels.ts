@@ -151,13 +151,13 @@ export function validatePerplexitySetting(saved: unknown): PerplexitySettingChec
 // ---------- S2(2026-11-26, Master msg_af77ea257874): 방식별 비용 안내(순수 데이터) ----------
 /** 첫 설정 화면에서 보여 주는 방식별 비용 안내(공식 가격표 2026-11-26). */
 export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost: string }> = {
-  sonar: { label: '기본 방식(Perplexity Agent API · fast)', cost: '회원 본인 Perplexity 키로 Agent API를 수집 1번에 1회 부릅니다(답변 길이 상한 2,000토큰, 자동 재시도 없음). 요금은 Perplexity 가격표(모델 토큰과 요청에서 쓰인 도구 사용량)를 따르며 예전 Sonar 방식과 다를 수 있습니다. 정리 단계는 회원 본인 정리 AI 키 요금입니다.' },
+  sonar: { label: '기본 방식(Perplexity Agent API · fast)', cost: '관리자 공용 Perplexity 키로 Agent API를 수집 1번에 1회 부릅니다(답변 길이 상한 2,000토큰, 자동 재시도 없음). 요금은 Perplexity 가격표(모델 토큰과 요청에서 쓰인 도구 사용량)를 따르며 예전 Sonar 방식과 다를 수 있습니다. 정리 단계는 관리자 공용 정리 AI 키 요금입니다.' },
   search: {
-    label: '검색만(Search API) + 본인 Claude 키로 정리',
-    cost: 'Perplexity 검색 성공 1천 건당 $5(실패·429는 무과금) + 회원 본인 Claude 정리 요금(1회). 모델 등급 제한이 없습니다.',
+    label: '검색만(Search API) + 관리자 공용 Claude 키로 정리',
+    cost: 'Perplexity 검색 성공 1천 건당 $5(실패·429는 무과금) + 관리자 공용 Claude 키 정리 요금(1회). 모델 등급 제한이 없습니다.',
   },
   search_model: {
     label: '검색 + 선택 모델로 화제 정리(Orchestrator)',
-    cost: '검색 성공 1천 건당 $5 + 선택 모델의 토큰 요금(모델 옆 가격, 100만 토큰당) + 회원 본인 Claude 정리 요금(1회). 검색과 모델은 같은 Perplexity 크레딧에서 각각 차감됩니다.',
+    cost: '검색 성공 1천 건당 $5 + 선택 모델의 토큰 요금(모델 옆 가격, 100만 토큰당) + 관리자 공용 Claude 키 정리 요금(1회). 검색과 모델은 같은 Perplexity 크레딧에서 각각 차감됩니다.',
   },
 }

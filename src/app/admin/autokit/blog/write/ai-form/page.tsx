@@ -841,7 +841,7 @@ function AiFormPageInner() {
                   </select>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  선택한 AI 플랫폼에 등록된 본인 API 키를 사용합니다.
+                  선택한 AI 플랫폼에 등록된 관리자 공용 API 키를 사용합니다.
                 </p>
               </div>
 

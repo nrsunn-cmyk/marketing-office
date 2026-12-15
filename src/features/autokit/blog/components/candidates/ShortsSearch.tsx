@@ -153,11 +153,11 @@ export default function ShortsSearch({ categoryId, savedSources, onSaved, settin
       <p className="text-xs leading-relaxed text-slate-500">
         결과의 <b>주제로 저장</b>을 누르면 AI가 영상이 터진 이유를 분석해 블로그 주제 후보 최대 3건을 만들어 저장합니다.{' '}
         {keys?.hasGeminiKey ? 'Gemini 키가 있어 영상을 직접 보고 분석합니다.' : keys?.hasOpenaiKey ? 'Gemini 키가 없어 OpenAI로 제목·수치·댓글을 근거로 추정 분석합니다(영상 직접 분석은 Gemini 키 등록).' : keys ? '분석에는 Gemini 또는 OpenAI 키가 필요합니다.' : ''}{' '}
-        사용량은 본인 키에서 차감됩니다.
+        사용량은 관리자 공용 키에서 차감됩니다.
       </p>
       {keys && !hasYoutubeKey && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          YouTube Data API 키가 등록되지 않았습니다. <Link className="font-semibold underline" href={settingsHref}>API키등록·플랫폼연동</Link>에서 본인 키를 저장해 주세요.
+          YouTube Data API 키가 등록되지 않았습니다. <Link className="font-semibold underline" href={settingsHref}>API키등록·플랫폼연동</Link>에서 관리자 공용 키를 저장해 주세요.
         </p>
       )}
 

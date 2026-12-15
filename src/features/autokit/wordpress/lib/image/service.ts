@@ -43,7 +43,7 @@ export async function planForPost(admin: AdminDb, userId: string, postId: string
   const n = Math.max(0, Math.min(4, Math.trunc(Number(count) || 0)));
   const post = await loadPost(admin, userId, postId);
   const key = await getMemberKey(admin, userId, "anthropic");
-  if (!key) throw new InputError("이미지 장면 설명을 만들려면 본인 Anthropic(Claude) API 키가 필요합니다.", 400, "need_key");
+  if (!key) throw new InputError("이미지 장면 설명을 만들려면 관리자 공용 Anthropic(Claude) API 키가 필요합니다.", 400, "need_key");
   const plan: ImagePlan = await (deps.plan ?? planImages)(key, { title: post.title, html: post.html }, n);
   let html = post.html;
   const oldPaths = post.images.filter((i) => i.path).map((i) => i.path!);
@@ -60,7 +60,7 @@ export async function generateSlot(admin: AdminDb, userId: string, postId: strin
   const entry = post.images.find((i) => i.slot === slot);
   if (!entry) throw new InputError("먼저 「이미지 장면 만들기」를 눌러 주세요.", 400, "no_plan");
   const key = await getMemberKey(admin, userId, "gemini");
-  if (!key) throw new InputError("이미지를 만들려면 본인 Gemini API 키가 필요합니다.", 400, "need_gemini_key");
+  if (!key) throw new InputError("이미지를 만들려면 관리자 공용 Gemini API 키가 필요합니다.", 400, "need_gemini_key");
   const model = IMAGE_MODELS.some((m) => m.id === imageModel) ? String(imageModel) : DEFAULT_IMAGE_MODEL;
   const cfg = getNanoBananaConfig(model);
 

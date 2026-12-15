@@ -9,7 +9,7 @@ const STATE_TEXT: Record<SchedulerState["state"], { label: string; tone: string;
   running: { label: "내 cron-job.org 실행 중", tone: "text-emerald-700", help: "예약 시각이 되면 내 cron-job.org가 자동으로 발행합니다." },
   idle: { label: "내 cron-job.org 대기", tone: "text-neutral-700", help: "남은 예약이 없어 쉬는 중입니다. 글을 예약하면 자동으로 켜집니다." },
   paused: { label: "일시정지됨", tone: "text-amber-700", help: "예약한 글이 있어도 발행하지 않습니다. 재개하면 다시 발행합니다(24시간 넘게 지난 예약은 올리지 않음)." },
-  "no-key": { label: "cron-job.org 키 미등록", tone: "text-rose-700", help: "예약 발행에는 본인 cron-job.org API 키가 필요합니다." },
+  "no-key": { label: "cron-job.org 키 미등록", tone: "text-rose-700", help: "예약 발행에는 관리자 공용 cron-job.org API 키가 필요합니다." },
 };
 
 // onChanged: 화면이 상태를 직접 불러오는 곳(카드뉴스)에서 일시정지·재개 뒤 다시 불러오게 한다

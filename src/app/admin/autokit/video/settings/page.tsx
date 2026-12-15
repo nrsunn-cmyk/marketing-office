@@ -51,20 +51,20 @@ export default async function SettingsPage() {
     <div className="mx-auto w-full max-w-3xl space-y-8 pb-12">
       <div>
         <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-black text-red-600 mb-2">
-          <span>🔒 회원 본인 키 보안 격리 원칙</span>
+          <span>🔒 관리자 공용 키 보안 원칙</span>
         </div>
         <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900">
           플랫폼 연동 및 API 키 관리 센터
         </h1>
         <p className="mt-2 text-sm text-slate-600 font-medium">
-          이 프로그램은 회원님 본인의 API 키로 동작합니다. <strong>YouTube 키는 필수</strong>이고, AI 엔진은 셋 중{" "}
+          이 프로그램은 관리자 공용 API 키로 동작합니다. <strong>YouTube 키는 필수</strong>이고, AI 엔진은 셋 중{" "}
           <strong>1개 이상</strong> 등록하시면 바로 사용할 수 있습니다. 영상 직접 분석을 위해 Gemini 키 등록을 강력 추천합니다.
         </p>
       </div>
 
       <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-900 font-medium">
-        💡 <strong>안내:</strong> 이 프로그램은 &apos;엔진은 우리가 만들고, 연료(API키)는 회원 본인 것을 쓴다&apos;는 원칙으로 운영됩니다.
-        등록한 키는 회원님의 쇼츠 검색·분석·생성에만 사용되며, 타 회원이나 서버와 절대 공유되지 않습니다.
+        💡 <strong>안내:</strong> 이 프로그램은 &apos;엔진은 우리가 만들고, 연료(API키)는 관리자 공용 키를 쓴다&apos;는 원칙으로 운영됩니다.
+        한 번 등록한 키는 모든 자동화 도구와 관리자 계정이 함께 쓰며, 관리자 밖으로는 공유되지 않습니다.
       </div>
 
       <div className="space-y-4">

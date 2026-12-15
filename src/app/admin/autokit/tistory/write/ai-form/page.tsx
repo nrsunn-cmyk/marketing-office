@@ -620,7 +620,7 @@ function AiFormPageInner() {
                   />
                 ))}
               </div>
-              <p className="text-xs text-slate-500">유튜브 영상 주소를 넣으면 본인 Gemini API 키로 영상 내용을 읽어 글의 근거로 씁니다(영상 1개당 Gemini 요금 별도). 주소가 .pdf로 끝나면 PDF의 글자를 읽어 근거로 씁니다(3MB 이하, 그림으로 된 PDF는 「원문 붙여넣기」 이용). 다른 웹 주소는 지금처럼 참고 주소로만 전달됩니다.</p>
+              <p className="text-xs text-slate-500">유튜브 영상 주소를 넣으면 관리자 공용 Gemini API 키로 영상 내용을 읽어 글의 근거로 씁니다(영상 1개당 Gemini 요금 별도). 주소가 .pdf로 끝나면 PDF의 글자를 읽어 근거로 씁니다(3MB 이하, 그림으로 된 PDF는 「원문 붙여넣기」 이용). 다른 웹 주소는 지금처럼 참고 주소로만 전달됩니다.</p>
             </div>
             {/* BLK-F4: 원문 붙여넣기(선택) — 읽기 어려운 자료를 직접 근거로 넣는다 */}
             <div className="space-y-2">
@@ -681,7 +681,7 @@ function AiFormPageInner() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-slate-500">선택한 플랫폼에 등록한 본인 API 키만 사용합니다.</p>
+                <p className="text-[11px] text-slate-500">선택한 플랫폼에 등록한 관리자 공용 API 키를 사용합니다.</p>
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="content-model-selector" className="text-xs font-bold text-slate-700">본문 생성 모델</label>

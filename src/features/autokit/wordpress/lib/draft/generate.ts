@@ -107,7 +107,7 @@ export async function generateDraft(apiKey: string, model: DraftModelId, input: 
       output_config: { effort: "medium", format: zodOutputFormat(DraftSchema) },
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new DraftError("auth", `Anthropic API 키가 맞지 않습니다. ${KEYS_LABEL}에서 본인 키를 확인해 주세요.`);
+    if (e instanceof Anthropic.AuthenticationError) throw new DraftError("auth", `Anthropic API 키가 맞지 않습니다. ${KEYS_LABEL}에서 관리자 공용 키를 확인해 주세요.`);
     if (e instanceof Anthropic.PermissionDeniedError) throw new DraftError("auth", "이 Anthropic 키로는 이 모델을 쓸 수 없습니다. 다른 모델을 골라 주세요.");
     if (e instanceof Anthropic.RateLimitError) throw new DraftError("rate_limited", "Anthropic 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요.");
     if (e instanceof Anthropic.BadRequestError && /credit|billing|balance/i.test(e.message)) throw new DraftError("billing", "Anthropic 계정 크레딧이 부족합니다. Anthropic 콘솔에서 결제 상태를 확인해 주세요.");

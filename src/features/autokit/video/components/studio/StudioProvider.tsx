@@ -237,8 +237,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 {KEY_LABELS[keyModal] ?? "API"} 키 등록이 필요합니다
               </h3>
               <p className="text-xs leading-relaxed text-neutral-500">
-                이 기능은 회원님 본인의 {KEY_LABELS[keyModal] ?? "API"} 키로 동작합니다. 엔진은 무료로 제공되고,
-                사용량은 본인 키 계정에서 차감됩니다.
+                이 기능은 관리자 공용 {KEY_LABELS[keyModal] ?? "API"} 키로 동작합니다. 엔진은 무료로 제공되고,
+                사용량은 공용 키 계정에서 차감됩니다.
               </p>
             </div>
             <div className="flex flex-col gap-2 pt-2">

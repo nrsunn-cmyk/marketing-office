@@ -39,7 +39,7 @@ async function remaining(program: SchedulerProgram, userId: string): Promise<num
 
 /** 예약 전 확인: 키가 없으면 안내 문구를 돌려준다. */
 export async function scheduleBlockReason(userId: string): Promise<string | null> {
-  return (await getUserApiKey(userId, CRON)) ? null : "예약 발행에는 본인 cron-job.org API 키가 필요합니다. 설정 → ⏰ 예약 발행에서 키를 등록해 주세요.";
+  return (await getUserApiKey(userId, CRON)) ? null : "예약 발행에는 관리자 공용 cron-job.org API 키가 필요합니다. 설정 → ⏰ 예약 발행에서 키를 등록해 주세요.";
 }
 
 /** 예약 직후: cron-job.org 작업이 실제로 켜져 있게 한다. 일시정지 중이면 켜지 않는다. */

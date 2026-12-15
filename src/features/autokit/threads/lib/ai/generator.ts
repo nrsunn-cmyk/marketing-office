@@ -86,7 +86,7 @@ export async function generatePostContent(
   apiKey: string,
 ): Promise<GeneratePostResult> {
   if (!apiKey) {
-    throw new Error("OpenAI API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const toneInstruction = TONE_INSTRUCTIONS[input.tone ?? "친근함"];
@@ -180,7 +180,7 @@ export async function generatePostImage(
   apiKey: string,
 ): Promise<GeneratePostImageResult> {
   if (!apiKey) {
-    throw new Error("Gemini API 키가 없습니다. 설정에서 본인 키를 등록하거나 관리자에게 문의해주세요.");
+    throw new Error("Gemini API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
   const modelConfig = getNanoBananaConfig(input.model ?? DEFAULT_IMAGE_MODEL);

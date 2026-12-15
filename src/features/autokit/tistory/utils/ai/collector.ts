@@ -454,7 +454,7 @@ async function searchSources(topic: string, apiKey: string): Promise<string> {
 
 export async function searchPerplexityTrending(topic: string, apiKey: string, setting?: PerplexityCollectSetting): Promise<string> {
   if (!apiKey) {
-    throw new Error('Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.')
+    throw new Error('Perplexity API 키가 없습니다. 설정 > API 키 설정에서 관리자 공용 Perplexity API 키를 등록해주세요.')
   }
 
   // 2026-11-26 Master msg_af77ea257874: 선택 모델은 어떤 요청보다 먼저 검사한다(조용한 대체·자동 유료 대체 없음).
@@ -527,7 +527,7 @@ export async function structureBlogCandidates(params: {
 }): Promise<BlogCandidateDraft[]> {
   const { rawText, maxItems, apiKey } = params
   if (!apiKey) {
-    throw new Error('OpenAI API 키가 없습니다. 설정 > API 키 설정에서 본인의 OpenAI API 키를 등록해주세요.')
+    throw new Error('OpenAI API 키가 없습니다. 설정 > API 키 설정에서 관리자 공용 OpenAI API 키를 등록해주세요.')
   }
 
   const response = await fetch('https://api.openai.com/v1/chat/completions', {

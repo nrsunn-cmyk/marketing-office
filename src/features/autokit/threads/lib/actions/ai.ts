@@ -33,7 +33,7 @@ export async function generateContentAction(
     const supabase = await createClient();
     const apiKey = input.apiKey?.trim() || (await getUserApiKey(user.id, "openai"));
     if (!apiKey) {
-      return { error: "OpenAI API 키가 없습니다. 설정 페이지에서 본인 키를 등록해주세요." };
+      return { error: "OpenAI API 키가 없습니다. 설정 페이지에서 관리자 공용 키를 등록해주세요." };
     }
 
     const result = await generatePostContent(input, apiKey);
@@ -59,7 +59,7 @@ export async function generateImageAction(input: {
     const supabase = await createClient();
     const apiKey = input.apiKey?.trim() || (await getUserApiKey(user.id, "gemini"));
     if (!apiKey) {
-      return { error: "Gemini API 키가 없습니다. 설정 페이지에서 본인 키를 등록해주세요." };
+      return { error: "Gemini API 키가 없습니다. 설정 페이지에서 관리자 공용 키를 등록해주세요." };
     }
 
     const result = await generatePostImage({ prompt: input.prompt, model: input.model }, apiKey);

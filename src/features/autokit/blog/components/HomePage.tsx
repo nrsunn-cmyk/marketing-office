@@ -231,7 +231,7 @@ export default function HomePage() {
             <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600 text-sm">🔒</span>
           </div>
           <div className="text-lg font-black text-emerald-600">
-            100% BYOK & RLS
+            공용 키 & RLS
           </div>
           <p className="text-[11px] text-slate-500 mt-1">직접 지울 때까지 보관</p>
         </div>

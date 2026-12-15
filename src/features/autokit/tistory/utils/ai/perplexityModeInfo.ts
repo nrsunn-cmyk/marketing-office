@@ -6,6 +6,6 @@ export const PERPLEXITY_MODE_INFO: Record<PerplexityMode, { label: string; cost:
   ...SHARED_MODE_INFO,
   sonar: {
     label: '기본 방식(Perplexity Agent API · fast)',
-    cost: '회원 본인 Perplexity 키로 Agent API를 수집 1번에 1회 부릅니다(답변 길이 상한 2,000토큰, 자동 재시도 없음). 요금은 Perplexity 가격표(모델 토큰과 요청에서 쓰인 도구 사용량)를 따르며 예전 Sonar 방식과 다를 수 있습니다. 정리 단계는 회원 본인 정리 AI 키 요금입니다.',
+    cost: '관리자 공용 Perplexity 키로 Agent API를 수집 1번에 1회 부릅니다(답변 길이 상한 2,000토큰, 자동 재시도 없음). 요금은 Perplexity 가격표(모델 토큰과 요청에서 쓰인 도구 사용량)를 따르며 예전 Sonar 방식과 다를 수 있습니다. 정리 단계는 관리자 공용 정리 AI 키 요금입니다.',
   },
 }

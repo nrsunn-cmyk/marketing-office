@@ -87,7 +87,7 @@ export default function ApiKeyModal({ isOpen, onClose, onKeySaved }: ApiKeyModal
             </div>
             <div>
               <h2 className="text-sm font-bold text-white">Google Gemini API 키 연동</h2>
-              <p className="text-[11px] text-slate-400">회원 본인 키 직접 등록 (운영자 키 폴백 없음)</p>
+              <p className="text-[11px] text-slate-400">관리자 공용 키 등록 (한 번 등록하면 모든 도구 공유)</p>
             </div>
           </div>
           <button
@@ -107,7 +107,7 @@ export default function ApiKeyModal({ isOpen, onClose, onKeySaved }: ApiKeyModal
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                 <div>
-                  <div className="font-semibold text-emerald-300">본인 API 키 연동 완료</div>
+                  <div className="font-semibold text-emerald-300">관리자 공용 API 키 연동 완료</div>
                   <div className="text-[11px] text-emerald-400 font-mono mt-0.5">{maskedKey}</div>
                 </div>
               </div>
@@ -131,9 +131,9 @@ export default function ApiKeyModal({ isOpen, onClose, onKeySaved }: ApiKeyModal
               </a>
             </div>
             <p className="text-slate-400 leading-relaxed text-[11px]">
-              • Gemini 멀티모달 오디오 분석을 위해 회원 본인의 API 키가 필요합니다.
+              • Gemini 멀티모달 오디오 분석을 위해 관리자 공용 API 키가 필요합니다.
               <br />
-              • 개인 키는 브라우저 및 안전한 Supabase DB에 보관되며 회원 본인의 오디오 분석에만 사용됩니다.
+              • 공용 키는 안전한 Supabase DB에 암호화해 보관되며 모든 자동화 도구와 관리자 계정이 함께 씁니다.
             </p>
           </div>
 

@@ -149,10 +149,10 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
           <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/60 space-y-2">
             <div className="font-bold text-amber-900 flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-amber-600" />
-              <span>회원 본인 API 키 연동 원칙 (Rule 00)</span>
+              <span>관리자 공용 API 키 원칙 (Rule 00)</span>
             </div>
             <p className="text-[11px] text-amber-800/90 leading-relaxed">
-              본 프로그램은 운영자의 공용 키를 공유하지 않으며, 회원 본인이 Google AI Studio에서 무료로 발급받은 Gemini API 키를 직접 연동하여 사용합니다. 음원 데이터는 외부 서버에 영구 저장되지 않고 안전하게 처리됩니다.
+              본 프로그램은 관리자가 Google AI Studio에서 무료로 발급받아 한 번 등록한 공용 Gemini API 키를 사용하며, 이 키는 모든 자동화 도구와 관리자 계정이 함께 씁니다. 음원 데이터는 외부 서버에 영구 저장되지 않고 안전하게 처리됩니다.
             </p>
           </div>
         </div>

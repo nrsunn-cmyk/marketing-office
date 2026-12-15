@@ -63,9 +63,9 @@ const WORKFLOW_STEPS = [
     badge: "Step 3: Synthesis & Bench",
     icon: FlaskConical,
     color: "from-emerald-500 to-teal-600",
-    summary: "회원 본인의 이미지 모델 API 키로 즉시 시각화 렌더링을 진행하고, 원본 이미지와의 스타일 일치도를 검증합니다.",
+    summary: "관리자 공용 이미지 모델 API 키로 즉시 시각화 렌더링을 진행하고, 원본 이미지와의 스타일 일치도를 검증합니다.",
     features: [
-      "회원 본인 API 키 기반 직접 렌더링",
+      "관리자 공용 API 키 기반 직접 렌더링",
       "원본 vs 생성 이미지 1:1 사이드 스플릿 비교",
       "조명/색감 유사도 매칭 스코어 산출",
       "고해상도 다운로드 및 보관함 저장",
@@ -121,7 +121,7 @@ const FAQS = [
   },
   {
     q: "테스트 이미지 생성 시 비용이나 크레딧이 차감되나요?",
-    a: "본 프로그램은 '회원 본인 API 키 직접 연동' 원칙을 준수합니다. [🔑 API키등록·플랫폼연동] 메뉴에서 회원님 본인의 Google Gemini API 키를 등록하여 사용하므로, 플랫폼 수수료나 중개 크레딧 차감 없이 사용자 본인 계정의 요금제/무료 한도 내에서 투명하게 작동합니다.",
+    a: "본 프로그램은 '관리자 공용 API 키' 원칙을 따릅니다. [🔑 API키등록·플랫폼연동] 메뉴에서 Google Gemini API 키를 한 번 등록하면 모든 자동화 도구와 관리자 계정이 함께 쓰며, 플랫폼 수수료나 중개 크레딧 차감 없이 그 키 계정의 요금제/무료 한도 내에서 투명하게 작동합니다.",
   },
   {
     q: "분석한 데이터와 생성된 이미지는 어디에 보관되나요?",
@@ -168,7 +168,7 @@ export default function GuidePage() {
               className="inline-flex items-center gap-2 rounded-xl border border-[#222d42] bg-[#182030] px-5 py-3 text-xs md:text-sm font-bold text-slate-200 transition-colors hover:bg-[#222d42] hover:text-white"
             >
               <KeyRound size={16} className="text-cyan-400" />
-              <span>본인 API 키 설정</span>
+              <span>관리자 공용 API 키 설정</span>
             </Link>
           </div>
         </div>
@@ -272,13 +272,13 @@ export default function GuidePage() {
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-400">
               <ShieldCheck size={16} />
-              <span>최상위 보안 원칙 (회원 본인 키 독립 연동)</span>
+              <span>최상위 보안 원칙 (관리자 공용 키)</span>
             </div>
             <h3 className="text-lg md:text-xl font-extrabold text-white">
               Google Gemini API 키 직접 등록으로 안전하고 자유롭게 분석하세요
             </h3>
             <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
-              본 플랫폼은 운영자나 타 회원의 API 키를 공유하지 않으며, 회원님이 등록하신 본인 키는 본인 계정에 연결해 보관하며, 본인이 요청할 때만 사용합니다.
+              API 키는 관리자 공용으로 한 번 등록하면 모든 자동화 도구와 관리자 계정이 함께 씁니다. 키는 암호화해 보관하며, 관리자가 요청할 때만 사용합니다.
             </p>
           </div>
 

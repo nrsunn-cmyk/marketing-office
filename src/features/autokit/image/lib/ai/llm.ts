@@ -35,7 +35,7 @@ function mapError(provider: LlmProvider, status: number, apiMessage: string, api
   const detail = scrub(apiMessage || "", apiKey);
   const name = provider === "gemini" ? "Gemini" : provider === "openai" ? "OpenAI" : "Claude";
   if (status === 401 || status === 403) {
-    return new LlmError(`${name} API 키가 올바르지 않거나 이 모델을 쓸 권한이 없습니다. 설정에서 본인 키를 확인해주세요. (${detail})`, 400);
+    return new LlmError(`${name} API 키가 올바르지 않거나 이 모델을 쓸 권한이 없습니다. 설정에서 관리자 공용 키를 확인해주세요. (${detail})`, 400);
   }
   if (status === 404) {
     return new LlmError(`${name} 계정에서 이 모델을 사용할 수 없습니다. 다른 모델을 선택해보세요. (${detail})`, 400);

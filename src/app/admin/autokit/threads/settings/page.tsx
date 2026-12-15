@@ -31,7 +31,7 @@ export default async function SettingsPage({
       <div>
         <h1 className="mb-2 text-2xl font-bold text-white tracking-tight">API키등록·플랫폼연동</h1>
         <p className="text-sm text-neutral-400">
-          게시글/이미지 생성요청 전 본인의 API키를 등록하고, 게시글을 올릴 Threads 계정을
+          게시글/이미지 생성요청 전 관리자 공용 API키를 등록하고, 게시글을 올릴 Threads 계정을
           연결해주세요.
         </p>
       </div>
@@ -43,7 +43,7 @@ export default async function SettingsPage({
       )}
       {error === "meta_app_missing" && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-          설정 페이지에서 본인의 Threads 앱 ID / Threads 앱 시크릿 코드를 먼저 등록해주세요.
+          설정 페이지에서 관리자 공용 Threads 앱 ID / Threads 앱 시크릿 코드를 먼저 등록해주세요.
         </div>
       )}
       {error && error !== "meta_app_missing" && (
@@ -161,7 +161,7 @@ export default async function SettingsPage({
         <div className="mb-3">
           <h2 className="text-sm font-bold text-neutral-900">⏰ 예약 발행</h2>
           <p className="text-xs text-neutral-500">
-            예약한 글을 정한 시각에 본인 cron-job.org가 1분마다 확인해 자동으로 올립니다. 무료 키를 한 번 넣어 두면 예약할 때 자동으로 켜지고, 남은 예약이 없으면 자동으로 멈춥니다. 즉시 게시는 이 키 없이도 됩니다.
+            예약한 글을 정한 시각에 관리자 공용 cron-job.org가 1분마다 확인해 자동으로 올립니다. 무료 키를 한 번 넣어 두면 예약할 때 자동으로 켜지고, 남은 예약이 없으면 자동으로 멈춥니다. 즉시 게시는 이 키 없이도 됩니다.
           </p>
         </div>
         <p className="mb-2 text-xs font-semibold text-neutral-800">cron-job.org API 키</p>

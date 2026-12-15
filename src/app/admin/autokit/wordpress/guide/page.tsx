@@ -21,9 +21,9 @@ const FAQ = [
   ["이미지가 구글 블로그에서 깨질까 봐 걱정돼요", "구글 블로그는 이미지를 이 프로그램 저장소 주소로 불러옵니다. 실제로 발행된 글의 이미지는 발행일부터 1년 보관합니다. 1년 넘게 이미지를 유지하려면 그 전에 구글 블로그 편집기에서 이미지를 직접 올려 바꿔 주세요. 워드프레스는 발행할 때 내 사이트 미디어 보관함에 복사되므로 상관없습니다."],
   ["예약한 글은 언제 「발행됨」으로 바뀌나요?", "예약 시각이 지나면 하루 한 번 내 블로그 연결로 실제로 올라갔는지 읽어서 확인한 뒤 「발행됨」으로 바꿉니다. 확인되기 전까지는 발행하지 않은 원고로 보아 30일 규칙을 따릅니다. 확인이 안 되면 다시 보내지 않고 다음 날 다시 확인합니다."],
   ["글 수집 글감은 얼마나 보관되나요?", "수집한 글감은 수집일부터 30일 뒤 자동으로 정리됩니다. 「보관」을 눌러도 일괄 삭제에서만 빠질 뿐 30일 규칙은 같습니다. 글감으로 만든 원고는 원고 보관 규칙(발행 전 30일·발행 후 1년)을 따르고, 원고에는 그때의 출처가 함께 고정돼 남습니다."],
-  ["글 수집에서 어떤 키가 필요한가요?", "구글 뉴스·웹 주소·RSS·메모는 Claude 키 하나면 됩니다(글감 정리 1번, 약 1원 안팎). Perplexity 화제 검색은 본인 Perplexity 키(유료), 유튜브 쇼츠 검색은 본인 YouTube Data API 키(무료 할당량)가 더 필요합니다." + (SHARED_NOTE ? ` ${SHARED_NOTE}에 이미 넣은 키는 그대로 씁니다.` : "")],
+  ["글 수집에서 어떤 키가 필요한가요?", "구글 뉴스·웹 주소·RSS·메모는 Claude 키 하나면 됩니다(글감 정리 1번, 약 1원 안팎). Perplexity 화제 검색은 관리자 공용 Perplexity 키(유료), 유튜브 쇼츠 검색은 본인 YouTube Data API 키(무료 할당량)가 더 필요합니다." + (SHARED_NOTE ? ` ${SHARED_NOTE}에 이미 넣은 키는 그대로 씁니다.` : "")],
   ["웹 주소를 넣었는데 「본문을 읽지 못했습니다」가 나와요", "로그인이 필요하거나 화면을 스크립트로 그리는 사이트는 읽을 수 없습니다. 기사 1건의 주소로 다시 넣거나, 그 사이트의 RSS 피드(워드프레스는 주소 끝에 /feed)나 구글 뉴스 검색을 써 보세요."],
-  ["비용은 얼마나 드나요?", "원고는 본인 Claude 키로 1편 약 5~400원(모델에 따라), 이미지는 본인 Gemini 키로 1장 약 50~70원입니다. 워드프레스·구글 블로그 발행 자체는 무료입니다."],
+  ["비용은 얼마나 드나요?", "원고는 관리자 공용 Claude 키로 1편 약 5~400원(모델에 따라), 이미지는 관리자 공용 Gemini 키로 1장 약 50~70원입니다. 워드프레스·구글 블로그 발행 자체는 무료입니다."],
 ];
 
 function Section({ id, icon, title, children }: { id: string; icon: string; title: string; children: React.ReactNode }) {
@@ -76,13 +76,13 @@ export default function GuidePage() {
       </div>
 
       {/* ④ 상세 단계 */}
-      <Section id="step1" icon="🔑" title="STEP 1. AI 키 등록(본인 키)">
+      <Section id="step1" icon="🔑" title="STEP 1. AI 키 등록(관리자 공용 키)">
         <ol className="space-y-1">
           <Li>원고용 <b>Anthropic(Claude) API 키</b>를 <a className="font-bold text-[color:var(--wp)] underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic 콘솔</a>에서 만듭니다(결제 수단 등록 필요).</Li>
           <Li>이미지용 <b>Gemini API 키</b>를 <a className="font-bold text-[color:var(--wp)] underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>에서 만듭니다.</Li>
           <Li><a className="font-bold text-[color:var(--wp)] underline" href={KEYS_URL} target="_blank" rel="noreferrer">{KEYS_LABEL}</a>에 두 키를 넣습니다.{SHARED_NOTE && ` 한 번 넣으면 ${SHARED_NOTE}도 그대로 씁니다.`}</Li>
         </ol>
-        <Tip>키는 회원님 계정에만 저장되고, 요금도 회원님 키로만 나갑니다. 「⚙️ AI 키·모델」 화면에서 등록 상태를 볼 수 있습니다.</Tip>
+        <Tip>키는 관리자 공용으로 저장되어 모든 자동화 도구와 관리자 계정이 함께 쓰고, 요금은 그 키 계정으로 나갑니다. 「⚙️ AI 키·모델」 화면에서 등록 상태를 볼 수 있습니다.</Tip>
       </Section>
 
       <Section id="step2" icon="🅦" title="STEP 2. 워드프레스 연결">
@@ -148,7 +148,7 @@ export default function GuidePage() {
         <ol className="space-y-1">
           <Li><Link className="font-bold text-[color:var(--wp)] underline" href="/admin/autokit/wordpress/collector">🧲 글 수집</Link>에서 저장할 분류(또는 AI 자동 판정)와 글감 언어(한국어·English 블로그용)를 고릅니다.</Li>
           <Li>가져올 곳을 고릅니다 — <b>📰 구글 뉴스 화제</b>(분야 버튼·국내/해외·검색어, 키 불필요) · <b>🌐 웹 페이지 주소</b> · <b>📡 RSS 피드</b> · <b>⚡ Perplexity 화제 검색</b> · <b>🎬 유튜브 쇼츠</b> · <b>📝 메모·파일</b>.</Li>
-          <Li>본인 Claude 키로 제목·요약·검색 키워드·관점이 정리된 글감이 보관함에 저장됩니다. 「🔎 수집 원문·출처 확인」에서 근거를 확인합니다.</Li>
+          <Li>관리자 공용 Claude 키로 제목·요약·검색 키워드·관점이 정리된 글감이 보관함에 저장됩니다. 「🔎 수집 원문·출처 확인」에서 근거를 확인합니다.</Li>
           <Li>마음에 드는 글감의 <b>「✍️ 이 글감으로 원고 만들기」</b>를 누르면 원고 만들기 화면에 주제·키워드가 채워지고, 수집 원문이 사실 근거로 함께 들어갑니다. 만들고 나면 그 글감은 「사용 완료」가 됩니다.</Li>
         </ol>
         <Tip>Perplexity 검색 방식(지금 방식·검색만·검색+모델)은 「⚙️ AI 키·모델」 화면의 Perplexity 줄에서 바꿉니다. 고른 값은 이 브라우저에만 기억됩니다.</Tip>

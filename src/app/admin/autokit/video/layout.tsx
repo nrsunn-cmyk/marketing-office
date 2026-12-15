@@ -15,7 +15,7 @@ export default function VideoLayout({ children }: { children: ReactNode }) {
       base={BASE}
       title="영상 분석"
       lead="잘된 쇼츠 찾기 → 구조 분석 → 소재 → 대본 → 이미지·영상 프롬프트 순서로 진행합니다."
-      notice="등록한 본인 YouTube·AI 키로 호출되어 사용한 만큼 한도와 요금이 쓰입니다. 작업 프로젝트는 30일 뒤 지워집니다(프롬프트 보관함은 유지)."
+      notice="등록한 관리자 공용 YouTube·AI 키로 호출되어 사용한 만큼 한도와 요금이 쓰입니다. 작업 프로젝트는 30일 뒤 지워집니다(프롬프트 보관함은 유지)."
       theme="ak-video"
       Sidebar={Sidebar}
       frame="flex min-h-screen flex-col md:flex-row bg-[#1f131a] text-[#e8d8e0]"

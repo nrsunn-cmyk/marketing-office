@@ -20,7 +20,7 @@ import { KEYS_LABEL } from "@/features/autokit/wordpress/lib/deployment";
 
 // AI가 정리하기 전 원문을 회원 서버 글감에 함께 보관해 글 생성 때 사실 근거로 쓴다.
 const SOURCE_TEXT_MAX = 4000;
-const NEED_CLAUDE = `글감을 정리할 본인 Anthropic(Claude) API 키가 필요합니다. ${KEYS_LABEL}에서 한 번만 넣어 주세요.`;
+const NEED_CLAUDE = `글감을 정리할 관리자 공용 Anthropic(Claude) API 키가 필요합니다. ${KEYS_LABEL}에서 한 번만 넣어 주세요.`;
 
 export type CollectorDeps = {
   fetchPage?: PageFetcher;      // 공개 웹·피드 읽기(기본: safe-fetch)
@@ -166,7 +166,7 @@ export async function runCollector(admin: AdminDb, userId: string, rawBody: unkn
       const rawTopic = str(body.topic, 201);
       if (!rawTopic || rawTopic.length > 200) return fail(400, "검색 주제를 1~200자로 입력해 주세요.");
       const perplexityKey = await getMemberKey(admin, userId, "perplexity");
-      if (!perplexityKey) return fail(400, "실시간 화제 검색에는 본인 Perplexity API 키(pplx-...)가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.", { needKey: true, code: "no_key" });
+      if (!perplexityKey) return fail(400, "실시간 화제 검색에는 관리자 공용 Perplexity API 키(pplx-...)가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.", { needKey: true, code: "no_key" });
       const apiKey = await claudeKey();
       if (!apiKey) return needClaude();
       const trendReport = await searchPerplexityTrending(rawTopic, perplexityKey, perplexitySetting, deps.fetchApi);

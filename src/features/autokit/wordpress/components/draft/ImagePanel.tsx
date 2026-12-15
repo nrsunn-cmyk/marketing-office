@@ -62,13 +62,13 @@ export function ImagePanel({ postId, images, editable }: { postId: string; image
             {[0, 1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}장 + 대표 1장</option>)}
           </select>
         </label>
-        <label className="text-xs font-extrabold text-[color:var(--muted)]">이미지 AI(본인 Gemini 키)
+        <label className="text-xs font-extrabold text-[color:var(--muted)]">이미지 AI(관리자 공용 Gemini 키)
           <select className="mt-1 w-full rounded-xl border-2 border-[color:var(--border)] px-2 py-2 text-sm" value={model} onChange={(e) => setModel(e.target.value)} disabled={!!busy}>
             {IMAGE_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
         </label>
       </div>
-      <p className="text-xs text-[color:var(--muted)]">{note} · 장면 설명은 본인 Claude 키로 1번(약 1원)</p>
+      <p className="text-xs text-[color:var(--muted)]">{note} · 장면 설명은 관리자 공용 Claude 키로 1번(약 1원)</p>
       <button type="button" onClick={plan} disabled={!editable || !!busy} className="lp-btn-ghost w-full justify-center disabled:opacity-50">{busy === "plan" ? "장면 기획 중…" : images.length ? "↻ 장면 다시 기획" : "1. 장면 기획하기"}</button>
 
       {images.length > 0 && (

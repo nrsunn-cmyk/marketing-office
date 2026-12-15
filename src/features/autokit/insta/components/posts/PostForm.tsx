@@ -913,7 +913,7 @@ export function PostForm({
             value={scheduledAtLocal}
             onChange={(e) => setScheduledAtLocal(e.target.value)}
           />
-          <p className="mt-1 text-xs text-slate-400">예약 시각 후 1분 안에 자동으로 발행됩니다. 설정 → ⏰ 예약 발행에 본인 cron-job.org 키가 있어야 합니다.</p>
+          <p className="mt-1 text-xs text-slate-400">예약 시각 후 1분 안에 자동으로 발행됩니다. 설정 → ⏰ 예약 발행에 관리자 공용 cron-job.org 키가 있어야 합니다.</p>
         </div>
       )}
       <input type="hidden" name="scheduledAt" value={scheduledAtIso} />

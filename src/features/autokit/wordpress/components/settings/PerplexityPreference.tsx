@@ -170,7 +170,7 @@ function PerplexityOptions({ userId, isCurrent }: { userId: string; isCurrent: (
               disabled={check.kind === 'loading'}
               className="text-xs font-semibold text-blue-700 px-2.5 py-1 rounded-md border border-blue-200 hover:bg-blue-50 disabled:opacity-50"
             >
-              {check.kind === 'loading' ? '확인 중…' : '내 키로 사용 가능 모델 확인'}
+              {check.kind === 'loading' ? '확인 중…' : '공용 키로 사용 가능 모델 확인'}
             </button>
             {listed && listed.size > 0 && <span className="text-[11px] text-emerald-700">✓ 이 키의 등급으로 부를 수 있는 모델 {listed.size}개를 확인했습니다. 정리 모델 목록에는 그중 이 프로그램에서 고를 수 있는 모델만 보여 줍니다.</span>}
           </div>

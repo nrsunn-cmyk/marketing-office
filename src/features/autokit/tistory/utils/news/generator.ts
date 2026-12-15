@@ -317,7 +317,7 @@ export async function generateAutoPost(
   // 본문은 회원이 고른 플랫폼의 본인 키(contentApiKey), 이미지는 본인 Gemini 키(nanoBananaApiKey)로만 만든다.
   // 키 확인은 app/api/auto-post/route.ts가 먼저 한다. 예전엔 생성이 실패하면 AI 없이 틀에 박힌 "24h 심층 분석" 기본 글을
   // 대신 저장했는데, 실제 생성 결과처럼 보여 오해를 낳아 없앴다 — 실패하면 오류를 화면에 알린다(2026-10-01).
-  if (!options.contentApiKey) throw new Error('본문 생성용 API 키가 없습니다. 설정 페이지에서 본인 키를 등록해주세요.')
+  if (!options.contentApiKey) throw new Error('본문 생성용 API 키가 없습니다. 설정 페이지에서 관리자 공용 키를 등록해주세요.')
   const postData = await generateWithContentModel(newsData, options, options.contentApiKey)
 
   const contentMarkdown = removeDuplicateTitleLines(postData.contentMarkdown, postData.title)

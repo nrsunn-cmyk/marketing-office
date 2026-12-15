@@ -49,7 +49,7 @@ export default function GuidePage() {
               </Link>
             </h3>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              Threads 공식 앱 OAuth 계정을 연결하고, OpenAI/Gemini/Claude 등 본인의 AI API 키를 안전하게 등록합니다.
+              Threads 공식 앱 OAuth 계정을 연결하고, OpenAI/Gemini/Claude 등 관리자 공용 AI API 키를 안전하게 등록합니다.
             </p>
           </div>
 
@@ -217,7 +217,7 @@ export default function GuidePage() {
             </h4>
             <p className="text-xs text-neutral-400 leading-relaxed pl-4">
               캡션 작성에는 속도와 문해력이 우수한 GPT-4.1 또는 Claude 3.5 Sonnet을 추천하며,
-              이미지 생성에는 본인의 Google Gemini API 키를 연동하여 비용 부담 없이 고품질 나노바나나 이미지를 생성할 수 있습니다.
+              이미지 생성에는 관리자 공용 Google Gemini API 키를 연동하여 비용 부담 없이 고품질 나노바나나 이미지를 생성할 수 있습니다.
             </p>
           </div>
 
