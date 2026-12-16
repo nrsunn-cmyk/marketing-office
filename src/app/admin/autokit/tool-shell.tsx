@@ -1,7 +1,7 @@
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { AppNav } from "@/app/_components/app-nav";
 import styles from "@/app/ui.module.css";
-import { createSupabaseServerClient } from "@/server/supabase/server";
+import { getSessionUser } from "@/server/auth/session";
 import { AdminHeader, requireAdminOr404, type AdminHref } from "../admin-parts";
 
 type Props = {
@@ -40,13 +40,14 @@ export function ToolShell(props: Props) {
 
 async function Gate({ base, title, lead, notice, theme, Sidebar, frame, body, children }: Props) {
   await requireAdminOr404();
-  const { data } = await (await createSupabaseServerClient()).auth.getUser();
+  // AppNav 와 같은 요청당 캐시(getClaims)를 써서 Auth 서버 왕복을 더 만들지 않는다
+  const user = await getSessionUser();
   return (
     <>
       <AdminHeader current={base} title={title} lead={lead} notice={notice} />
       {/* overflow-clip: 모서리만 자르고 스크롤 상자는 만들지 않아 원본 사이드바의 sticky 가 그대로 동작 */}
       <div className={`autokit ${theme} overflow-clip rounded-2xl ${frame}`}>
-        {Sidebar && <Sidebar userEmail={data.user?.email ?? ""} />}
+        {Sidebar && <Sidebar userEmail={user?.email ?? ""} />}
         <div className={body}>{children}</div>
       </div>
     </>
