@@ -63,6 +63,24 @@ describe("쓰레드 예약 실행", () => {
     expect(await anon("public.autokit_threads_claim($1)", [TOKEN])).toBeNull();
     await db.query("insert into app.admins (user_id) values ($1)", [admin]);
   });
+  it("정지된 관리자의 토큰은 claim·finish·idle 모두 무효이고, 정지가 풀리면 다시 통한다(CLAIM-BAN-GUARD-01)", async () => {
+    await asUser(db, admin, (tx) => tx.query("update public.autokit_member_scheduler set paused = false"));
+    await db.query("update public.autokit_threads_posts set status = 'draft' where content = '정지 중'");
+    await post(admin, "-1 minute", "정지된 주인");
+    const live = (await db.query<{ id: string }>("insert into public.autokit_threads_posts (user_id, content, status) values ($1, '게시 중 정지', 'publishing') returning id", [admin])).rows[0]!.id;
+    await db.query("update auth.users set banned_until = now() + interval '1 day' where id = $1", [admin]);
+    try {
+      expect(await anon("public.autokit_threads_claim($1)", [TOKEN])).toBeNull();
+      await anon("public.autokit_threads_finish($1, $2, $3)", [TOKEN, live, JSON.stringify({ ok: true, threadsPostId: "t9" })]);
+      expect(await anon("public.autokit_threads_idle($1)", [TOKEN])).toBeNull();
+      expect([await statusOf("정지된 주인"), await statusOf("게시 중 정지")]).toEqual(["scheduled", "publishing"]);
+    } finally {
+      await db.query("update auth.users set banned_until = now() - interval '1 second' where id = $1", [admin]);
+    }
+    const c = (await anon("public.autokit_threads_claim($1)", [TOKEN])) as { posts: { content: string }[] };
+    expect(c.posts.map((x) => x.content)).toEqual(["정지된 주인"]);
+    await db.query("delete from public.autokit_threads_posts where content in ('정지된 주인', '게시 중 정지')");
+  });
   it("비관리자는 쓰레드 표에 못 쓰고, Meta 콜백 함수는 서버 서명이 없으면 거절한다", async () => {
     await expect(post(member, "1 hour", "x")).rejects.toThrow();
     await expect(anon("public.autokit_threads_meta('t', null, 1, gen_random_uuid(), 'bad')", [])).rejects.toThrow(/BAD_SIGNATURE/);
@@ -95,6 +113,24 @@ describe("인스타 예약 실행", () => {
     await asUser(db, admin, (tx) => tx.query("insert into public.autokit_insta_post_slides (post_id, user_id, slide_order, image_url) values ($1, $2, 2, 'c2'), ($1, $2, 1, 'c1')", [id, admin]));
     expect(await anon("public.autokit_insta_claim($1)", [TOKEN])).toMatchObject({ posts: [{ id, caption: "카드", image_urls: ["c1", "c2"] }] });
     await expect(asUser(db, admin, (tx) => tx.query("insert into public.autokit_insta_posts (user_id, post_type, caption) values ($1, 'reels', 'x')", [admin]))).rejects.toThrow(/check/);
+  });
+  it("정지된 관리자의 토큰은 예약 글을 내주지 않고 결과 보고도 적지 않으며, 정지가 풀리면 다시 통한다(CLAIM-BAN-GUARD-01)", async () => {
+    const add = (caption: string, status: string) =>
+      db.query<{ id: string }>("insert into public.autokit_insta_posts (user_id, caption, status, scheduled_at) values ($1, $2, $3, now() - interval '1 minute') returning id", [admin, caption, status]).then((x) => x.rows[0]!.id);
+    const statusOf = async (id: string) => (await db.query<{ status: string }>("select status from public.autokit_insta_posts where id = $1", [id])).rows[0]!.status;
+    const due = await add("정지된 주인", "scheduled");
+    const live = await add("게시 중 정지", "publishing");
+    await db.query("update auth.users set banned_until = now() + interval '1 day' where id = $1", [admin]);
+    try {
+      expect(await anon("public.autokit_insta_claim($1)", [TOKEN])).toBeNull();
+      await anon("public.autokit_insta_finish($1, $2, $3)", [TOKEN, live, JSON.stringify({ ok: true, mediaId: "m9", permalink: "p9" })]);
+      expect(await anon("public.autokit_insta_idle($1)", [TOKEN])).toBeNull();
+      expect([await statusOf(due), await statusOf(live)]).toEqual(["scheduled", "publishing"]);
+    } finally {
+      await db.query("update auth.users set banned_until = now() - interval '1 second' where id = $1", [admin]);
+    }
+    expect(await anon("public.autokit_insta_claim($1)", [TOKEN])).toMatchObject({ posts: [{ id: due, caption: "정지된 주인" }] });
+    await db.query("delete from public.autokit_insta_posts where id in ($1, $2)", [due, live]);
   });
   it("비관리자는 인스타 표에 못 쓴다", async () => {
     await expect(asUser(db, member, (tx) => tx.query("insert into public.autokit_insta_posts (user_id, caption) values ($1, 'x')", [member]))).rejects.toThrow();
