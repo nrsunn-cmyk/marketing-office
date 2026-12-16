@@ -54,7 +54,7 @@ export function ShortsSource({ busy, search, analyze }: Props) {
 
   return (
     <div className="space-y-4">
-      <p className="text-xs leading-relaxed text-[color:var(--muted)]">검색어로 최근 조회수가 크게 오른 쇼츠를 찾고, 시선을 끈 포인트와 시청자 반응(설명·댓글)을 분석해 블로그 글감으로 바꿉니다. 본인 YouTube Data API v3 키가 필요합니다(무료 할당량, 검색 1번 약 100유닛).</p>
+      <p className="text-xs leading-relaxed text-[color:var(--muted)]">검색어로 최근 조회수가 크게 오른 쇼츠를 찾고, 시선을 끈 포인트와 시청자 반응(설명·댓글)을 분석해 블로그 글감으로 바꿉니다. 관리자 공용 YouTube Data API v3 키가 필요합니다(무료 할당량, 검색 1번 약 100유닛).</p>
       <form className="grid grid-cols-1 gap-2 sm:grid-cols-4" onSubmit={async (e) => {
         e.preventDefault();
         if (!query.trim() || searching) return;

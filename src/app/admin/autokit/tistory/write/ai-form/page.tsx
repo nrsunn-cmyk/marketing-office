@@ -722,7 +722,7 @@ function AiFormPageInner() {
                 >
                   <option value="gemini">{IMAGE_PROVIDER_LABEL}</option>
                 </select>
-                <p className="text-[11px] text-slate-500">설정에 등록한 본인 Google Gemini API 키만 사용합니다.</p>
+                <p className="text-[11px] text-slate-500">설정에 등록한 관리자 공용 Google Gemini API 키를 사용합니다.</p>
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="image-model-selector" className="text-xs font-bold text-slate-700">이미지 생성 모델</label>

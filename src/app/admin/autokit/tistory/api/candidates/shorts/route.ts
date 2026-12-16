@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (body.action === 'search') {
       const query = clean(body.query, 100)
       if (!query) return json({ error: '검색어를 입력해 주세요.' }, 400)
-      if (!youtubeKey) return json({ error: '유튜브 검색을 위해 본인의 YouTube Data API v3 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.', needKey: true }, 400)
+      if (!youtubeKey) return json({ error: '유튜브 검색을 위해 관리자 공용 YouTube Data API v3 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.', needKey: true }, 400)
       const dateFrom = typeof body.dateFrom === 'string' && DAY.test(body.dateFrom) ? body.dateFrom : undefined
       const dateTo = typeof body.dateTo === 'string' && DAY.test(body.dateTo) ? body.dateTo : undefined
       const order = ORDERS.includes(body.order as ShortsOrder) ? (body.order as ShortsOrder) : 'viewCount'

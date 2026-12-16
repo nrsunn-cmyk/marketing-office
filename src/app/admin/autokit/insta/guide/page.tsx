@@ -227,7 +227,7 @@ export default function GuidePage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-pink-400 font-bold">3.</span>
-              <span><strong>이미지 모델 고르기</strong>: NanoBanana 2-2K(추천)·2-4K·Pro·Standard 중에서 고릅니다. 화질이 높을수록 본인 Gemini 요금이 더 나옵니다(2026-10-17 공식 가격표 기준 1장 약 $0.03~$0.24). 저장할 때 인스타가 받는 JPEG 형식으로 자동 변환됩니다.</span>
+              <span><strong>이미지 모델 고르기</strong>: NanoBanana 2-2K(추천)·2-4K·Pro·Standard 중에서 고릅니다. 화질이 높을수록 공용 Gemini 키 요금이 더 나옵니다(2026-10-17 공식 가격표 기준 1장 약 $0.03~$0.24). 저장할 때 인스타가 받는 JPEG 형식으로 자동 변환됩니다.</span>
             </li>
           </ul>
         </div>

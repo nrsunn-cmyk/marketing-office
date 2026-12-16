@@ -82,7 +82,7 @@ export default function DashboardPage() {
               <Link href={`${basePath}/settings`} className="font-medium text-blue-600 hover:underline">
                 API키등록·플랫폼연동
               </Link>
-              에서 본인 Gemini(필수, 글/이미지 생성)·Perplexity(글감 수집) 키를 등록합니다.
+              에서 관리자 공용 Gemini(필수, 글/이미지 생성)·Perplexity(글감 수집) 키를 등록합니다.
             </li>
             <li>
               <Link href={`${basePath}/candidates`} className="font-medium text-blue-600 hover:underline">

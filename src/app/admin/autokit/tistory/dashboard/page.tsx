@@ -123,7 +123,7 @@ export default function DashboardPage() {
               <Link href={`${basePath}/settings`} className="font-semibold text-orange-600 hover:underline">
                 API키등록·플랫폼연동
               </Link>
-              에서 본인 Gemini(글/이미지)·Perplexity(글감)·YouTube API 키와 크롬 확장을 등록합니다.
+              에서 관리자 공용 Gemini(글/이미지)·Perplexity(글감)·YouTube API 키와 크롬 확장을 등록합니다.
             </li>
             <li className="leading-relaxed">
               <Link href={`${basePath}/candidates`} className="font-semibold text-orange-600 hover:underline">

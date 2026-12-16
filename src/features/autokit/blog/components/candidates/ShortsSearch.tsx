@@ -200,7 +200,7 @@ export default function ShortsSearch({ categoryId, savedSources, onSaved, settin
           <label className="text-xs font-semibold text-slate-500">최대 구독자<input type="number" min={0} style={inputStyle} className={`${inputClass} mt-1`} value={maxSubs} onChange={(e) => setMaxSubs(e.target.value)} placeholder="50000" /></label>
         </div>
       </div>
-      <p className="text-xs text-slate-500">검색 1회는 본인 YouTube 할당량 약 100유닛을 사용합니다(기본 하루 1만유닛 ≈ 100회). 길이·조회수·구독자 필터는 이미 가져온 결과에 바로 적용되며 추가 할당량을 쓰지 않습니다.</p>
+      <p className="text-xs text-slate-500">검색 1회는 공용 YouTube 키 할당량 약 100유닛을 사용합니다(기본 하루 1만유닛 ≈ 100회). 길이·조회수·구독자 필터는 이미 가져온 결과에 바로 적용되며 추가 할당량을 쓰지 않습니다.</p>
 
       {message && (
         <p role="status" className={`rounded-xl border p-3 text-sm ${message.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}>{message.text}</p>

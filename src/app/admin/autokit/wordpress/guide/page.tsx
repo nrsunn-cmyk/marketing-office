@@ -6,7 +6,7 @@ const REDIRECT = `${SITE_URL}/admin/autokit/wordpress/api/oauth/google/callback`
 const HTACCESS = 'SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1';
 
 const STEPS = [
-  { n: 1, icon: "🔑", title: "AI 키 등록", desc: "원고는 Claude, 이미지는 Gemini 키(본인 것)", time: "2분" },
+  { n: 1, icon: "🔑", title: "AI 키 등록", desc: "원고는 Claude, 이미지는 Gemini 키(관리자 공용)", time: "2분" },
   { n: 2, icon: "🅦", title: "워드프레스 연결", desc: "응용 비밀번호 한 번", time: "3분" },
   { n: 3, icon: "🅑", title: "구글 블로그 연결", desc: "구글 콘솔 설정 후 구글 연결", time: "10분" },
   { n: 4, icon: "🚀", title: "원고 → 발행", desc: "초안·바로·예약 중 고르기(글감은 🧲 글 수집에서)", time: "매번 1분" },

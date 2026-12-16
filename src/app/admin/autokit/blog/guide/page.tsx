@@ -356,7 +356,7 @@ export default function GuidePage() {
             href="/admin/autokit/blog/settings"
             className="shrink-0 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-xs text-white transition-all shadow-md cursor-pointer"
           >
-            내 API 키 설정 관리 →
+            공용 API 키 설정 관리 →
           </Link>
         </div>
       </section>

@@ -185,7 +185,7 @@ export async function runCollector(admin: AdminDb, userId: string, rawBody: unkn
       const rawQuery = str(body.query, 200);
       if (!rawQuery) return fail(400, "검색어를 입력해 주세요.");
       const youtubeKey = await getMemberKey(admin, userId, "youtube_api_key");
-      if (!youtubeKey) return fail(400, "유튜브 검색에는 본인 YouTube Data API v3 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.", { needKey: true, code: "no_key" });
+      if (!youtubeKey) return fail(400, "유튜브 검색에는 관리자 공용 YouTube Data API v3 키가 필요합니다. [API키등록·플랫폼연동]에서 등록해 주세요.", { needKey: true, code: "no_key" });
       const order: ShortsOrder = body.order === "relevance" || body.order === "date" ? body.order : "viewCount";
       const videos = await searchYoutubeShorts({ query: rawQuery, dateFrom: str(body.dateFrom, 10) || undefined, dateTo: str(body.dateTo, 10) || undefined, order, region: language }, youtubeKey, deps.youtube);
       return ok({ success: true, videos });

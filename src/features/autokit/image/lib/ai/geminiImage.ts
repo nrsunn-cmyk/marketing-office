@@ -67,7 +67,7 @@ export function toGeminiImageError(status: number, body: unknown, modelName = ""
   if (status === 429 || st === "RESOURCE_EXHAUSTED") {
     const daily = lower.includes("quota") && (lower.includes("per day") || lower.includes("daily") || lower.includes("billing") || lower.includes("free_tier") || lower.includes("limit: 0"));
     return daily
-      ? new GeminiImageError("본인 Gemini API 사용 한도(또는 결제 설정)에 걸렸습니다. Google AI Studio에서 결제·한도를 확인하거나 잠시 뒤 다시 시도해 주세요. 이미지 모델은 무료 사용량이 없을 수 있습니다.", "QUOTA_EXCEEDED", 429)
+      ? new GeminiImageError("공용 Gemini API 키 사용 한도(또는 결제 설정)에 걸렸습니다. Google AI Studio에서 결제·한도를 확인하거나 잠시 뒤 다시 시도해 주세요. 이미지 모델은 무료 사용량이 없을 수 있습니다.", "QUOTA_EXCEEDED", 429)
       : new GeminiImageError("이미지 생성 요청이 짧은 시간에 너무 많았습니다. 1~2분 뒤 다시 시도해 주세요.", "RATE_LIMITED", 429);
   }
   if (status === 403 || st === "PERMISSION_DENIED") {
