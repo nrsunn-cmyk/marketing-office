@@ -229,6 +229,9 @@ async function ProjectView({ params }: { params: PageProps<"/projects/[projectId
       {/* UX F5(AGY DESIGN-UX-F245-01 3절): #tasks 아래 · #p4-execution 바로 위 */}
       <ProductionEntryCard counts={p3Counts} />
       <ExecutionEntryCard projectId={project.id} counts={execCounts} />
+      <Link className={styles.touchTarget} href={`/projects/${project.id}/detail-page`} prefetch={false}>
+        상세페이지 참고 자료 입력
+      </Link>
       <div id="project-assets">
         <AssetsPanel owner={{ projectId: project.id }} heading="프로젝트 자료" />
       </div>

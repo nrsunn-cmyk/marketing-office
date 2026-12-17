@@ -25,7 +25,16 @@ type ReferenceInput = {
   direction?: string;
 };
 
-export function withDetailPageReference<T extends object>(brief: T, input: ReferenceInput) {
+type DetailPageReference = {
+  version: 1;
+  capture?: { name: string; review: "manual" };
+  structure?: string;
+  direction?: string;
+};
+
+export function withDetailPageReference<T extends object>(
+  brief: T, input: ReferenceInput,
+): T & { reference?: DetailPageReference } {
   const captureName = input.captureName?.trim();
   const structure = input.structure?.trim().slice(0, MAX_STRUCTURE_LENGTH);
   const direction = input.direction?.trim().slice(0, MAX_DIRECTION_LENGTH);
