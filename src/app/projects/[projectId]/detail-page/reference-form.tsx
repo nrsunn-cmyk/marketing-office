@@ -5,6 +5,8 @@ import {
   checkDetailPageCapture, MAX_DIRECTION_LENGTH, MAX_STRUCTURE_LENGTH, withDetailPageReference,
 } from "@/features/detail-page/reference";
 import styles from "../../../ui.module.css";
+import { Planner } from "./planner";
+import type { getDetailPageContext } from "@/features/detail-page/server";
 
 function makeBrief(title: string, form: FormData, captureName?: string) {
   return withDetailPageReference({ title }, {
@@ -14,7 +16,7 @@ function makeBrief(title: string, form: FormData, captureName?: string) {
   });
 }
 
-export function ReferenceForm({ title }: { title: string }) {
+export function ReferenceForm({ title, profile }: Pick<NonNullable<Awaited<ReturnType<typeof getDetailPageContext>>>, "title" | "profile">) {
   const [brief, setBrief] = useState<ReturnType<typeof makeBrief> | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -59,6 +61,7 @@ export function ReferenceForm({ title }: { title: string }) {
 
   const reference = brief && "reference" in brief ? brief.reference : null;
   return (
+    <>
     <section className={styles.section}>
       <h2 className={styles.subtitle}>2. 참고할 요소 입력</h2>
       <p className={styles.muted}>필요한 항목만 입력하세요. 캡처와 메모는 이 화면에서만 확인하며 저장되지 않습니다.</p>
@@ -104,5 +107,7 @@ export function ReferenceForm({ title }: { title: string }) {
         )}
       </div>
     </section>
+    <Planner profile={profile} reference={[reference?.structure, reference?.direction].filter(Boolean).join("\n")} />
+    </>
   );
 }

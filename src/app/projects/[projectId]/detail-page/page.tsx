@@ -51,7 +51,7 @@ async function ProjectReference({ params }: Pick<Props, "params">) {
           </details>
         ) : <p className={styles.muted}>연결된 회사 프로필이 없습니다.</p>}
       </section>
-      <ReferenceForm key={projectId} title={context.title} />
+      <ReferenceForm key={projectId} title={context.title} profile={profile} />
     </>
   );
 }
