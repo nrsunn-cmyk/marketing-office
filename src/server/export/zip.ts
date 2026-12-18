@@ -6,6 +6,7 @@ import { crc32, deflateRawSync } from "node:zlib";
  * - 항목 이름은 호출하는 쪽이 정한 ASCII 고정 경로뿐이다(사용자 글이 경로에 들어가지 않는다 → zip slip 없음). 그래도 여기서 한 번 더 막는다.
  * - 시각은 1980-01-01 00:00 고정(같은 내용이면 같은 파일 — 시험·검수에서 비교하기 쉽게). 파일 안 실제 시각은 docProps/core.xml 에 있다.
  * - zip64·암호화·주석은 쓰지 않는다(파일이 수백 KB 라 필요 없음).
+ * - AGENCY-P3-PPTX-IMAGE-01: 그림은 ppt/media/imageN.png|jpeg 한 형태만 받고, 이미 압축된 바이트라 저장 방식(무압축)으로 넣는다.
  */
 export interface ZipEntry {
   name: string;
@@ -15,6 +16,7 @@ export interface ZipEntry {
 const DOS_TIME = 0;
 const DOS_DATE = (0 << 9) | (1 << 5) | 1; // 1980-01-01
 const SAFE_NAME = /^(?:\[Content_Types\]\.xml|[A-Za-z0-9_]+(?:\/[A-Za-z0-9_]+)*\/?[A-Za-z0-9_.]*\.(?:xml|rels))$/;
+const MEDIA_NAME = /^ppt\/media\/image[1-9][0-9]*\.(?:png|jpeg)$/;
 
 export function zip(entries: readonly ZipEntry[]): Uint8Array {
   const enc = new TextEncoder();
@@ -23,11 +25,13 @@ export function zip(entries: readonly ZipEntry[]): Uint8Array {
   const seen = new Set<string>();
   let offset = 0;
   for (const e of entries) {
-    if (!SAFE_NAME.test(e.name) || e.name.includes("..") || seen.has(e.name)) throw new Error(`zip 항목 이름이 올바르지 않습니다: ${e.name}`);
+    const store = MEDIA_NAME.test(e.name);
+    if (!(store || SAFE_NAME.test(e.name)) || e.name.includes("..") || seen.has(e.name)) throw new Error(`zip 항목 이름이 올바르지 않습니다: ${e.name}`);
     seen.add(e.name);
     const name = enc.encode(e.name);
     const raw = typeof e.data === "string" ? enc.encode(e.data) : e.data;
-    const comp = deflateRawSync(raw, { level: 9 });
+    const comp = store ? raw : deflateRawSync(raw, { level: 9 });
+    const method = store ? 0 : 8;
     const crc = crc32(raw) >>> 0;
 
     const local = new Uint8Array(30 + name.length);
@@ -35,7 +39,7 @@ export function zip(entries: readonly ZipEntry[]): Uint8Array {
     lv.setUint32(0, 0x04034b50, true);
     lv.setUint16(4, 20, true); // 풀 때 필요한 판
     lv.setUint16(6, 0, true); // 플래그
-    lv.setUint16(8, 8, true); // deflate
+    lv.setUint16(8, method, true); // 8 deflate, 0 저장
     lv.setUint16(10, DOS_TIME, true);
     lv.setUint16(12, DOS_DATE, true);
     lv.setUint32(14, crc, true);
@@ -51,7 +55,7 @@ export function zip(entries: readonly ZipEntry[]): Uint8Array {
     cv.setUint16(4, 20, true); // 만든 판
     cv.setUint16(6, 20, true);
     cv.setUint16(8, 0, true);
-    cv.setUint16(10, 8, true);
+    cv.setUint16(10, method, true);
     cv.setUint16(12, DOS_TIME, true);
     cv.setUint16(14, DOS_DATE, true);
     cv.setUint32(16, crc, true);

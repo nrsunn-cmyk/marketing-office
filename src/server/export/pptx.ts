@@ -9,6 +9,8 @@ import { zip, type ZipEntry } from "./zip";
  * - 1번 슬라이드 = 표지(레이아웃 1), 나머지 = 본문(레이아웃 2). 메모가 있으면 메모 슬라이드. 끝 장을 따로 더하지 않는다(장 수 = 판의 장 수).
  * - 이미지 넣지 않음(D2): 본문 아래에 "사용 디자인 자산: 이름 (v판)" 글만.
  * - 개인정보 0: docProps 에는 구성안 제목만(만든 사람·회사 칸 없음).
+ * - AGENCY-P3-PPTX-IMAGE-01: 선택 그림(images)을 본문 슬라이드 오른쪽 칸에 비율 유지로 넣는다. images 가 없거나 모두 비면 출력 바이트는 그 전과 같다.
+ *   그림은 이미 정규화된 PNG·JPEG(서버 디코딩·회전 끝난 것)만 받는다. 크기 한도·축소·순차 처리는 호출하는 쪽 몫이다.
  */
 export interface PptxInput {
   title: string;
@@ -19,6 +21,16 @@ export interface PptxInput {
   /** 자산 id → 이름(같은 프로젝트 자산, 읽기 권한 안에서 찾은 것) */
   assetNames: ReadonlyMap<string, string>;
   exportedAt: Date;
+  /** 슬라이드와 같은 자리의 선택 그림. 표지(0번)는 비워야 한다 */
+  images?: ReadonlyArray<PptxImage | null | undefined>;
+}
+
+/** 정규화된 그림: width·height 는 EXIF 회전을 적용한 뒤 보이는 가로세로 */
+export interface PptxImage {
+  mime: "image/png" | "image/jpeg";
+  bytes: Uint8Array;
+  width: number;
+  height: number;
 }
 
 const NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -44,6 +56,9 @@ const BOX = {
   bodyTitle: { x: 685800, y: 457200, w: 10820400, h: 777240 },
   bodyRule: { x: 685800, y: 1298448, w: 10820400, h: 18288 },
   bodyText: { x: 685800, y: 1508760, w: 10820400, h: 4343400 },
+  // 그림이 있을 때 본문을 왼쪽·오른쪽으로 나눔(사이 0.33in) — 글과 그림이 겹치지 않는다
+  bodyTextHalf: { x: 685800, y: 1508760, w: 5257800, h: 4343400 },
+  bodyImage: { x: 6248400, y: 1508760, w: 5257800, h: 4343400 },
   footLeft: { x: 685800, y: 6035040, w: 9326880, h: 411480 },
   footRight: { x: 10195560, y: 6035040, w: 1310640, h: 411480 },
 } satisfies Record<string, Box>;
@@ -77,6 +92,34 @@ function assetLine(s: StoredSlide, names: ReadonlyMap<string, string>): string |
   return `사용 디자인 자산: ${s.assets.map((a) => `${names.get(a.asset_id) ?? "알 수 없는 자산"} (v${a.version_no})`).join(", ")}`;
 }
 
+const MEDIA_EXT = { "image/png": "png", "image/jpeg": "jpeg" } as const;
+const MAGIC = { "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "image/jpeg": [0xff, 0xd8, 0xff] } as const;
+const MAX_SIDE = 2 ** 31 - 1;
+
+/** 그림 입력 검사(형식·서명·가로세로). 사용자 글은 경로에 들어가지 않는다 */
+function checkImages(images: PptxInput["images"], n: number): void {
+  if (!images) return;
+  if (images.length > n) throw new Error("그림 수가 슬라이드 수보다 많습니다");
+  if (images[0]) throw new Error("표지에는 그림을 넣을 수 없습니다");
+  for (const img of images) {
+    if (!img) continue;
+    const magic = MAGIC[img.mime];
+    if (!magic || !(img.bytes instanceof Uint8Array) || img.bytes.length < magic.length || magic.some((b, k) => img.bytes[k] !== b)) throw new Error("그림 형식이 올바르지 않습니다");
+    for (const v of [img.width, img.height]) if (!Number.isInteger(v) || v < 1 || v > MAX_SIDE) throw new Error("그림 크기가 올바르지 않습니다");
+  }
+}
+
+/** 칸 안에 비율을 지켜 가운데 맞춤(EMU 정수) */
+function fitBox(b: Box, w: number, h: number): Box {
+  const wide = w / h >= b.w / b.h;
+  const cx = wide ? b.w : Math.max(1, Math.round((b.h * w) / h));
+  const cy = wide ? Math.max(1, Math.round((b.w * h) / w)) : b.h;
+  return { x: b.x + Math.floor((b.w - cx) / 2), y: b.y + Math.floor((b.h - cy) / 2), w: cx, h: cy };
+}
+
+const picture = (id: number, rId: string, b: Box) =>
+  `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Picture"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(b)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+
 function slideXml(i: number, input: PptxInput, t: PptTemplate): string {
   const s = input.slides[i];
   const n = input.slides.length;
@@ -97,7 +140,11 @@ function slideXml(i: number, input: PptxInput, t: PptTemplate): string {
     shapes.push(rect(2, "Band", BOX.bodyBand, t.accent));
     shapes.push(textBox(3, "Title", BOX.bodyTitle, [{ text: s.title, sz: 2400, color: t.bodyTitle, bold: true }], "ctr"));
     shapes.push(rect(4, "Rule", BOX.bodyRule, t.border));
-    shapes.push(textBox(5, "Body", BOX.bodyText, lines(s.bullets).map((x) => ({ text: x, sz: 1600, color: t.bodyText, bullet: true, spacing: 135000 }))));
+    const img = input.images?.[i];
+    const body = lines(s.bullets);
+    // 그림이 있고 요점이 없으면 빈 글 상자를 두지 않고 그림이 본문 칸 전체를 쓴다(겹침 없음)
+    if (!img || body.length) shapes.push(textBox(5, "Body", img ? BOX.bodyTextHalf : BOX.bodyText, body.map((x) => ({ text: x, sz: 1600, color: t.bodyText, bullet: true, spacing: 135000 }))));
+    if (img) shapes.push(picture(8, "rId3", fitBox(body.length ? BOX.bodyImage : BOX.bodyText, img.width, img.height)));
     const foot: Para[] = [];
     if (asset) foot.push({ text: asset, sz: 1050, color: t.mutedText });
     // 끝 장은 따로 만들지 않고 마지막 슬라이드 아래에 기준 판 1줄(AGY 3.2)
@@ -142,6 +189,8 @@ export function buildPptx(input: PptxInput): Uint8Array {
   if (!t) throw new Error("알 수 없는 템플릿입니다");
   const n = input.slides.length;
   if (n < 1 || n > 40) throw new Error("슬라이드 수가 범위를 벗어났습니다");
+  checkImages(input.images, n);
+  const mimes = new Set((input.images ?? []).flatMap((img) => (img ? [img.mime] : [])));
   const withNotes = input.slides.map((s, i) => (s.notes && s.notes.trim() ? i : -1)).filter((i) => i >= 0);
   const files: ZipEntry[] = [];
 
@@ -164,7 +213,7 @@ export function buildPptx(input: PptxInput): Uint8Array {
   // [Content_Types].xml 을 첫 항목으로(일부 프로그램이 순서를 본다)
   files.push({
     name: "[Content_Types].xml",
-    data: `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${overrides.map(([p, c]) => `<Override PartName="${p}" ContentType="${c}"/>`).join("")}</Types>`,
+    data: `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[...mimes].sort().map((m) => `<Default Extension="${MEDIA_EXT[m]}" ContentType="${m}"/>`).join("")}${overrides.map(([p, c]) => `<Override PartName="${p}" ContentType="${c}"/>`).join("")}</Types>`,
   });
   files.push({
     name: "_rels/.rels",
@@ -220,6 +269,7 @@ export function buildPptx(input: PptxInput): Uint8Array {
   });
   files.push({ name: "ppt/notesMasters/_rels/notesMaster1.xml.rels", data: rels([["rId1", "theme", "../theme/theme2.xml"]]) });
 
+  let mediaNo = 0;
   input.slides.forEach((s, i) => {
     files.push({ name: `ppt/slides/slide${i + 1}.xml`, data: slideXml(i, input, t) });
     const r: Array<[string, string, string]> = [["rId1", "slideLayout", `../slideLayouts/slideLayout${i === 0 ? 1 : 2}.xml`]];
@@ -227,6 +277,13 @@ export function buildPptx(input: PptxInput): Uint8Array {
       r.push(["rId2", "notesSlide", `../notesSlides/notesSlide${i + 1}.xml`]);
       files.push({ name: `ppt/notesSlides/notesSlide${i + 1}.xml`, data: notesXml(s.notes) });
       files.push({ name: `ppt/notesSlides/_rels/notesSlide${i + 1}.xml.rels`, data: rels([["rId1", "notesMaster", "../notesMasters/notesMaster1.xml"], ["rId2", "slide", `../slides/slide${i + 1}.xml`]]) });
+    }
+    const img = input.images?.[i];
+    if (img) {
+      // 관계 번호는 메모 유무와 상관없이 rId3 고정, 파일 이름은 덱 전체 순번(사용자 글 없음)
+      const media = `media/image${++mediaNo}.${MEDIA_EXT[img.mime]}`;
+      r.push(["rId3", "image", `../${media}`]);
+      files.push({ name: `ppt/${media}`, data: img.bytes });
     }
     files.push({ name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: rels(r) });
   });
