@@ -1340,9 +1340,9 @@
   & :is(.border-red-100, .border-red-200) { border-color: rgba(244, 114, 182, 0.28) !important; }
   & :is(.border-emerald-200, .border-emerald-300) { border-color: rgba(52, 211, 153, 0.35) !important; }
   & :is(.text-red-600, .hover\:text-red-600:hover) { color: #fca5a5 !important; }
-  & :is(.text-red-700, .hover\:text-red-700:hover) { color: #fecaca !important; }
+  & :is(.text-red-700, .text-red-800, .hover\:text-red-700:hover) { color: #fecaca !important; }
   & :is(.text-rose-700, .hover\:text-rose-800:hover) { color: #fda4af !important; }
-  & .text-\[\#E11D48\] { color: #fb7185 !important; }
+  & :is(.text-\[\#E11D48\], .text-\[\#E11D48\]\/80) { color: #fb7185 !important; }
   & :is(.text-emerald-600, .text-emerald-700, .text-emerald-800) { color: #6ee7b7 !important; }
   & :is(.text-amber-600, .text-amber-700, .text-amber-800) { color: #fcd34d !important; }
 }
