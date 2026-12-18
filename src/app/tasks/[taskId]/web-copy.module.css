@@ -84,12 +84,6 @@
   gap: var(--space-4);
   align-items: start;
 }
-@container (min-width: 860px) {
-  .wcWorkspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .wcPages {
   display: flex;
   flex-direction: column;

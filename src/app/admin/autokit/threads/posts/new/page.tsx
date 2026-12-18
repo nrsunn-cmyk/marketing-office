@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Fresh } from "@/features/autokit/shared/fresh";
 import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { getThreadsAccountForUser } from "@/features/autokit/threads/lib/threads/memberAccount";
@@ -9,7 +10,11 @@ interface NewPostPageProps {
   searchParams: Promise<{ topic?: string; keywords?: string; candidateId?: string; content?: string }>;
 }
 
-export default async function NewPostPage({ searchParams }: NewPostPageProps) {
+export default function NewPostPage(props: NewPostPageProps) {
+  return <Suspense fallback={<p role="status">새 게시글을 준비하는 중…</p>}><NewPostForm {...props} /></Suspense>;
+}
+
+async function NewPostForm({ searchParams }: NewPostPageProps) {
   const user = await requireProgramAccess();
   const supabase = await createClient();
   const sp = await searchParams;

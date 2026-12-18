@@ -30,9 +30,10 @@
 }
 .context, .jumps { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
 .context { justify-content:space-between; padding:16px; border:1px solid var(--border-subtle); border-radius:14px; background:var(--bg-surface); }
-.context form { min-width:0; max-width:100%; flex-wrap:wrap; }
+.context form { flex:1 1 560px; min-width:0; max-width:100%; flex-wrap:wrap; }
 .context select { width:min(340px,100%); padding:10px; background:var(--bg-surface); color:var(--text-main); border:1px solid var(--border-strong); border-radius:8px; }
 .blocks { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+.blocks :is(p, label, summary) { font-size:0.96rem; line-height:1.6; }
 .blocks > * { min-width:0; }
 .blocks :is(h2,h3,h4) { scroll-margin-top:24px; }
 .jumps a { padding:9px 12px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-strong); }
@@ -50,16 +51,17 @@
   .menu { width:100%; }
   .menu nav { padding:8px 0; }
   .bar > div { flex-wrap:wrap; }
-  .context form { width:100%; }
+  .context form { width:100%; flex-basis:100%; }
   .context select { width:100%; }
 }
 .tools { display:block !important; min-height:0 !important; }
-.tools > div:last-child { max-width:none; }
-.tools :global(aside) { position:static; width:100%; height:auto; max-height:none; }
+.tools > div:last-child, .tools > div:last-child > :global(.mx-auto) { max-width:none !important; }
+.tools :global(aside) { position:static !important; width:100% !important; height:auto !important; max-height:none !important; }
 @media(min-width:768px) {
-  .tools :global(aside nav) { display:flex; flex-wrap:wrap; gap:8px; }
+  .tools :global(aside nav) { display:flex !important; flex-direction:row !important; flex-wrap:wrap; gap:8px; }
   .tools :global(aside nav) > * { width:auto; margin:0; }
-  .tools :global(aside) { flex-direction:row; flex-wrap:wrap; align-items:center; gap:12px; }
+  .tools :global(aside) { flex-direction:row !important; flex-wrap:wrap; align-items:center; gap:12px; }
+  .tools :global(aside) > div:first-child { overflow:visible !important; flex:1 1 640px; }
   .tools :global(aside) > * { min-width:0; max-width:100%; }
   .tools :global(aside) :is(ul,ol) { display:flex; flex-wrap:wrap; gap:8px; }
   .tools :global(div:has(> aside)) { flex-direction:column; }

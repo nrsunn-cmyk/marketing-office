@@ -19,7 +19,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 원본 키트 레이아웃(왼쪽 사이드바 + 오른쪽 본문) */
+/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 도구별 작업 링크와 본문 */
 export function ToolShell(props: Props) {
   return (
     <>
@@ -46,7 +46,7 @@ async function Gate({ base, title, lead, notice, theme, Sidebar, frame, body, ch
   return (
     <>
       <AdminHeader current={base} title={title} lead={lead} notice={notice} noticeTone="warn" />
-      {/* overflow-clip: 모서리만 자르고 스크롤 상자는 만들지 않아 원본 사이드바의 sticky 가 그대로 동작 */}
+      {/* 기존 도구 링크와 계정 동작을 본문 위에 배치한다. */}
       <div className={`${studio.tools} autokit ${theme} overflow-clip rounded-2xl ${frame}`}>
         {Sidebar && <Sidebar userEmail={user?.email ?? ""} />}
         <div className={body}>{children}</div>
