@@ -258,6 +258,14 @@ describe("buildStoryboardPptx", () => {
     expect(plain).toContain('<a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/>');
     expect(plain).toContain("<a:normAutofit/>");
     expect(plain).not.toContain("spc=");
+    // 색 상자 선택: 둥근 모서리(adj 0.06)·0.75pt 테두리, 둘 다 없으면 공용 rect 그대로
+    const round = rectShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, color: "F5F5F5", rounded: true }).xml;
+    expect(round).toContain('<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst></a:prstGeom><a:solidFill><a:srgbClr val="F5F5F5"/></a:solidFill><a:ln><a:noFill/></a:ln>');
+    const lined = rectShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, color: "112233", line: "DDDDDD" }).xml;
+    expect(lined).toContain('<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="112233"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="DDDDDD"/></a:solidFill></a:ln>');
+    expect(rectShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, color: "112233", rounded: false }).xml).toBe(rectShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, color: "112233" }).xml);
+    expect(() => rectShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, color: "112233", line: 'D" x="1' })).toThrow(/색 값/);
+    expect(() => rectShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, color: "112233", rounded: "yes" as unknown as boolean })).toThrow(/둥근/);
     // 만든 도형은 고칠 수 없다
     expect(() => {
       (slides[0].shapes[0] as { xml: string }).xml = "<evil/>";

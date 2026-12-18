@@ -77,12 +77,25 @@ export function textShape(a: { id: number; box: Box; paras: readonly Para[]; anc
   return shape(a.id, textBox(a.id, `Text ${a.id}`, a.box, a.paras, a.anchor, a.autofit ?? true), null);
 }
 
-/** 색 상자(글 없음) */
-export function rectShape(a: { id: number; box: Box; color: string }): StoryboardShape {
+/**
+ * 색 상자(글 없음). rounded·line 은 원본 add_rect 의 둥근 모서리(adj 0.06)·0.75pt 테두리.
+ * 둘 다 없으면 공용 rect 와 같은 XML.
+ */
+export function rectShape(a: { id: number; box: Box; color: string; rounded?: boolean; line?: string }): StoryboardShape {
   checkId(a.id);
   checkBox(a.box);
   checkHex(a.color);
-  return shape(a.id, rect(a.id, `Rect ${a.id}`, a.box, a.color), null);
+  if (a.line !== undefined) checkHex(a.line);
+  if (a.rounded !== undefined && typeof a.rounded !== "boolean") throw new Error("둥근 모서리 값이 올바르지 않습니다");
+  if (!a.rounded && a.line === undefined) return shape(a.id, rect(a.id, `Rect ${a.id}`, a.box, a.color), null);
+  const geom = a.rounded ? '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst></a:prstGeom>' : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
+  const ln = a.line === undefined ? "<a:ln><a:noFill/></a:ln>" : `<a:ln w="9525"><a:solidFill><a:srgbClr val="${a.line}"/></a:solidFill></a:ln>`;
+  const b = a.box;
+  return shape(
+    a.id,
+    `<p:sp><p:nvSpPr><p:cNvPr id="${a.id}" name="Rect ${a.id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${b.x}" y="${b.y}"/><a:ext cx="${b.w}" cy="${b.h}"/></a:xfrm>${geom}<a:solidFill><a:srgbClr val="${a.color}"/></a:solidFill>${ln}</p:spPr></p:sp>`,
+    null,
+  );
 }
 
 export interface StoryboardPptxInput {
