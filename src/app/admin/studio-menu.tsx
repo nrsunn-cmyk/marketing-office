@@ -52,7 +52,7 @@ export function StudioMenu() {
   if (project) params.set("project", project);
   if (task) params.set("task", task);
   const active = path === "/admin" && (query.get("view") === "accounts" || query.has("before")) || path.startsWith("/admin/accounts/") ? ACCOUNTS_HREF
-    : path === "/workspace" ? "/admin"
+    : path === "/admin" || path === "/workspace" ? "/admin"
     : path.startsWith("/tasks/") ? "/projects"
     : path.endsWith("/detail-page") ? "/admin/studio/detail"
     : path.endsWith("/execution") ? "/admin/studio/execution"

@@ -58,6 +58,13 @@
 .tools > div:last-child, .tools > div:last-child > :global(.mx-auto) { max-width:none !important; }
 .tools :global(aside) { position:static !important; width:100% !important; height:auto !important; max-height:none !important; }
 @media(min-width:768px) {
+  .tools:global(.ak-video) :global(aside) { flex-direction:column !important; align-items:stretch; }
+  .tools:global(.ak-video) :global(aside) > div:first-child { flex:0 0 auto; margin:0; padding-bottom:6px; }
+  .tools:global(.ak-video) :global(aside nav) { flex:0 0 auto !important; overflow:visible; align-items:center; }
+  .tools:global(.ak-video) :global(aside nav > div) { display:flex; width:100%; flex-wrap:wrap; margin:0; gap:6px; align-items:center; }
+  .tools:global(.ak-video) :global(aside nav > div > div:has(> a)) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
+  .tools:global(.ak-video) :global(aside nav > div > div > [aria-hidden]) { display:none; }
+  .tools:global(.ak-video) :global(aside > div:last-child) { margin:0; padding-top:6px; }
   /* 원본 도구의 단계 링크도 가로로 배치해 편집 칸이 첫 화면에 보이게 한다. */
   .tools:is(:global(.ak-blog), :global(.ak-tistory)) :global(aside nav > div:has(> a)),
   .tools:global(.ak-blog) :global(aside nav + div) {

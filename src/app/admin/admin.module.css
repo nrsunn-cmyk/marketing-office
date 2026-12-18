@@ -349,7 +349,7 @@
   margin: 0;
 }
 
-/* 합계 카드: 반투명 글래스 + 위쪽 2px 일렉트릭 퍼플 액센트 줄(명세 1절 KPI 카드) */
+/* 합계 카드는 현재 테마의 본문색과 표면색을 한 쌍으로 쓴다. */
 .total {
   position: relative;
   overflow: hidden;
@@ -359,7 +359,8 @@
   padding: 16px 18px;
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  background: rgba(18, 14, 30, 0.84);
+  background: var(--bg-surface);
+  color: var(--text-main);
 }
 .total::after {
   content: "";
