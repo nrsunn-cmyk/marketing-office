@@ -103,7 +103,20 @@ export interface DeckManifestResult {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // 날짜·시각·시간대까지 있는 ISO 8601만(시간대 없는 값은 해석이 실행 환경마다 달라짐)
-const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-](\d{2}):(\d{2}))$/;
+
+/** 형식과 실제 달력 값을 함께 본다. Date.parse 는 2월 30일을 3월 2일로 고쳐 받으므로 쓰지 않는다 */
+function isIsoInstant(s: unknown): boolean {
+  const m = typeof s === "string" ? ISO_RE.exec(s) : null;
+  if (!m) return false;
+  const [y, mo, d, h, mi, sec = 0, oh = 0, om = 0] = m.slice(1).map((x) => (x === undefined ? undefined : Number(x)));
+  // Date.UTC 는 넘친 날을 다음 달로 넘기므로, 되돌려 읽은 연·월·일이 같아야 실제 날짜다(윤년 2/29 포함)
+  const day = new Date(Date.UTC(y!, mo! - 1, d!));
+  return (
+    day.getUTCFullYear() === y && day.getUTCMonth() === mo! - 1 && day.getUTCDate() === d &&
+    h! <= 23 && mi! <= 59 && sec <= 59 && oh <= 14 && om <= 59
+  );
+}
 const CONCEPT_ID_RE = /^[A-Za-z0-9]{1,10}$/;
 const PLACEHOLDER_RE = /TODO|\{\{/;
 
@@ -117,7 +130,7 @@ export function validateDeckManifest(input: DeckManifestInput): DeckManifestResu
 
   const confirmationOk = (c: DeckConfirmation | null | undefined, where: string) => {
     if (!c) return err("CONFIRMATION_MISSING", where, "확정 기록(누가·언제)이 없습니다.");
-    if (!UUID_RE.test(c.confirmedBy ?? "") || !ISO_RE.test(c.confirmedAt ?? "") || Number.isNaN(Date.parse(c.confirmedAt))) {
+    if (!UUID_RE.test(c.confirmedBy ?? "") || !isIsoInstant(c.confirmedAt)) {
       err("CONFIRMATION_INVALID", where, "확정 기록의 사람 id 또는 시각 형식이 올바르지 않습니다.");
     }
   };

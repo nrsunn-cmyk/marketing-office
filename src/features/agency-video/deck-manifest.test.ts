@@ -78,6 +78,41 @@ describe("확정 판과 승인 기록", () => {
       expect(codes(r.errors), JSON.stringify(bad)).toEqual(["CONFIRMATION_INVALID"]);
     }
   });
+
+  const confAt = (confirmedAt: string) => validateDeckManifest({ concepts: [concept([1], { images: [img(1, { confirmation: { ...OK_CONF, confirmedAt } })] })] });
+
+  it("없는 달력 날짜는 자동 보정하지 않고 거절(평년 2/29·2/30·4/31·13월·00일·25시)", () => {
+    for (const bad of [
+      "2026-02-30T12:00:00Z",
+      "2026-02-29T12:00:00Z",
+      "2100-02-29T00:00:00Z",
+      "2026-04-31T09:00:00+09:00",
+      "2026-13-01T00:00:00Z",
+      "2026-01-00T00:00:00Z",
+      "2026-01-01T24:00:00Z",
+      "2026-01-01T12:60:00Z",
+      "2026-01-01T12:00:60Z",
+      "2026-01-01T12:00:00+15:00",
+      "2026-01-01T12:00:00+09:60",
+    ]) {
+      expect(codes(confAt(bad).errors), bad).toEqual(["CONFIRMATION_INVALID"]);
+    }
+  });
+
+  it("윤년 2/29와 정상 시간대·초 생략·소수 초는 통과", () => {
+    for (const good of [
+      "2028-02-29T23:59:59Z",
+      "2000-02-29T00:00:00+09:00",
+      "2026-12-31T23:59:59.999-05:00",
+      "2026-04-30T09:00+09:00",
+      "2026-01-01T00:00:00+14:00",
+      "2026-01-01T00:00:00-12:00",
+    ]) {
+      const r = confAt(good);
+      expect(r.errors, good).toEqual([]);
+      expect(r.ok, good).toBe(true);
+    }
+  });
 });
 
 describe("원문 보존과 문구", () => {
