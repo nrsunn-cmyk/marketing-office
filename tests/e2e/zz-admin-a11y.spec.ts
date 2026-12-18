@@ -176,10 +176,10 @@ test("자동화 도구 8종은 전체 메뉴 아래에 본문 폭을 확보한�
     for (const width of [1280, 1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => body.evaluate((el) => {
-        const box = el.getBoundingClientRect();
+        const box = (el.querySelector("[data-audio-workspace]") ?? el).getBoundingClientRect();
         const frame = el.parentElement!.getBoundingClientRect();
         const root = document.documentElement;
-        return box.width >= frame.width * 0.9 && box.top - frame.top < 900 &&
+        return box.width >= frame.width * 0.9 && box.top - frame.top < 600 &&
           root.scrollWidth <= root.clientWidth + 1;
       }), { message: `${route} @${width} 본문 폭·시작 위치·가로 넘침` }).toBe(true);
     }

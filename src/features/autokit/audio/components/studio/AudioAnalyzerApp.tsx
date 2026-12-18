@@ -153,7 +153,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#060911] text-slate-100 font-sans md:flex-row">
+    <div className="bg-[#060911] text-slate-100 font-sans">
       {/* 1. 좌측 사이버 네온 다크 사이드바(원본 그대로) */}
       <Sidebar
         userEmail={initialUserEmail ?? null}
@@ -165,7 +165,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
       />
 
       {/* 2. 중앙 메인 작업 영역 */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div data-audio-workspace="" className="flex min-w-0 flex-col">
         {/* 상단 다크 콘솔 상태 바 */}
         <header className="min-h-14 flex-wrap gap-2 py-2 rounded-xl border-b border-[#1a2333] bg-[#0a0e19] px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-300">

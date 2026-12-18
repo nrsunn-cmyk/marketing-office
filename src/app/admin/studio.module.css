@@ -58,6 +58,18 @@
 .tools > div:last-child, .tools > div:last-child > :global(.mx-auto) { max-width:none !important; }
 .tools :global(aside) { position:static !important; width:100% !important; height:auto !important; max-height:none !important; }
 @media(min-width:768px) {
+  /* 원본 도구의 단계 링크도 가로로 배치해 편집 칸이 첫 화면에 보이게 한다. */
+  .tools:is(:global(.ak-blog), :global(.ak-tistory)) :global(aside nav > div:has(> a)),
+  .tools:global(.ak-blog) :global(aside nav + div) {
+    display:flex; flex-flow:row wrap !important; align-items:center; gap:6px;
+  }
+  .tools:global(.ak-blog) :global(aside > div:first-child) {
+    display:grid !important; grid-template-columns:minmax(0,1fr) minmax(150px,20%); gap:12px;
+  }
+  .tools:global(.ak-audio) :global(aside > div:first-child > div:first-child) {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    align-items:start; gap:12px; overflow:visible;
+  }
   .tools :global(aside nav) { display:flex !important; flex-direction:row !important; flex-wrap:wrap; gap:8px; }
   .tools :global(aside nav) > * { width:auto; margin:0; }
   .tools :global(aside) { flex-direction:row !important; flex-wrap:wrap; align-items:center; gap:12px; }

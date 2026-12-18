@@ -319,7 +319,7 @@ export default function TistorySidebar({ userEmail }: { userEmail: string }) {
       )}
 
       {/* 데스크톱 고정 좌측 사이드바 (md:flex) */}
-      <div className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:border-r md:border-slate-200 md:bg-white md:shadow-xs">
+      <div className="hidden md:block md:border-b md:border-slate-200 md:bg-white md:shadow-xs">
         <BlogSidebar userEmail={userEmail} />
       </div>
     </>
