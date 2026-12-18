@@ -74,24 +74,24 @@
   --tint:#f4f0fc; --hi:#fbf9ff; --lo:#e4dbf7; --edge:#ddd3f2; --edge2:#b9a8e3; --ink:#4b2a8a;
   background:var(--tint); border:1px solid var(--edge); border-radius:12px; padding:0 4px 6px;
 }
-.sec-make { --tint:#fff4ea; --hi:#fffaf5; --lo:#fbdcc0; --edge:#f2d9c2; --edge2:#e0a978; --ink:#8a3f05; }
-.sec-auto { --tint:#eaf6f9; --hi:#f7fcfd; --lo:#c9e7f0; --edge:#cde4ec; --edge2:#83bccd; --ink:#0d5468; }
-.sec-work { --tint:#ecf7ef; --hi:#f8fdf9; --lo:#cdebd6; --edge:#d0e8d7; --edge2:#86c299; --ink:#1b5e32; }
-.sec-keep { --tint:#f8f5e8; --hi:#fffdf6; --lo:#ece3bd; --edge:#e8e0c2; --edge2:#c8b46b; --ink:#6b5410; }
-.sec-set  { --tint:#eff1f6; --hi:#fbfcfe; --lo:#d8dde9; --edge:#dadfe9; --edge2:#9aa6bf; --ink:#33405c; }
+.menu .sec-make { --tint:#fff4ea; --hi:#fffaf5; --lo:#fbdcc0; --edge:#f2d9c2; --edge2:#e0a978; --ink:#8a3f05; }
+.menu .sec-auto { --tint:#eaf6f9; --hi:#f7fcfd; --lo:#c9e7f0; --edge:#cde4ec; --edge2:#83bccd; --ink:#0d5468; }
+.menu .sec-work { --tint:#ecf7ef; --hi:#f8fdf9; --lo:#cdebd6; --edge:#d0e8d7; --edge2:#86c299; --ink:#1b5e32; }
+.menu .sec-keep { --tint:#f8f5e8; --hi:#fffdf6; --lo:#ece3bd; --edge:#e8e0c2; --edge2:#c8b46b; --ink:#6b5410; }
+.menu .sec-set  { --tint:#eff1f6; --hi:#fbfcfe; --lo:#d8dde9; --edge:#dadfe9; --edge2:#9aa6bf; --ink:#33405c; }
 :global([data-theme="dark"]) .menu section { --tint:#1b1730; --hi:#2c2550; --lo:#221d3d; --edge:#2f2850; --edge2:#120f22; --ink:#d9ccff; }
-:global([data-theme="dark"]) .sec-make { --tint:#2a1c10; --hi:#4a301a; --lo:#352414; --edge:#4a3420; --edge2:#170e06; --ink:#ffd0a8; }
-:global([data-theme="dark"]) .sec-auto { --tint:#0f2229; --hi:#173c48; --lo:#132d36; --edge:#1f3f4a; --edge2:#071216; --ink:#a9e6f5; }
-:global([data-theme="dark"]) .sec-work { --tint:#11241a; --hi:#1b3e2b; --lo:#162f22; --edge:#224431; --edge2:#08130d; --ink:#b3ecc6; }
-:global([data-theme="dark"]) .sec-keep { --tint:#262111; --hi:#40381b; --lo:#302a15; --edge:#463d20; --edge2:#141107; --ink:#f0dc95; }
-:global([data-theme="dark"]) .sec-set  { --tint:#181c26; --hi:#2a3142; --lo:#1f2431; --edge:#2c3344; --edge2:#0b0d13; --ink:#cdd6ea; }
+:global([data-theme="dark"]) .menu .sec-make { --tint:#2a1c10; --hi:#4a301a; --lo:#352414; --edge:#4a3420; --edge2:#170e06; --ink:#ffd0a8; }
+:global([data-theme="dark"]) .menu .sec-auto { --tint:#0f2229; --hi:#173c48; --lo:#132d36; --edge:#1f3f4a; --edge2:#071216; --ink:#a9e6f5; }
+:global([data-theme="dark"]) .menu .sec-work { --tint:#11241a; --hi:#1b3e2b; --lo:#162f22; --edge:#224431; --edge2:#08130d; --ink:#b3ecc6; }
+:global([data-theme="dark"]) .menu .sec-keep { --tint:#262111; --hi:#40381b; --lo:#302a15; --edge:#463d20; --edge2:#141107; --ink:#f0dc95; }
+:global([data-theme="dark"]) .menu .sec-set  { --tint:#181c26; --hi:#2a3142; --lo:#1f2431; --edge:#2c3344; --edge2:#0b0d13; --ink:#cdd6ea; }
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme="light"])) .menu section { --tint:#1b1730; --hi:#2c2550; --lo:#221d3d; --edge:#2f2850; --edge2:#120f22; --ink:#d9ccff; }
-  :global(:root:not([data-theme="light"])) .sec-make { --tint:#2a1c10; --hi:#4a301a; --lo:#352414; --edge:#4a3420; --edge2:#170e06; --ink:#ffd0a8; }
-  :global(:root:not([data-theme="light"])) .sec-auto { --tint:#0f2229; --hi:#173c48; --lo:#132d36; --edge:#1f3f4a; --edge2:#071216; --ink:#a9e6f5; }
-  :global(:root:not([data-theme="light"])) .sec-work { --tint:#11241a; --hi:#1b3e2b; --lo:#162f22; --edge:#224431; --edge2:#08130d; --ink:#b3ecc6; }
-  :global(:root:not([data-theme="light"])) .sec-keep { --tint:#262111; --hi:#40381b; --lo:#302a15; --edge:#463d20; --edge2:#141107; --ink:#f0dc95; }
-  :global(:root:not([data-theme="light"])) .sec-set  { --tint:#181c26; --hi:#2a3142; --lo:#1f2431; --edge:#2c3344; --edge2:#0b0d13; --ink:#cdd6ea; }
+  :global(:root:not([data-theme="light"])) .menu .sec-make { --tint:#2a1c10; --hi:#4a301a; --lo:#352414; --edge:#4a3420; --edge2:#170e06; --ink:#ffd0a8; }
+  :global(:root:not([data-theme="light"])) .menu .sec-auto { --tint:#0f2229; --hi:#173c48; --lo:#132d36; --edge:#1f3f4a; --edge2:#071216; --ink:#a9e6f5; }
+  :global(:root:not([data-theme="light"])) .menu .sec-work { --tint:#11241a; --hi:#1b3e2b; --lo:#162f22; --edge:#224431; --edge2:#08130d; --ink:#b3ecc6; }
+  :global(:root:not([data-theme="light"])) .menu .sec-keep { --tint:#262111; --hi:#40381b; --lo:#302a15; --edge:#463d20; --edge2:#141107; --ink:#f0dc95; }
+  :global(:root:not([data-theme="light"])) .menu .sec-set  { --tint:#181c26; --hi:#2a3142; --lo:#1f2431; --edge:#2c3344; --edge2:#0b0d13; --ink:#cdd6ea; }
 }
 /* 입체 제목: 윗면 밝은 선 + 아래 두께(그림자) */
 .menu section > h2 {
