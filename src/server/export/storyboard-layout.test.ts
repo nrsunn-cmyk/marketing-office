@@ -281,7 +281,9 @@ describe("표지·섹션·씬·마무리 배치(원본 좌표·색·문구·로�
     const theme = storyboardTheme(m.manifest!);
     const empty = { images: [], logo: null, rels: [] };
     expect(() => layoutStoryboardSlide(all.slides.find((s) => s.kind === "scene")!, 5, theme, empty, [])).toThrow(/씬 그림이 없습니다/);
-    expect(STORYBOARD_LAYOUT_LIMITS.length).toBeGreaterThan(0);
+    // 사진 방향(EXIF)과 칸 채우기 잘림 안내가 쉬운 말로 들어 있다
+    expect(STORYBOARD_LAYOUT_LIMITS.some((t) => t.includes("방향 정보(EXIF)") && t.includes("바로 세워서"))).toBe(true);
+    expect(STORYBOARD_LAYOUT_LIMITS.some((t) => t.includes("칸 채우기(cover)") && t.includes("가장자리가 잘린다"))).toBe(true);
     const a = await assemble(m);
     const b = await assemble(m);
     expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
