@@ -30,12 +30,14 @@ const ok = (stage: number) => Object.fromEntries(KEYS[stage].map((k) => [k, true
 const S1 = (nos = [1, 2]) => ({ concepts: [{ id: "A" }], chosen_concept_id: "A", scenes: nos.map((n) => ({ scene_no: n, title: `씬${n}` })) });
 const SC = (assets: string[], nos = [1, 2]) => ({ scenes: nos.map((n, i) => ({ scene_no: n, items: [{ type: "uploaded", asset_id: assets[i % assets.length] }] })) });
 
+const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 /** 자료실 파일 한 개(업로드 완료). 준비 데이터라 관리자 권한으로 넣는다 */
-async function asset(f: Fixture, projectId = f.projectA, mime = "image/png"): Promise<string> {
+async function asset(f: Fixture, projectId = f.projectA, mime = "image/png", extension?: string): Promise<string> {
   const id = randomUUID();
+  const ext = extension ?? (mime === PPTX ? "pptx" : mime === "video/mp4" ? "mp4" : "png");
   await db.query(
-    "insert into source_assets (id, workspace_id, project_id, kind, file_name, object_key, mime, bytes, upload_status) values ($1, $2, $3, 'file', 'x.png', $4, $5, 10, 'stored')",
-    [id, f.workspaceId, projectId, `${f.workspaceId}/${id}/original.png`, mime],
+    "insert into source_assets (id, workspace_id, project_id, kind, file_name, object_key, mime, bytes, upload_status) values ($1, $2, $3, 'file', $4, $5, $6, 10, 'stored')",
+    [id, f.workspaceId, projectId, `x.${ext}`, `${f.workspaceId}/${id}/original.${ext}`, mime],
   );
   return id;
 }
@@ -257,7 +259,7 @@ describe("확인·재승인(G1~G9)", () => {
     await review(av, 4);
     await save(av, 5, { manifest: { meta: {} } });
     await expectDbError(review(av, 5), /PPTX/);
-    await save(av, 5, { manifest: { meta: {} }, pptx_asset_id: await asset(a, a.projectA, "application/vnd.openxmlformats-officedocument.presentationml.presentation") });
+    await save(av, 5, { manifest: { meta: {} }, pptx_asset_id: await asset(a, a.projectA, PPTX) });
     await review(av, 5);
     expect(Object.values(await states(av))).toEqual(["skipped", "approved", "skipped", "approved", "approved", "approved"]);
   });
@@ -311,12 +313,85 @@ describe("승인 자료 휴지통(D1~D6, I6~I8)", () => {
     await review(av, 3);
     await save(av, 4, SC([await asset(a)], [1]));
     await review(av, 4);
-    const pptx = await asset(a);
+    const pptx = await asset(a, a.projectA, PPTX);
     await save(av, 5, { manifest: {}, pptx_asset_id: pptx });
     await review(av, 5);
     await asA((tx) => tx.query("select public.trash_source_asset($1)", [pptx]));
     expect((await states(av))[5]).toBe("needs_attention");
   });
+});
+
+describe("5단계 제안서 파일(검수 후속 1269340)", () => {
+  /** 1·3·4단계까지 승인한 광고 영상 */
+  async function upTo5(): Promise<string> {
+    const av = await ready([1]);
+    for (const st of [3, 4]) {
+      await save(av, st, SC([await asset(a)], [1]));
+      await review(av, st);
+    }
+    return av;
+  }
+
+  it("pptx_asset_id 는 5단계 맨 위 키만 허용하고 중첩·다른 단계는 거절한다", async () => {
+    const av = await upTo5();
+    const mine = await asset(a, a.projectA, PPTX);
+    const before = await versions(av);
+    await expectDbError(save(av, 5, { manifest: {}, pptx_asset_id: mine, extra: { pptx_asset_id: mine } }), /맨 위에만/);
+    await expectDbError(save(av, 5, { manifest: { slides: [{ pptx_asset_id: mine }] } }), /맨 위에만/);
+    await expectDbError(save(av, 5, { manifest: {}, pptx_asset_id: mine, extra: { pptx_asset_id: await asset(b, b.projectA, PPTX) } }), /맨 위에만/);
+    await expectDbError(save(av, 3, { ...SC([await asset(a)], [1]), pptx_asset_id: mine }), /맨 위에만/);
+    expect(await versions(av)).toBe(before);
+    await save(av, 5, { manifest: {}, pptx_asset_id: mine });
+    await review(av, 5);
+    expect((await states(av))[5]).toBe("approved");
+  });
+
+  it("PNG·다른 프로젝트·휴지통 파일은 제안서로 저장할 수 없고, PPTX 가 없는 초안은 저장만 된다", async () => {
+    const av = await upTo5();
+    const before = await versions(av);
+    await expectDbError(save(av, 5, { manifest: {}, pptx_asset_id: await asset(a) }), /PPTX 파일만 쓸 수/);
+    await expectDbError(save(av, 5, { manifest: {}, pptx_asset_id: await asset(a, a.projectB, PPTX) }), /ASSET_NOT_ALLOWED/);
+    const trashed = await asset(a, a.projectA, PPTX);
+    await asA((tx) => tx.query("select public.trash_source_asset($1)", [trashed]));
+    await expectDbError(save(av, 5, { manifest: {}, pptx_asset_id: trashed }), /ASSET_NOT_ALLOWED/);
+    expect(await versions(av)).toBe(before);
+    await save(av, 5, { manifest: { meta: {} } });
+    await expectDbError(review(av, 5), /PPTX\) 파일이 있어야/);
+  });
+
+  it.each([[PPTX, "png"], ["image/png", "pptx"]])("MIME과 확장자가 다르면 저장·승인 거절 (%s, %s)", async (mime, ext) => {
+    const av = await upTo5();
+    const id = await asset(a, a.projectA, mime, ext);
+    const payload = { manifest: {}, pptx_asset_id: id };
+    await expectDbError(save(av, 5, payload), /PPTX 파일만 쓸 수/);
+    await insertLegacy(av, payload, id);
+    await expectDbError(review(av, 5), /PPTX 파일만 승인할 수/);
+    expect(await reviews(av)).toBe(5);
+  });
+
+  it("구판의 최상위 PPTX가 정상이어도 배열에 중첩 키가 있으면 승인 거절", async () => {
+    const av = await upTo5();
+    const id = await asset(a, a.projectA, PPTX);
+    await insertLegacy(av, { pptx_asset_id: id, manifest: { slides: [{ pptx_asset_id: id }] } }, id);
+    await expectDbError(review(av, 5), /맨 위에만/);
+    expect(await reviews(av)).toBe(5);
+  });
+
+  it("저장 검사를 거치지 않은 판이라도 PNG 를 가리키면 승인이 거절된다", async () => {
+    const av = await upTo5();
+    const png = await asset(a);
+    await insertLegacy(av, { manifest: {}, pptx_asset_id: png }, png);
+    await expectDbError(review(av, 5), /PPTX 파일만 승인할 수/);
+    expect(await reviews(av)).toBe(5);
+  });
+
+  async function insertLegacy(av: string, payload: unknown, id: string) {
+    // 옛 판·직접 넣은 행을 흉내 낸다(관리자 권한 준비 데이터)
+    await db.query(
+      "insert into ad_video_stage_versions (workspace_id, ad_video_id, stage, version_no, kind, payload, asset_ids, created_by) values ($1, $2, 5, 1, 'draft', $3, $4, $5)",
+      [a.workspaceId, av, JSON.stringify(payload), [id], a.userId],
+    );
+  }
 });
 
 describe("추가 전용·잠금·보관·감사(H, I1·I4)", () => {

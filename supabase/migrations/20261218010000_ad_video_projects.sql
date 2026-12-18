@@ -203,6 +203,41 @@ end $$;
 revoke execute on function app.ad_video_assert_previous(uuid, integer) from public, anon, authenticated;
 
 -- payload 검사와 자료실 파일 목록 계산. 잘못되면 VALIDATION, 파일이 안 맞으면 ASSET_NOT_ALLOWED
+-- 제안서(PPTX) 파일인지: 자료실 업로드가 확인한 형식(mime)과 확장자. 파일 내용(ZIP/OOXML 구조)은 DB가 볼 수 없다
+create or replace function app.ad_video_pptx_ok(p_asset uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce((select s.mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+                          and lower(s.file_name) like '%.pptx'
+                     from public.source_assets s where s.id = p_asset), false)
+$$;
+revoke execute on function app.ad_video_pptx_ok(uuid) from public, anon, authenticated;
+
+create or replace function app.ad_video_check_pptx_key(p_stage integer, p_payload jsonb) returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  -- pptx_asset_id 는 5단계 내용의 맨 위 키로만 받는다(중첩되면 검사와 화면이 서로 다른 값을 볼 수 있다).
+  -- lax $.** 는 맨 위 키를 한 번 세고, 중첩 키는 한 번 이상 센다
+  if (select count(*) from jsonb_path_query(p_payload, 'lax $.**.pptx_asset_id'))
+     <> (case when p_stage = 5 and p_payload ? 'pptx_asset_id' then 1 else 0 end) then
+    raise exception 'VALIDATION: pptx_asset_id 는 5단계 내용의 맨 위에만 둘 수 있습니다' using errcode = '22023';
+  end if;
+end $$;
+revoke execute on function app.ad_video_check_pptx_key(integer, jsonb) from public, anon, authenticated;
+
+-- 같은 순서로 잠근 뒤 새 조회로 휴지통 이동·삭제가 끝난 파일까지 걸러낸다.
+create or replace function app.ad_video_lock_assets(p_av public.ad_video_projects, p_ids uuid[]) returns void
+language plpgsql volatile set search_path = '' as $$
+begin
+  perform 1 from public.source_assets s
+   where s.id = any (p_ids) and s.workspace_id = p_av.workspace_id and s.project_id = p_av.project_id
+   order by s.id for share;
+  if exists (select 1 from unnest(p_ids) a(id)
+             where not app.ad_video_asset_ok(p_av.workspace_id, p_av.project_id, a.id)) then
+    raise exception 'ASSET_NOT_ALLOWED: 이 판이 가리키는 파일 중 쓸 수 없는 것이 있습니다' using errcode = 'P0001';
+  end if;
+end $$;
+revoke execute on function app.ad_video_lock_assets(public.ad_video_projects, uuid[]) from public, anon, authenticated;
+
 create or replace function app.ad_video_check_payload(p_av public.ad_video_projects, p_stage integer, p_kind text, p_payload jsonb)
 returns uuid[]
 language plpgsql set search_path = '' as $$
@@ -217,19 +252,20 @@ begin
   if p_payload is null or jsonb_typeof(p_payload) <> 'object' or octet_length(p_payload::text) > 262144 then
     raise exception 'VALIDATION: 내용 형식이 올바르지 않습니다' using errcode = '22023';
   end if;
-  -- 파일 id 는 어디에 있든 asset_id·pptx_asset_id 키로만 받는다
+  perform app.ad_video_check_pptx_key(p_stage, p_payload);
+  -- 파일 id 는 어디에 있든 asset_id 키와 맨 위 pptx_asset_id 키로만 받는다
   for t in select distinct x #>> '{}' from jsonb_path_query(p_payload, 'lax $.**.asset_id') x
            union all select p_payload ->> 'pptx_asset_id' where p_payload ? 'pptx_asset_id' and p_payload -> 'pptx_asset_id' <> 'null'::jsonb loop
     if t is null or t !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
       raise exception 'VALIDATION: 파일 id 형식이 올바르지 않습니다' using errcode = '22023';
     end if;
-    if not app.ad_video_asset_ok(p_av.workspace_id, p_av.project_id, t::uuid) then
-      raise exception 'ASSET_NOT_ALLOWED: 이 광고 영상의 프로젝트 자료실에 있는 파일만 쓸 수 있습니다' using errcode = 'P0001';
-    end if;
     ids := array_append(ids, t::uuid);
   end loop;
-  -- 파일을 쓰는 동안 휴지통으로 가지 않게 잠근다(동시 휴지통 이동은 이 저장이 끝난 뒤 판정된다)
-  perform 1 from public.source_assets s where s.id = any (ids) for share;
+  perform app.ad_video_lock_assets(p_av, ids);
+  if p_stage = 5 and coalesce(p_payload ->> 'pptx_asset_id', '') <> ''
+     and not app.ad_video_pptx_ok((p_payload ->> 'pptx_asset_id')::uuid) then
+    raise exception 'VALIDATION: 제안서는 자료실의 PPTX 파일만 쓸 수 있습니다' using errcode = '22023';
+  end if;
 
   if p_kind = 'skip' then
     if jsonb_typeof(p_payload -> 'reason') is distinct from 'string' or char_length(p_payload ->> 'reason') not between 1 and 300 then
@@ -306,6 +342,8 @@ begin
     end if;
   elsif p_v.stage = 5 and coalesce(p_v.payload ->> 'pptx_asset_id', '') = '' then
     raise exception 'VALIDATION: 제안서(PPTX) 파일이 있어야 승인할 수 있습니다' using errcode = '22023';
+  elsif p_v.stage = 5 and not app.ad_video_pptx_ok((p_v.payload ->> 'pptx_asset_id')::uuid) then
+    raise exception 'VALIDATION: 제안서는 자료실의 PPTX 파일만 승인할 수 있습니다' using errcode = '22023';
   end if;
 end $$;
 revoke execute on function app.ad_video_check_approvable(public.ad_video_projects, public.ad_video_stage_versions) from public, anon, authenticated;
@@ -432,10 +470,8 @@ begin
       raise exception 'VALIDATION: 확인 항목이 모두 끝나야 승인할 수 있습니다' using errcode = '22023';
     end if;
     perform app.ad_video_assert_previous(av.id, v.stage);
-    if exists (select 1 from unnest(v.asset_ids) a(id) where not app.ad_video_asset_ok(av.workspace_id, av.project_id, a.id)) then
-      raise exception 'ASSET_NOT_ALLOWED: 이 판이 가리키는 파일 중 쓸 수 없는 것이 있습니다' using errcode = 'P0001';
-    end if;
-    perform 1 from public.source_assets s where s.id = any (v.asset_ids) for share;
+    perform app.ad_video_check_pptx_key(v.stage, v.payload);
+    perform app.ad_video_lock_assets(av, v.asset_ids);
     perform app.ad_video_check_approvable(av, v);
   end if;
   insert into public.ad_video_stage_reviews (workspace_id, ad_video_id, stage, stage_version_id, version_kind, decision, checklist, basis, actor_id)
