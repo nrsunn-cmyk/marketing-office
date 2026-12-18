@@ -45,7 +45,9 @@ export function prepareCopy(selected: number[], product: string, strengths: stri
     const rows = Array.from({ length: count }, () => headers.map(() => ""));
     if (index === 0) {
       rows[0][0] = product;
-      for (const [i, point] of strengths.slice(0, 3).entries()) rows[0][2 + i] = point;
+      for (const [i, point] of strengths.slice(0, 3).entries()) {
+        rows[0][2 + i] = point.split("|", 1)[0].trim();
+      }
     }
     if (index === 2) {
       rows[0][0] = "제품 특장점";
