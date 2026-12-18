@@ -16,7 +16,7 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
       notice="글은 내 보관함에만 저장됩니다. 네이버 발행은 크롬 확장이 입력한 뒤 본인이 마지막 「발행」을 누를 때만 됩니다. AI 키는 사용한 만큼 요금이 나옵니다."
       theme="ak-blog"
       Sidebar={BlogSidebar}
-      frame="flex min-h-screen flex-col md:flex-row"
+      frame=""
       body="min-w-0 flex-1 bg-[#12101f]"
     >
       {children}

@@ -54,7 +54,7 @@
   .context form { width:100%; flex-basis:100%; }
   .context select { width:100%; }
 }
-.tools { display:block !important; min-height:0 !important; }
+.tools { display:block; min-width:0; }
 .tools > div:last-child, .tools > div:last-child > :global(.mx-auto) { max-width:none !important; }
 .tools :global(aside) { position:static !important; width:100% !important; height:auto !important; max-height:none !important; }
 @media(min-width:768px) {
@@ -64,5 +64,4 @@
   .tools :global(aside) > div:first-child { overflow:visible !important; flex:1 1 640px; }
   .tools :global(aside) > * { min-width:0; max-width:100%; }
   .tools :global(aside) :is(ul,ol) { display:flex; flex-wrap:wrap; gap:8px; }
-  .tools :global(div:has(> aside)) { flex-direction:column; }
 }

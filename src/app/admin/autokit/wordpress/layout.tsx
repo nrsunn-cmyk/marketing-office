@@ -16,7 +16,7 @@ export default function WordpressLayout({ children }: { children: ReactNode }) {
       notice="「바로 발행」과 예약 글은 연결한 본인 워드프레스·구글 블로그에 실제로 올라갑니다. AI 키는 사용한 만큼 요금이 나옵니다."
       theme="ak-wp"
       Sidebar={Sidebar}
-      frame="min-h-screen md:flex"
+      frame=""
       body="min-w-0 flex-1 overflow-x-clip px-4 py-6 md:px-8 md:py-8"
     >
       {/* 원본 (dashboard)/layout 의 본문 폭 그대로 */}

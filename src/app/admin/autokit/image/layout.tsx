@@ -17,7 +17,7 @@ export default function ImageLayout({ children }: { children: ReactNode }) {
       notice="등록한 관리자 공용 AI 키로 호출되어 사용한 만큼 요금이 나옵니다. 분석 기록과 원본 이미지는 30일 뒤 지워집니다."
       theme="ak-image"
       Sidebar={Sidebar}
-      frame="flex min-h-screen flex-col bg-[#0c0f17] font-sans text-slate-100 antialiased md:flex-row"
+      frame="bg-[#0c0f17] font-sans text-slate-100 antialiased"
       body="flex-1 min-w-0 p-3 sm:p-5 md:p-6"
     >
       <AnalysisProvider>{children}</AnalysisProvider>

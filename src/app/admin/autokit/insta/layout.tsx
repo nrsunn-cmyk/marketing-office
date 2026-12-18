@@ -17,7 +17,7 @@ export default function InstaLayout({ children }: { children: ReactNode }) {
       notice="「즉시 게시」와 예약 글은 연결한 관리자 공용 인스타그램 계정에 실제로 올라갑니다. AI 키는 사용한 만큼 요금이 나옵니다."
       theme="ak-insta"
       Sidebar={Sidebar}
-      frame="flex min-h-screen flex-col md:flex-row bg-[#0d0f17] text-slate-100"
+      frame="bg-[#0d0f17] text-slate-100"
       body="flex-1 p-4 md:p-8 min-w-0"
     >
       {children}

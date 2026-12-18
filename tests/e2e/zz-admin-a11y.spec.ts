@@ -193,7 +193,7 @@ test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 
 
 /**
  * ADMIN-DATE-FOCUS-01(AGY ACCESSIBILITY-DATE-INPUT-REVIEW-01): 날짜칸 from/to 는 Tab 정지점이 연·월·일·달력 아이콘 4개다.
- * 아이콘에서 Chromium 이 칸의 :focus-visible 을 꺼도 네 정지점 모두 칸 외곽선(#f5d0fe 2px)이 보여야 한다.
+ * 아이콘에서 Chromium 이 칸의 :focus-visible 을 꺼도 네 정지점 모두 칸 테마별 외곽선(2px)이 보여야 한다.
  */
 test("관리자 날짜칸 from/to: 연·월·일·달력 아이콘 정지점 모두 외곽선 유지", async ({ page, baseURL }) => {
   test.setTimeout(180_000);
@@ -224,9 +224,12 @@ test("관리자 날짜칸 from/to: 연·월·일·달력 아이콘 정지점 모
         await page.keyboard.press("Tab");
       }
       const where = `${p} #${id}`;
+      const dark = await page.evaluate(() => document.documentElement.dataset.theme === "dark" ||
+        (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches));
+      const ring = dark ? "rgb(245, 158, 11)" : "rgb(180, 83, 9)";
       if (stops.length !== 4) problems.push(`${where}: 정지점 ${stops.length}개(${stops.join(" | ")})`);
       stops.forEach((s, i) => {
-        if (s !== "solid 2px rgb(245, 208, 254)") problems.push(`${where} 정지점 ${i + 1}: ${s}`);
+        if (s !== `solid 2px ${ring}`) problems.push(`${where} 정지점 ${i + 1}: ${s}`);
       });
     }
   }
