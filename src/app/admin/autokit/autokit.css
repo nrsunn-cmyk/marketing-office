@@ -1527,11 +1527,10 @@
 }
 /* 티스토리 「최우선 블로그 지침」 배지 등 밝은 주황 바탕 */
 .autokit.ak-tistory :is(.bg-orange-100, .bg-orange-200) { background-color: rgba(249, 115, 22, 0.24) !important; }
-/* 티스토리의 흰 글자 버튼·배지는 밝은 주황 위에서 대비가 부족하다. */
+/* Tailwind 배경 유틸리티가 important이므로 기본과 호버 색에 같은 우선순위를 준다. */
 .autokit.ak-tistory .text-white:is(.bg-orange-500, .bg-orange-600) {
-  color: #ffffff;
-  background-color: #c2410c;
+  background-color: #c2410c !important;
 }
 .autokit.ak-tistory :is(a, button).text-white:is(.bg-orange-500, .bg-orange-600):hover {
-  background-color: #9a3412;
+  background-color: #9a3412 !important;
 }
