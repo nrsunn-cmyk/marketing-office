@@ -62,6 +62,16 @@ describe("현재 위치 판정", () => {
 
 describe("좌측 메뉴 화면", () => {
   const html = (p: string) => { path = p; return renderToString(createElement(StudioMenu)); };
+  it.each(TOOLS)("$label 진입 시 해당 프로그램의 서브메뉴만 표시한다", (tool) => {
+    const entry = html("/admin").match(/<section class="sec-auto">[\s\S]*?<\/section>/)?.[0];
+    const href = [...(entry ?? "").matchAll(/href="([^"]+)"/g)]
+      .map((match) => match[1]).find((url) => toolFor(url) === tool);
+    expect(href).toBeTruthy();
+    const rail = html(href!).split("data-admin-rail=")[1];
+    expect(rail).toContain(`aria-label="${tool.label} 메뉴"`);
+    expect([...rail.matchAll(/href="([^"]+)"/g)].map((match) => match[1]))
+      .toEqual(tool.groups.flatMap((group) => group.links.map((link) => link.href)));
+  });
   const pages = (h: string) => h.match(/aria-current="page"/g)?.length ?? 0;
   it("도구 화면: 현재 페이지 1곳(서브), 부모 도구는 true, 둘째 칸 있음", () => {
     for (const p of [`${A}/insta/cardnews/plan`, `${A}/insta/cardnews`, `${A}/threads/dashboard`, `${A}/image/refine`, `${A}/audio`]) {
