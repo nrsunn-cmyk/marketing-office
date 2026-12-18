@@ -21,7 +21,7 @@ import { AnalysisMode } from "@/features/autokit/audio/lib/types";
 
 const BASE = "/admin/autokit/audio";
 // 원본 키트 배포판 값 그대로
-const APP_VERSION = "v1.15";
+export const APP_VERSION = "v1.15";
 const APP_NAME = "AI Audio분석 자동화";
 
 interface SidebarProps {
@@ -31,7 +31,15 @@ interface SidebarProps {
   onOpenApiKey: () => void;
   onOpenGuide?: () => void;
   hasResult?: boolean;
+  /** subnav: 관리자 좌측 메뉴 둘째 칸 안에 넣을 모양(모드·단계·API 키만, 브랜드·계정·서랍 없음) */
+  variant?: "subnav";
 }
+
+const MODES: { mode: AnalysisMode; label: string }[] = [
+  { mode: "auto", label: "스마트 자동 판별" },
+  { mode: "speech", label: "음성 인텔리전스 · 회의록" },
+  { mode: "music", label: "음악 분석 · Suno v6" },
+];
 
 const FLOW_STEPS = [
   {
@@ -58,9 +66,31 @@ export default function Sidebar({
   onOpenApiKey,
   onOpenGuide,
   hasResult = false,
+  variant,
 }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+
+  // ADMIN-LEFTNAV-SECTIONS-01: 좌측 메뉴 서브. 버튼 동작은 원본과 같은 콜백(주소 이동 없음 → 파일·결과 유지)
+  if (variant === "subnav") {
+    return (
+      <>
+        <div role="group" aria-label="분석 모드">
+          <p aria-hidden="true">분석 모드</p>
+          {MODES.map(({ mode, label }) => (
+            <button key={mode} type="button" aria-pressed={selectedMode === mode} onClick={() => onSelectMode(mode)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="진행 단계">
+          <p aria-hidden="true">진행 단계</p>
+          <ol>{FLOW_STEPS.map((s) => <li key={s.step}>{s.label}</li>)}</ol>
+        </div>
+        <button type="button" onClick={onOpenApiKey}>🔑 API키등록·플랫폼연동</button>
+      </>
+    );
+  }
 
   const handleLogout = async () => {
     try {

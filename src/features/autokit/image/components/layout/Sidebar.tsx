@@ -21,21 +21,21 @@ import {
 const BASE = "/admin/autokit/image";
 // 원본 키트 배포판(독립 모드) 그대로 둔다: AIMaster 링크·운영판 전용 메뉴는 숨김. 버전·이름은 원본 값
 const IS_STANDALONE = true;
-const APP_VERSION = "v1.39";
+export const APP_VERSION = "v1.39";
 const APP_NAME = "이미지 스타일 분석기";
 
 interface SidebarProps {
   userEmail?: string;
 }
 
-const OVERVIEW_ITEM = { href: `${BASE}`, label: "보관함", icon: LayoutDashboard };
-const FLOW_STEPS = [
+export const OVERVIEW_ITEM = { href: `${BASE}`, label: "보관함", icon: LayoutDashboard };
+export const FLOW_STEPS = [
   { step: 1, href: `${BASE}/analyze`, label: "이미지 분석", description: "카메라·조명·색상·스타일 → 마스터 프롬프트", icon: Microscope },
   { step: 2, href: `${BASE}/refine`, label: "프롬프트 보정", description: "피드백으로 프롬프트 미세 조정", icon: Wand2 },
   { step: 3, href: `${BASE}/test`, label: "결과 테스트", description: "프롬프트로 이미지 생성·원본과 비교", icon: FlaskConical },
 ];
 
-const UTILITY_ITEMS = [
+export const UTILITY_ITEMS = [
   { href: `${BASE}/guide`, label: "📖 연동 & 사용 매뉴얼", icon: BookOpen, isGuide: true },
   { href: `${BASE}/settings`, label: "🔑 API키등록·플랫폼연동", icon: KeyRound, isGuide: false },
 ];

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Sidebar from "@/features/autokit/audio/components/layout/Sidebar";
+import { SubnavPortal } from "@/features/autokit/audio/components/layout/SubnavPortal";
 import AudioUploader from "./AudioUploader";
 import SpeechReportView from "./SpeechReportView";
 import MusicReportView from "./MusicReportView";
@@ -154,15 +155,21 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
 
   return (
     <div className="bg-[#060911] text-slate-100 font-sans">
-      {/* 1. 좌측 사이버 네온 다크 사이드바(원본 그대로) */}
-      <Sidebar
-        userEmail={initialUserEmail ?? null}
-        selectedMode={selectedMode}
-        onSelectMode={setSelectedMode}
-        onOpenApiKey={() => setIsApiKeyOpen(true)}
-        onOpenGuide={() => setIsGuideOpen(true)}
-        hasResult={!!result}
-      />
+      {/* 1. 좌측 사이드바: 관리자 좌측 메뉴 서브 자리로 옮겨 그린다(ADMIN-LEFTNAV-SECTIONS-01). 자리가 없을 때만 원본을 본문에 */}
+      <SubnavPortal
+        fallback={
+          <Sidebar
+            userEmail={initialUserEmail ?? null}
+            selectedMode={selectedMode}
+            onSelectMode={setSelectedMode}
+            onOpenApiKey={() => setIsApiKeyOpen(true)}
+            onOpenGuide={() => setIsGuideOpen(true)}
+            hasResult={!!result}
+          />
+        }
+      >
+        <Sidebar variant="subnav" selectedMode={selectedMode} onSelectMode={setSelectedMode} onOpenApiKey={() => setIsApiKeyOpen(true)} />
+      </SubnavPortal>
 
       {/* 2. 중앙 메인 작업 영역 */}
       <div data-audio-workspace="" className="flex min-w-0 flex-col">

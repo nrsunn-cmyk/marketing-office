@@ -9,9 +9,9 @@ import { APP_VERSION } from "@/features/autokit/tistory/utils/version";
 
 const BASE = "/admin/autokit/tistory";
 
-const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "대시보드" };
+export const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "대시보드" };
 
-const FLOW_STEPS = [
+export const FLOW_STEPS = [
   {
     step: 1,
     href: `${BASE}/candidates`,
@@ -35,7 +35,7 @@ const FLOW_STEPS = [
   },
 ];
 
-const UTILITY_ITEMS = [
+export const UTILITY_ITEMS = [
   { href: `${BASE}/settings`, icon: "🔑", label: "API키·플랫폼연동" },
   { href: `${BASE}/guide`, icon: "📖", label: "연동 & 사용 매뉴얼" },
 ];

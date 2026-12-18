@@ -66,12 +66,15 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 /** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   title,
+  titleExtra,
   lead,
   notice,
   noticeTone,
 }: {
   current: AdminHref;
   title: string;
+  /** 제목 옆 작은 표시(자동화 도구 버전) */
+  titleExtra?: ReactNode;
   /** 해당 업무의 요약 */
   lead: string;
   notice?: string;
@@ -79,7 +82,7 @@ export function AdminHeader({
 }) {
   return (
     <>
-      <div><h1 className={styles.title}>{title}</h1><p className={styles.muted}>{lead}</p></div>
+      <div><h1 className={styles.title}>{title}{titleExtra}</h1><p className={styles.muted}>{lead}</p></div>
       {noticeTone === "warn" && notice && <p className={styles.warnNotice} role="note">{notice}</p>}
     </>
   );

@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Sidebar from "@/features/autokit/audio/components/layout/Sidebar";
 
 interface FaqItem {
   q: string;
@@ -55,8 +54,7 @@ export default function GuidePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#060911] text-slate-100 font-sans">
-      {/* 1. 사이드바(원본 그대로: 가이드에서는 계정 「회원」, 분석 방식 버튼은 동작 없음) */}
-      <Sidebar userEmail="회원" selectedMode="auto" onSelectMode={() => {}} onOpenApiKey={() => {}} />
+      {/* 사이드바는 관리자 좌측 메뉴 서브(분석 화면·매뉴얼 링크)가 맡는다. 동작 없는 단추는 두지 않는다 */}
 
       {/* 2. 가이드북 메인 본문 */}
       <div data-audio-workspace="" className="min-w-0 flex-1 p-4 md:p-8">
