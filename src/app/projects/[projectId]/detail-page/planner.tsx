@@ -78,7 +78,7 @@ export function Planner({ profile, reference }: { profile: Profile; reference: s
         <label htmlFor="evidence">확인한 근거와 추가 요청</label>
         <textarea id="evidence" value={evidence} onChange={e => setEvidence(e.target.value)} />
       </div>
-      <details>
+      <details open>
         <summary>리뷰 정리 · 유효 {reviews.length}건</summary>
         <div className={styles.field}>
           <label htmlFor="source">리뷰 출처</label>
@@ -90,7 +90,7 @@ export function Planner({ profile, reference }: { profile: Profile; reference: s
           <p role="status">전체 {total}행 · 빈 줄 {empty}개 · 중복 {duplicates}개 · 유효 {reviews.length}건</p>
         </div>
       </details>
-      <details>
+      <details open>
         <summary>섹션 순서 · {selected.length}개 {confirmed ? "확정" : "선택"}</summary>
         <p className={styles.muted}>7개 이상 선택하세요. 체크를 풀었다가 다시 선택하면 마지막으로 이동합니다.</p>
         {sections.map((name, i) => (

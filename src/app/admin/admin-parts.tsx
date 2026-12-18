@@ -66,20 +66,20 @@ export async function ProjectBadge({ active }: { active: boolean }) {
 /** notice="": 안내 상자를 그리지 않는다. noticeTone="warn": 되돌릴 수 없는 작업 화면의 머리 안내를 경고 톤으로(ADM-B2-PURGE-01, AGY 최종 시각 검수 msg_c1d5a0a2771b) */
 export function AdminHeader({
   title,
+  lead,
   notice,
   noticeTone,
 }: {
   current: AdminHref;
   title: string;
-  /** 화면에 쓰지 않는다(호출 호환). 메뉴 이름은 2줄째 보라 칩이 보여 준다 */
+  /** 해당 업무의 요약 */
   lead: string;
   notice?: string;
   noticeTone?: "warn";
 }) {
-  // AUTOKIT-SHELL-HEADER-REMOVE-01(주인님 12-15): 큰 제목·「이 화면에서 하는 일」 상자·「? 기능 안내」는 화면에서 뺀다. 제목은 화면 읽기용으로만, 되돌릴 수 없는 일의 경고(warn)만 남긴다
   return (
     <>
-      <h1 className={styles.srOnly}>{title}</h1>
+      <div><h1 className={styles.title}>{title}</h1><p className={styles.muted}>{lead}</p></div>
       {noticeTone === "warn" && notice && <p className={styles.warnNotice} role="note">{notice}</p>}
     </>
   );

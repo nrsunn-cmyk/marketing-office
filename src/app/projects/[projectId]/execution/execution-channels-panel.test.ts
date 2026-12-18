@@ -123,9 +123,9 @@ describe("외부 채널·P4B 패널", () => {
     expect(h.replaceAll("&#x27;", "'")).toContain(SCHEDULE_RUNNER_COPY.intro);
   });
 
-  it("실행할 차례가 없으면 예약 구획은 접힌 채, 요약에 차례 건수를 붙이지 않는다", () => {
+  it("실행할 차례가 없으면 예약 구획은 펼친 채, 요약에 차례 건수를 붙이지 않는다", () => {
     const h = html(board(), full);
-    expect(h).toMatch(/<details class="exFold">\s*<summary>예약 실행 \(2건\)<\/summary>/);
+    expect(h).toMatch(/<details class="exFold" open="">\s*<summary>예약 실행 \(2건\)<\/summary>/);
     expect(h).not.toContain(SCHEDULE_RUNNER_COPY.dueNote);
   });
 

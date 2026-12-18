@@ -284,7 +284,7 @@ function Inspector({ item: a, timezone }: { item: LibraryItem; timezone: string 
         {name}
       </p>
       {!inTrash && (
-        <details className={s.disclosure}>
+        <details open className={s.disclosure}>
           <summary className={`${styles.secondaryButton} ${s.touch}`}>이름 수정</summary>
           <ActionForm action={renameAssetAction} submitLabel="이름 저장" pendingLabel="저장 중…">
             {assetId}

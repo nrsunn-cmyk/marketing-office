@@ -7,17 +7,12 @@ import { getSessionUser } from "@/server/auth/session";
 import styles from "../ui.module.css";
 import ad from "../admin/admin.module.css";
 import type { AdminHref } from "../admin/admin-parts";
-import { ActiveAdminSubnav, ActiveAdminTopMenu, AdminSubnav, AdminSubnavProvider, AdminTopMenu } from "../admin/admin-subnav";
+import { StudioMenu } from "../admin/studio-menu";
+import studio from "../admin/studio.module.css";
 import { ActiveNavLinks, ActiveSettingsLink, NavLinks, SettingsLink } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
-/**
- * 상단 머리글 + 주 메뉴 (AGY S01~S09 공통 머리글).
- * 넓은 화면: 메뉴가 머리글 가운데. 태블릿(641~900px): 메뉴가 둘째 줄. 휴대폰(640px 이하): 메뉴가 화면 아래에 고정되는 탭바(AGY 04 §2.1).
- * 현재 위치 표시는 주소를 읽어야 해서 Suspense 안에서 그린다(그 전에는 표시 없이 같은 메뉴).
- * ADMIN-TOP-NAV-PERSIST-01: 관리자는 업무실 화면(/clients·/projects·/settings 등)에서도 관리자 콘솔 머리(홈·업무·자동화·설정)를 본다.
- */
-// adminTool: 자동화 도구 화면(tool-shell)이 넘기는 값. 지금 위치는 주소로 정하므로 쓰지 않는다
+/** 일반 업무실은 기존 탐색을 유지하고 관리자만 전체 메뉴를 쓴다. */
 export function AppNav({ adminConsole = false }: { adminConsole?: boolean; adminTool?: AdminHref }) {
   if (adminConsole) return <AdminHeader />;
   // 관리자 확인 전에는 업무실 머리를 그린다(일반 사용자에게는 그대로 최종 화면)
@@ -31,26 +26,16 @@ export function AppNav({ adminConsole = false }: { adminConsole?: boolean; admin
 async function AdminAwareHeader() {
   await connection();
   if (!(await isAdmin())) return <Header admin={false} />;
-  // 관리자 레이아웃(admin/layout.tsx)과 같은 표식·테마를 머리에만. display:contents 로 레이아웃 상자(min-height·배경)는 만들지 않는다
-  return (
-    <div data-theme="dark" data-admin-console="" className={ad.theme} style={{ display: "contents" }}>
-      <AdminHeader />
-    </div>
-  );
+  return <div data-admin-console="" className={ad.theme} style={{ display: "contents" }}><AdminHeader /></div>;
 }
 
-// 주 메뉴 단추와 2줄째가 열린 묶음을 함께 쓴다
 function AdminHeader() {
-  return (
-    <AdminSubnavProvider>
-      <Header admin />
-    </AdminSubnavProvider>
-  );
+  return <Header admin />;
 }
 
 function Header({ admin }: { admin: boolean }) {
   return (
-    <header className={styles.appHeader}>
+    <header className={admin ? studio.bar : styles.appHeader}>
       <div className={styles.appHeaderInner}>
         <Link href="/workspace" className={`${styles.brand} ${styles.workspaceBrand}`}>
           {/* AGY 심볼(Plan/AGY-Visual-Assets-20261114). 글자 이름이 옆에 있어 그림은 꾸밈으로 둔다 */}
@@ -62,23 +47,12 @@ function Header({ admin }: { admin: boolean }) {
           <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized />
           <span className={styles.adminBrandPill}>관리자 콘솔</span>
         </Link>
-        <nav aria-label="주 메뉴" className={styles.nav}>
-          {/* ADMIN-TOP-NAV-V2-01: 관리자 콘솔은 「홈 | 업무 | 자동화 | 설정」(개발 문서는 설정 2줄째) */}
-          {admin ? (
-            <Suspense fallback={<AdminTopMenu pathname={null} accounts={false} />}>
-              <ActiveAdminTopMenu />
-            </Suspense>
-          ) : (
-            <Suspense fallback={<NavLinks pathname={null} />}>
-              <ActiveNavLinks />
-            </Suspense>
-          )}
-        </nav>
-        {/* 2줄째는 하나의 동적 서브 바(업무·자동화·설정) */}
-        {admin && (
-          <Suspense fallback={<AdminSubnav pathname={null} accounts={false} />}>
-            <ActiveAdminSubnav />
-          </Suspense>
+        {admin ? (
+          <Suspense fallback={null}><StudioMenu /></Suspense>
+        ) : (
+          <nav aria-label="주 메뉴" className={styles.nav}>
+            <Suspense fallback={<NavLinks pathname={null} />}><ActiveNavLinks /></Suspense>
+          </nav>
         )}
         <div className={styles.headerActions}>
           <Suspense fallback={null}>

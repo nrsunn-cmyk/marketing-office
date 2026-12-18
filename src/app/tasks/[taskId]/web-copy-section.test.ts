@@ -165,15 +165,16 @@ describe("홈페이지 구조·문구 상태별 화면", () => {
     expect(count(n, /<form/g)).toBe(0);
   });
 
-  it("작성 중: 배지, 페이지 목록 4개(첫 페이지 선택), 섹션 카드·도구, 글자 수, 출처, 저장·보관 확인", () => {
+  it("작성 중: 배지, 페이지 목록 4개(전체 펼침), 섹션 카드·도구, 글자 수, 출처, 저장·보관 확인", () => {
     const h = render("작성중");
     expect(h).toContain('class="wcStatus wcStatus_drafting">작성 중</span>');
     expect(text(h)).toContain("편집 v3");
     expect(text(h)).not.toContain("이전 브리프 기준");
     expect(text(h)).toContain("페이지 (4 / 10)");
     expect(count(h, /class="wcPageTab"/g)).toBe(4);
-    expect(count(h, /aria-pressed="true"/g)).toBe(1);
-    expect(h).toMatch(/aria-pressed="true"[^>]*>.*?1\. 홈/);
+    expect(count(h, /class="wcPagePanel"/g)).toBe(4);
+    expect(count(h, /class="preview"/g)).toBe(4);
+    expect(h).toContain("4. 문의 (/contact)");
     for (const slug of ["/about", "/services", "/contact"]) expect(text(h)).toContain(slug);
     expect(text(h)).toContain("1. 홈 (/) · 섹션 2 / 12개");
     expect(text(h)).toContain("섹션 1 · 히어로 (Hero)");
@@ -181,11 +182,11 @@ describe("홈페이지 구조·문구 상태별 화면", () => {
     expect(h).toMatch(/disabled=""[^>]*aria-label="섹션 1 · 히어로 \(Hero\) 위로"/);
     expect(h).toMatch(/disabled=""[^>]*aria-label="섹션 2 · 신뢰 근거 \(Proof\) 아래로"/);
     expect(h).toContain('aria-label="섹션 1 · 히어로 (Hero) 제외"');
-    expect(count(h, /<input type="text"/g) + count(h, /<textarea/g)).toBe(2 + 12);
+    expect(count(h, /<input type="text"/g) + count(h, /<textarea/g)).toBe(4 * 2 + 5 * 6);
     expect(text(h)).toContain("섹션 목적 0 / 200자"); // 서버 null → 빈 칸
     expect(text(h)).toContain(`${Array.from("대행사 없이도, 승인된 기준으로 끝까지").length} / 160자`);
-    // 출처 3개 × 섹션 2, 히어로는 2개 연결. 제목이 빈 출처는 주소로
-    expect(count(h, /type="checkbox"/g)).toBe(6);
+    // 출처 3개 × 포함한 섹션 5, 히어로는 2개 연결. 제목이 빈 출처는 주소로
+    expect(count(h, /type="checkbox"/g)).toBe(15);
     expect(count(h, /type="checkbox" checked=""/g)).toBe(2);
     expect(text(h)).toContain("[출처 #1] 고객 인터뷰 요약 (기준 정리 니즈)");
     expect(text(h)).toContain("[출처 #3] https://example.com/compare");

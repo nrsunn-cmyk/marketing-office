@@ -353,7 +353,7 @@ function Results({ board, actions, showPreparing }: { board: ExecutionBoard; act
         </ul>
       )}
       {board.canWrite && (
-        <details open={list.length === 0}>
+        <details open>
           <summary>{ER_COPY.addBtn}</summary>
           <ActionForm action={actions.addResult ?? notConnected} submitLabel={ER_COPY.addBtn}>
             <input type="hidden" name="projectId" value={board.projectId} />

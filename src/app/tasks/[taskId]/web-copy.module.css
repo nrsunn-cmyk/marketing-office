@@ -86,7 +86,7 @@
 }
 @container (min-width: 860px) {
   .wcWorkspace {
-    grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -105,7 +105,7 @@
 }
 .wcPageList {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--space-1);
   list-style: none;
   margin: 0;
@@ -412,4 +412,12 @@
 /* 보관 문서 복사해 새로 만들기(접은 안) */
 .wcCopy {
   margin-top: var(--space-2);
+}
+
+.preview { display:grid; gap:16px; padding:20px; background:var(--bg-subtle); border:1px solid var(--border-strong); border-radius:12px; overflow-wrap:anywhere; }
+.preview > div { padding:18px; background:var(--bg-surface); border-radius:10px; white-space:pre-wrap; }
+.preview strong { font-size:1.35rem; }
+.preview span { display:inline-block; margin-top:10px; font-weight:700; color:var(--primary-600); }
+@container (min-width: 880px) {
+  .wcSections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
 }

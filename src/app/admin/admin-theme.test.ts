@@ -27,17 +27,17 @@ const contrast = (a: string, b: string) => {
 };
 
 describe("관리자 나다움 테마", () => {
-  it("레이아웃은 관리자 화면만 data-theme=dark + theme 로 감싼다(서버 조회 없음)", () => {
+  it("관리자도 루트 테마 선택을 따른다(서버 조회 없음)", () => {
     const h = renderToString(createElement(AdminLayout, null, createElement("main", null, "본문")));
-    expect(h).toBe('<div data-theme="dark" data-admin-console="" class="theme"><main>본문</main></div>');
+    expect(h).toBe('<div data-admin-console="" class="theme"><main>본문</main></div>');
     expect(readFileSync(join(root, "src/app/admin/layout.tsx"), "utf8")).not.toMatch(/features\/admin|isAdmin|supabase/);
   });
 
-  it("AUTOKIT-SHELL-HEADER-REMOVE-01: 관리자 머리말은 화면 읽기용 제목만(큰 제목·설명 상자·? 기능 안내 없음), 되돌릴 수 없는 일의 경고만 보인다", () => {
+  it("관리자 머리말은 제목과 설명을 표시하고 경고를 보존한다", () => {
     const h = renderToString(createElement(AdminHeader, { current: "/admin/legal", title: "약관·처리방침", lead: "설명", notice: "안내" }));
-    expect(h).toBe('<h1 class="srOnly">약관·처리방침</h1>');
+    expect(h).toBe('<div><h1 class="title">약관·처리방침</h1><p class="muted">설명</p></div>');
     const warn = renderToString(createElement(AdminHeader, { current: "/admin", title: "계정 상세", lead: "설명", notice: "영구 삭제는 되돌릴 수 없습니다.", noticeTone: "warn" }));
-    expect(warn).toBe('<h1 class="srOnly">계정 상세</h1><p class="warnNotice" role="note">영구 삭제는 되돌릴 수 없습니다.</p>');
+    expect(warn).toBe('<div><h1 class="title">계정 상세</h1><p class="muted">설명</p></div><p class="warnNotice" role="note">영구 삭제는 되돌릴 수 없습니다.</p>');
   });
 
   it("ADMIN-TOP-NAV-V2-01: 설정 화면 2줄째는 설정 6개(AI 사용량 제외), 현재 화면 1개, 본문 위 탭 줄 없음", () => {

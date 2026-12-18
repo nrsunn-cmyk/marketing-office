@@ -22,7 +22,7 @@ async function renderLinks(pathname: string) {
   return new Response(stream).text();
 }
 
-it("ADMIN-TOP-NAV-PERSIST-01: 업무실 화면에서도 관리자는 관리자 콘솔 머리(홈·업무·자동화·설정, 내 설정), 일반 사용자는 업무실 머리 그대로", async () => {
+it("ADMIN-TOP-NAV-PERSIST-01: 업무실 화면에서도 관리자는 전체 메뉴와 내 설정, 일반 사용자는 업무실 머리 그대로", async () => {
   vi.mocked(isAdmin).mockResolvedValue(false);
   const normal = await renderNav();
   expect(normal).not.toContain("data-admin-console");
@@ -33,11 +33,13 @@ it("ADMIN-TOP-NAV-PERSIST-01: 업무실 화면에서도 관리자는 관리자 �
 
   vi.mocked(isAdmin).mockResolvedValue(true);
   const html = await renderNav();
-  expect(html).toMatch(/<div data-theme="dark" data-admin-console="" class="[^"]*" style="display:contents"><header/);
-  expect(html).toContain(">홈</a>");
-  expect(html).toContain(">자동화</button>");
-  expect(html).toContain('id="admin-tools-subbar"');
-  expect(html).not.toContain("견적 현황");
+  expect(html).toMatch(/<div data-admin-console="" class="[^"]*" style="display:contents"><header/);
+  expect(html).toContain('aria-label="전체 메뉴"');
+  expect(html).toContain('href="/admin/studio/home"');
+  expect(html).toContain("견적 현황");
+  expect(html).toContain("홈페이지 제작");
+  expect(html).not.toContain('id="admin-tools-subbar"');
+  expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   expect(html).toMatch(/href="\/settings"[^>]*>내 설정<\/a>/);
 });
 
@@ -54,7 +56,7 @@ it("ADMIN-NAV-IDENTITY-01: 관리자에게만 「설정」 왼쪽에 「관리�
   expect(html).toContain('title="관리자 owner.very.long.address@nadaum.co.kr"');
   expect(html).toContain("text-overflow:ellipsis");
   // 「설정」 링크보다 앞(왼쪽)
-  expect(html.indexOf("<strong>관리자</strong>")).toBeLessThan(html.indexOf('href="/settings"'));
+  expect(html.indexOf("<strong>관리자</strong>")).toBeLessThan(html.lastIndexOf('href="/settings"'));
 });
 
 it("관리자 머리글용 나다움 로고와 배지는 관리자 홈에 연결한다", async () => {
@@ -71,19 +73,13 @@ it("업무실 메뉴는 지금 화면 하나만 현재 위치로 표시한다", 
   expect(await renderLinks("/admin/projects")).not.toContain('aria-current="page"');
 });
 
-it("ADMIN-TOP-NAV-V2-01: 관리자 콘솔 1줄째는 홈 → 업무 → 자동화 → 설정(업무실 6메뉴·개발 문서 관리·분석도구 없음), 업무실에는 단추·2줄째 없음", async () => {
+it("관리자는 하나의 전체 메뉴로 제작과 기존 관리 경로에 접근한다", async () => {
   vi.mocked(isAdmin).mockResolvedValue(true);
-  const stream = await renderToReadableStream(createElement(AppNav, { adminConsole: true }));
-  await stream.allReady;
-  const html = await new Response(stream).text();
-  const menu = html.slice(html.indexOf('aria-label="주 메뉴"'), html.indexOf('id="admin-tools-subbar"'));
-  const at = (t: string) => menu.indexOf(t);
-  expect(at(">홈</a>")).toBeGreaterThan(0);
-  expect(at(">홈</a>")).toBeLessThan(at(">업무</button>"));
-  expect(at(">업무</button>")).toBeLessThan(at(">자동화</button>"));
-  expect(at(">자동화</button>")).toBeLessThan(at(">설정</button>"));
-  for (const gone of ["견적 현황", "분석도구", "개발 문서 관리", 'href="/workspace"', "대시보드"]) expect(menu).not.toContain(gone);
-  expect(html).toContain('id="admin-tools-subbar"');
+  const html = await renderNav();
+  expect(html.match(/aria-label="전체 메뉴"/g)).toHaveLength(1);
+  for (const href of ["/admin/studio/home", "/admin/studio/content", "/admin/studio/execution", "/admin/autokit/insta/posts/new", "/admin/dev-docs", "/admin?view=accounts", "/admin/p3", "/admin/p4"]) {
+    expect(html).toContain(`href="${href}"`);
+  }
   vi.mocked(isAdmin).mockResolvedValue(false);
   const plain = await renderNav();
   expect(plain).not.toContain("admin-tools-subbar");

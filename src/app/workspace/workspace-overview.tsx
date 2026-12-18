@@ -148,17 +148,6 @@ function Dashboard({
 
   return (
     <>
-      <ul className={styles.tiles} aria-label="현황 숫자">
-        {tiles.map((t) => (
-          <li key={t.label} className={styles.tile}>
-            <span className={styles.tileLabel}>{t.label}</span>
-            <span className={`${styles.tileValue} ${t.tone}`}>{t.n}</span>
-            <small className={styles.tileNote}>{t.note}</small>
-            <span className={styles.muted}>{t.help}</span>
-          </li>
-        ))}
-      </ul>
-
       <PendingCountCards counts={pending} waiting={waiting} />
 
       {!data.hasAnyProject ? (
@@ -284,6 +273,17 @@ function Dashboard({
           </div>
         </div>
       )}
+
+      <ul className={styles.tiles} aria-label="현황 숫자">
+        {tiles.map((t) => (
+          <li key={t.label} className={styles.tile}>
+            <span className={styles.tileLabel}>{t.label}</span>
+            <span className={`${styles.tileValue} ${t.tone}`}>{t.n}</span>
+            <small className={styles.tileNote}>{t.note}</small>
+            <span className={styles.muted}>{t.help}</span>
+          </li>
+        ))}
+      </ul>
 
       <p className={`${styles.muted} ${styles.asOf}`}>기준 시각: {formatDateTimeIn(data.asOf, timeZone)} · 실제 저장된 값만 집계합니다.</p>
     </>

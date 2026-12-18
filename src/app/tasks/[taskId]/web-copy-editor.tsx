@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ActionForm } from "../../_components/action-form";
 import styles from "../../ui.module.css";
 import f from "./funnel.module.css";
@@ -35,7 +35,7 @@ import {
 
 /**
  * 홈페이지 구조·문구 편집기(P3B-UI-PREP-01, 시안 Design/p3-production/web-copy.html).
- * - 페이지 목록에서 한 페이지를 골라 그 페이지의 섹션을 편집한다(고른 페이지는 aria-pressed).
+ * - 모든 페이지를 펼쳐 놓고 문서 안의 링크로 이동한다.
  * - 섹션: 위로·아래로(순서), 제외(지우지 않고 접어 둠, 다시 포함 가능), 칸별 글자 수, 근거 출처 체크.
  * - 저장은 문서 전체를 숨은 칸 payload(JSON) 하나로 보낸다. 서버가 없으면 자리용 동작이 안내만 한다.
  * - 값은 자르지 않고, 문제는 칸 아래 안내로만 보인다(최종 판단은 서버).
@@ -56,23 +56,39 @@ export function WebCopyEditor({
   const id = useId();
   const [pages, setPages] = useState<WebCopyPageView[]>(initialPages);
   const [status, setStatus] = useState<WebCopyEditableStatus>(initialStatus);
-  const [cur, setCur] = useState(0);
+
   const [touched, setTouched] = useState(false);
   const [note, setNote] = useState("");
+  const dirty = touched || status !== initialStatus;
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = true; }
+    function leave(e: MouseEvent) {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+      const url = new URL(link.href);
+      if (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search) return;
+      if (!window.confirm("저장하지 않은 홈페이지 문구가 있습니다. 저장하지 않고 이동할까요?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", leave, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", leave, true);
+    };
+  }, [dirty]);
   const L = WEB_COPY_LIMITS;
   const sourceIds = sources.map((s) => s.id);
   const issues = checkWebCopy(pages, sourceIds);
-  const page = pages[cur] ?? pages[0];
-  const pi = pages[cur] ? cur : 0;
-
   const change = (next: WebCopyPageView[], msg = "") => {
     setTouched(true);
     setPages(next);
     setNote(msg);
   };
-  const setPage = (patch: Partial<WebCopyPageView>) => change(pages.map((p, i) => (i === pi ? { ...p, ...patch } : p)));
-  const setSections = (sections: WebCopySectionView[], msg = "") => change(pages.map((p, i) => (i === pi ? { ...p, sections } : p)), msg);
-  const setField = (si: number, k: SectionFieldKey, v: string) => setSections(page.sections.map((s, i) => (i === si ? { ...s, [k]: v } : s)));
   // 비어 있음 안내는 손댄 뒤에만, 글자 수 넘침·형식 오류는 바로
   const show = (key: string, over: boolean) => (over || touched ? issues[key] : undefined);
 
@@ -94,7 +110,7 @@ export function WebCopyEditor({
               onClick={() => {
                 const next = addPage(pages);
                 change(next, `새 페이지를 추가했습니다: ${next[next.length - 1].title}`);
-                setCur(next.length - 1);
+
               }}
             >
               {WC_COPY.addPage}
@@ -103,11 +119,11 @@ export function WebCopyEditor({
           <ul className={wc.wcPageList}>
             {pages.map((p, i) => (
               <li key={i}>
-                <button type="button" className={wc.wcPageTab} aria-pressed={i === pi} onClick={() => setCur(i)}>
+                <a className={wc.wcPageTab} href={`#${id}-page-${i}`}>
                   <span className={wc.wcPageName}>{`${i + 1}. ${p.title || "이름 없음"}`}</span>
                   <span className={wc.wcPageSlug}>{p.slug}</span>
                   {Object.keys(issues).some((k) => k.startsWith(`page:${i}:`) || k.startsWith(`sec:${i}:`)) && touched && <span className={wc.wcPageWarn}>확인 필요</span>}
-                </button>
+                </a>
               </li>
             ))}
           </ul>
@@ -115,10 +131,13 @@ export function WebCopyEditor({
           {issues["doc:sections"] && <p className={styles.error}>{issues["doc:sections"]}</p>}
         </nav>
 
-        {page && (
-          <div className={wc.wcPagePanel}>
+        {pages.map((page, pi) => {
+            const setPage = (patch: Partial<WebCopyPageView>) => change(pages.map((p, i) => (i === pi ? { ...p, ...patch } : p)));
+            const setSections = (sections: WebCopySectionView[], msg = "") => change(pages.map((p, i) => (i === pi ? { ...p, sections } : p)), msg);
+            const setField = (si: number, k: SectionFieldKey, v: string) => setSections(page.sections.map((s, i) => (i === si ? { ...s, [k]: v } : s)));
+          return <div key={page.id ?? pi} className={wc.wcPagePanel}>
             <div className={wc.wcPanelHead}>
-              <h4 className={wc.wcSubhead} id={`${id}-page-h`}>
+              <h4 className={wc.wcSubhead} id={`${id}-page-${pi}`}>
                 {`${pi + 1}. ${page.title || "이름 없음"} (${page.slug}) · 섹션 ${page.sections.length} / ${L.sectionsPerPageMax}개`}
               </h4>
               <p className={`${styles.muted} ${f.keep}`}>{WC_COPY.pageHint}</p>
@@ -138,7 +157,7 @@ export function WebCopyEditor({
             </div>
             {issues[`page:${pi}:sections`] && <p className={styles.error}>{issues[`page:${pi}:sections`]}</p>}
 
-            <ol className={wc.wcSections} aria-labelledby={`${id}-page-h`}>
+            <ol className={wc.wcSections} aria-labelledby={`${id}-page-${pi}`}>
               {page.sections.map((s, si) => (
                 <SectionCard
                   key={`${pi}-${si}-${s.id ?? "new"}`}
@@ -165,12 +184,22 @@ export function WebCopyEditor({
             >
               {WC_COPY.addSection}
             </button>
-          </div>
-        )}
+            <section className={wc.preview} aria-label={`${page.title} 문구 미리보기`}>
+              <h4>문구 미리보기 · {page.title}</h4>
+              {page.sections.filter(s => !s.excluded).map((s,i) => (
+                <div key={i}>
+                  <strong>{s.headline || s.sectionName}</strong>
+                  {s.body && <p>{s.body}</p>}
+                  {s.ctaLabel && <span>{s.ctaLabel}</span>}
+                </div>
+              ))}
+            </section>
+          </div>;
+        })}
       </div>
 
       <p className={styles.muted} role="status" aria-live="polite">
-        {note}
+        {dirty ? "저장하지 않은 변경이 있습니다. 이동 전 문서를 저장해 주세요. " : ""}{note}
       </p>
 
       <div className={styles.field}>

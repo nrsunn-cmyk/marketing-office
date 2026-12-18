@@ -272,7 +272,7 @@ export function ExternalChannelsPanel({
           <h2 id="p4b-ops" className={styles.subtitle}>
             예약 실행 · 상담 접수 (마스킹) · CRM 후속 작업
           </h2>
-          <details className={s.exFold} open={dueCount > 0}>
+          <details className={s.exFold} open>
             <summary>
               예약 실행 ({externalBoard.schedules.length}건){dueCount > 0 ? ` · ${SCHEDULE_RUNNER_COPY.dueSummary(dueCount)}` : ""}
             </summary>

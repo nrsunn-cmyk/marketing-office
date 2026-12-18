@@ -126,7 +126,7 @@ function StrategyResult({
 
       {isCurrent && detail.artifact && view.kind === "draft" && ref?.id && (
         <>
-          <details>
+          <details open>
             <summary>직접 고치기 (새 버전으로 저장)</summary>
             <StrategyEditor
               mode="edit"

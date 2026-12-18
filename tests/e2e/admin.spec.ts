@@ -150,7 +150,8 @@ test.describe("M2 관리자", () => {
     await page.goto("/admin?view=accounts");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("업무실 계정");
     await expect(page).toHaveTitle(/관리자/);
-    const nav = page.getByRole("navigation", { name: "설정 메뉴" }); // ADMIN-TOP-NAV-V2-01 머리 2줄째(설정 묶음)
+    const nav = page.getByRole("navigation", { name: "전체 메뉴" });
+    if (!(await nav.isVisible())) await page.getByText("☰ 전체 메뉴", { exact: true }).click();
     await expect(nav.getByRole("link", { name: "업무실 계정" })).toHaveAttribute("href", "/admin?view=accounts");
     await expect(nav.getByRole("link", { name: "업무실 계정" })).toHaveAttribute("aria-current", "page");
     const row = page.getByRole("region", { name: /가입자 목록/ }).getByRole("row").filter({ hasText: ACCOUNT.email });
@@ -162,7 +163,7 @@ test.describe("M2 관리자", () => {
     await expect(page.locator("main").getByRole("button", { name: "이용 정지", exact: true })).toHaveCount(1);
     await expect(page.locator("main").getByRole("button").filter({ hasNotText: /^(허용 명단에 추가|명단에서 빼기|이용 정지|다시 허용)$/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "아직 가입하지 않은 허용 이메일" })).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("link", { name: /관리자/ })).toHaveCount(0); // 메뉴에 넣지 않음
+    await expect(nav.getByRole("link", { name: "홈페이지 제작" })).toHaveAttribute("href", "/admin/studio/home");
   });
 
   test("AI 사용량·비용: 최근 30일 바로가기 → 기간 주소·합계, 직접 기간 지정", async ({ page, baseURL }) => {

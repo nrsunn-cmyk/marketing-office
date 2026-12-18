@@ -42,7 +42,7 @@ async function ProjectReference({ params }: Pick<Props, "params">) {
           프로젝트 자료 {context.assetCount}건 · 최근 출처 {context.sourceCount}건
         </p>
         {profile ? (
-          <details>
+          <details open>
             <summary>회사 프로필 v{profile.version}</summary>
             {profile.products && <p>제품 · {profile.products}</p>}
             {profile.audience && <p>대상 · {profile.audience}</p>}

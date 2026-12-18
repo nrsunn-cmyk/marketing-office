@@ -106,7 +106,7 @@ export function ProductionBriefSection({
       )}
 
       {canCreate && (
-        <details className={`${f.inlineDetails} ${pb.pbCreate}`}>
+        <details open={active.length === 0} className={`${f.inlineDetails} ${pb.pbCreate}`}>
           <summary>{active.length === 0 ? PB_COPY.createFirst : PB_COPY.createMore}</summary>
           {/* 만들기에 성공하면 개수가 바뀌어 폼이 새로 그려지고 입력이 비워진다 */}
           <ProductionBriefEditForm
@@ -180,7 +180,7 @@ function BriefCard({ b, approvedVersion, readOnly }: { b: ProductionBriefView; a
       </p>
       <p className={`${styles.muted} ${f.keep}`}>{`산출물: ${deliverableText(b.deliverableTypes) || "없음"} · ${b.strategyVersion.version ? `전략 ${b.strategyVersion.version}번 버전 기준` : "기준 전략 알 수 없음"}`}</p>
 
-      <details className={f.inlineDetails}>
+      <details open className={f.inlineDetails}>
         <summary>{locked ? PB_COPY.view : PB_COPY.open}</summary>
         <div className={pb.pbCardBody}>
           {locked && (

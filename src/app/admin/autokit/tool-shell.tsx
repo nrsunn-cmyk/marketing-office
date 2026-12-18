@@ -1,4 +1,5 @@
 import { Suspense, type ComponentType, type ReactNode } from "react";
+import studio from "../studio.module.css";
 import { AppNav } from "@/app/_components/app-nav";
 import styles from "@/app/ui.module.css";
 import { getSessionUser } from "@/server/auth/session";
@@ -44,9 +45,9 @@ async function Gate({ base, title, lead, notice, theme, Sidebar, frame, body, ch
   const user = await getSessionUser();
   return (
     <>
-      <AdminHeader current={base} title={title} lead={lead} notice={notice} />
+      <AdminHeader current={base} title={title} lead={lead} notice={notice} noticeTone="warn" />
       {/* overflow-clip: 모서리만 자르고 스크롤 상자는 만들지 않아 원본 사이드바의 sticky 가 그대로 동작 */}
-      <div className={`autokit ${theme} overflow-clip rounded-2xl ${frame}`}>
+      <div className={`${studio.tools} autokit ${theme} overflow-clip rounded-2xl ${frame}`}>
         {Sidebar && <Sidebar userEmail={user?.email ?? ""} />}
         <div className={body}>{children}</div>
       </div>
