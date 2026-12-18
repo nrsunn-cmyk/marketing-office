@@ -25,6 +25,14 @@ export default function ApiKeyModal({ isOpen, onClose, onKeySaved }: ApiKeyModal
     }
   }, [isOpen]);
 
+  // AUDIO-KEY-A11Y-01: 열려 있을 때 Esc 로 닫기
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   const fetchCurrentKey = async () => {
     try {
       const res = await fetch("/admin/autokit/audio/api/user-key");
@@ -93,9 +101,10 @@ export default function ApiKeyModal({ isOpen, onClose, onKeySaved }: ApiKeyModal
           <button
             type="button"
             onClick={onClose}
+            aria-label="닫기"
             className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
