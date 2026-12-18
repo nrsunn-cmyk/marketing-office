@@ -36,6 +36,7 @@ export function Planner({ profile, reference }: { profile: Profile; reference: s
     reference && "참고 방향 · " + reference + "\n구조와 강조점만 참고하고 원문, 로고, 배치를 복제하지 마세요.",
     skill === 2 && !confirmed && "후보 · " + sections.join(", "),
     confirmed && "확정 순서 · " + chosen.join(" → "),
+    skill === 8 && selected.includes(2) && "03_특장점은 두 행으로 작성하세요. 첫 행은 제목과 카피, Subtitle01~03에 키워드(3~10자)를 넣고 둘째 행은 같은 Subtitle 칸에 설명(12~20자)만 넣으세요.",
     skill === 8 && selected.filter(i => i < 10).map(i => sheets[i][0] + " | " + sheets[i][1].replaceAll(" ", " | ")).join("\n"),
     (skill === 6 || (skill === 8 && !competitor && selected.includes(5))) && reviews.length > 0 &&
       `${competitor ? "경쟁사" : "자사"} 리뷰 · 전체 ${total}행, 빈 줄 ${empty}, 중복 ${duplicates}, 유효 ${reviews.length}건\n${reviews.join("\n")}`,
@@ -72,7 +73,8 @@ export function Planner({ profile, reference }: { profile: Profile; reference: s
         <label htmlFor="target">주요 고객과 구매 상황</label>
         <textarea id="target" value={target} onChange={e => setTarget(e.target.value)} />
         <label htmlFor="points">강점 (한 줄에 하나씩)</label>
-        <textarea id="points" value={points} onChange={e => setPoints(e.target.value)} />
+        <p id="points-help" className={styles.muted}>03 특장점 시트에서 두 줄로 나누려면 ‘휴대성 | 작은 가방에도 들어갑니다’처럼 입력하세요. 구분 없이 10자를 넘기면 설명 칸에 담습니다.</p>
+        <textarea id="points" aria-describedby="points-help" value={points} onChange={e => setPoints(e.target.value)} />
         <label htmlFor="evidence">확인한 근거와 추가 요청</label>
         <textarea id="evidence" value={evidence} onChange={e => setEvidence(e.target.value)} />
       </div>

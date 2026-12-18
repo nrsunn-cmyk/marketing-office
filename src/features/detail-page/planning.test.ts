@@ -20,9 +20,19 @@ describe("상세페이지 제작 준비", () => {
   it("선택 순서대로 내보내고 가격과 없는 후기는 비워 둔다", () => {
     const data = prepareCopy([9, 2, 5, 12, 7], "상품", ["강점"], ["원문"]);
     expect(data.map(s => s.name)).toEqual(["10_FAQ", "03_특장점", "06_고객리뷰", "08_상품구성"]);
-    expect(data[1].rows[0].slice(0, 3)).toEqual(["상품", "", "강점"]);
+    expect(data[1].rows[0].slice(0, 3)).toEqual(["제품 특장점", "", "강점"]);
     expect(data[2].rows.map(row => row[2])).toEqual(["원문", "", "", ""]);
     expect(data[3].rows.flat().every(v => v === "")).toBe(true);
+  });
+
+  it("03은 키워드와 설명을 분리하고 긴 원문은 자르지 않는다", () => {
+    const [sheet] = prepareCopy([2], "긴 제품 설명", [
+      "휴대성 | 작은 가방에도 들어갑니다", "세척이 간편한 분리형 구조", "저소음",
+    ], []);
+    expect(sheet.rows).toEqual([
+      ["제품 특장점", "", "휴대성", "", "저소음", ""],
+      ["", "", "작은 가방에도 들어갑니다", "세척이 간편한 분리형 구조", "", ""],
+    ]);
   });
 
   it("수식 같은 입력과 XML 특수문자를 텍스트로 저장한다", () => {

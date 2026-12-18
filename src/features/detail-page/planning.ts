@@ -43,9 +43,21 @@ export function prepareCopy(selected: number[], product: string, strengths: stri
     const [name, columns, count] = sheets[index];
     const headers = columns.split(" ");
     const rows = Array.from({ length: count }, () => headers.map(() => ""));
-    if (index === 0 || index === 2) {
+    if (index === 0) {
       rows[0][0] = product;
       for (const [i, point] of strengths.slice(0, 3).entries()) rows[0][2 + i] = point;
+    }
+    if (index === 2) {
+      rows[0][0] = "제품 특장점";
+      strengths.slice(0, 3).forEach((point, i) => {
+        const separator = point.indexOf("|");
+        if (separator < 0) {
+          rows[[...point].length > 10 ? 1 : 0][2 + i] = point;
+        } else {
+          rows[0][2 + i] = point.slice(0, separator).trim();
+          rows[1][2 + i] = point.slice(separator + 1).trim();
+        }
+      });
     }
     if (index === 5) reviews.slice(0, count).forEach((review, i) => { rows[i][2] = review; });
     return { name, headers, rows };
