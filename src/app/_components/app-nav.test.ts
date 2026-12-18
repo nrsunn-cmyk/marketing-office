@@ -59,10 +59,11 @@ it("ADMIN-NAV-IDENTITY-01: 관리자에게만 「설정」 왼쪽에 「관리�
   expect(html.indexOf("<strong>관리자</strong>")).toBeLessThan(html.lastIndexOf('href="/settings"'));
 });
 
-it("관리자 머리글용 나다움 로고와 배지는 관리자 홈에 연결한다", async () => {
+it("관리자 머리글은 로고 없이 관리자 콘솔 배지로 홈에 연결한다", async () => {
   vi.mocked(isAdmin).mockResolvedValue(true);
   const html = await renderNav();
-  expect(html).toMatch(/href="\/admin"[^>]*>.*?nadaum-logo\.svg.*?관리자 콘솔<\/span><\/a>/);
+  expect(html).not.toContain("nadaum-logo.svg");
+  expect(html).toMatch(/href="\/admin"[^>]*><span[^>]*>관리자 콘솔<\/span><\/a>/);
   expect(html).toContain("마케팅 업무실");
 });
 
