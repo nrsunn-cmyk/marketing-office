@@ -93,6 +93,27 @@ describe("collectDeckImages", () => {
     }
   });
 
+  it("decodeDeckImage 결과를 그대로 씀: EXIF 6 은 회전 뒤 800x1200, WebP 는 변환 뒤 실제 치수와 같음", async () => {
+    const { decodeDeckImage } = await import("./deck-image-decode");
+    const exif6 = new Uint8Array(await sharp({ create: { width: 1200, height: 800, channels: 3, background: { r: 1, g: 2, b: 3 } } }).withMetadata({ orientation: 6 }).jpeg().toBuffer());
+    const webpAlpha = new Uint8Array(await sharp({ create: { width: 1600, height: 900, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 0.5 } } }).webp().toBuffer());
+    const webpPlain = new Uint8Array(await sharp({ create: { width: 1280, height: 720, channels: 3, background: { r: 20, g: 30, b: 40 } } }).webp().toBuffer());
+    const files: Array<[string, Uint8Array]> = [["a.jpg", exif6], ["b.webp", webpAlpha], ["c.webp", webpPlain]];
+    const r = await collectDeckImages([null, ...files.map(([fileName, b]) => ({ fileName, load: async () => b }))], { maxTotalBytes: BIG });
+    if (!r.ok) throw new Error(r.message);
+    const want = [["image/jpeg", 800, 1200], ["image/png", 1600, 900], ["image/jpeg", 1280, 720]];
+    for (const [k, [fileName, b]] of files.entries()) {
+      const img = r.images[k + 1]!;
+      const direct = await decodeDeckImage(fileName, b);
+      if (!direct.ok) throw new Error(direct.message);
+      expect([img.mime, img.width, img.height], fileName).toEqual(want[k]);
+      expect([img.mime, img.width, img.height], fileName).toEqual([direct.mime, direct.width, direct.height]);
+      expect(img.bytes.length, fileName).toBe(direct.bytes.length);
+      const meta = await sharp(img.bytes).metadata();
+      expect([`image/${meta.format}`, meta.width, meta.height, meta.orientation], fileName).toEqual([img.mime, img.width, img.height, undefined]);
+    }
+  });
+
   it("결과 images 를 buildPptx 에 그대로 넘기면 그림이 들어감", async () => {
     const r = await collectDeckImages([null, { fileName: "a.png", load: async () => png(1200, 800) }, null, { fileName: "b.jpg", load: async () => jpg(800, 1200) }], { maxTotalBytes: BIG });
     if (!r.ok) throw new Error(r.message);
