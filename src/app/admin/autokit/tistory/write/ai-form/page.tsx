@@ -484,8 +484,9 @@ function AiFormPageInner() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* 글 분위기 */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700">글 분위기 (Tone)</label>
+                <label htmlFor="tistory-tone" className="text-xs font-bold text-slate-700">글 분위기 (Tone)</label>
                 <select
+                  id="tistory-tone"
                   value={tone}
                   onChange={(e) => setTone(e.target.value)}
                   style={{ color: '#000000', backgroundColor: '#ffffff', border: '1.5px solid #cbd5e1' }}
@@ -537,10 +538,11 @@ function AiFormPageInner() {
             {/* 분량 선택 */}
             <div className="space-y-2">
               <div className="flex justify-between items-center text-xs font-bold text-slate-700">
-                <span>원하는 분량 (단어 수)</span>
+                <label htmlFor="tistory-word-count">원하는 분량 (단어 수)</label>
                 <span className="text-indigo-600">{targetWordCount.toLocaleString()} 단어</span>
               </div>
               <input
+                id="tistory-word-count"
                 type="range"
                 min={500}
                 max={2000}
