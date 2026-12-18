@@ -42,6 +42,9 @@
 .muted {
   color: var(--cp-muted);
 }
+.surface > .muted {
+  color: var(--text-muted-strong);
+}
 .meta {
   color: var(--cp-meta);
   font-size: var(--font-size-sm);

@@ -168,7 +168,7 @@ test("자동화 도구 8종은 전체 메뉴 아래에 본문 폭을 확보한�
   test.setTimeout(240_000);
   await signIn(page, baseURL!);
   const routes = ["threads/posts/new", "insta/posts/new", "wordpress/write", "image/analyze",
-    "video/analyze", "blog/write/ai-form", "tistory/write/ai-form", "audio"];
+    "video/analyze", "blog/write/ai-form", "tistory/write/ai-form", "audio", "audio/guide"];
   for (const route of routes) {
     await page.goto(`/admin/autokit/${route}`);
     const body = page.locator("main:visible > .autokit > div:last-child");
