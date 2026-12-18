@@ -1,0 +1,227 @@
+import { inflateRawSync } from "node:zlib";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
+import { validateStoryboardManifest, type StoryboardImageRef } from "@/features/agency-video/storyboard-manifest";
+import { buildStoryboardSlides, type StoryboardSlides } from "@/features/agency-video/storyboard-slides";
+import { estLines, layoutStoryboardSlide, mix, onDark, storyboardBackgrounds, storyboardTheme, STORYBOARD_LAYOUT_LIMITS, type LayoutWarning } from "./storyboard-layout";
+import { buildStoryboardMedia } from "./storyboard-media";
+import { buildStoryboardPptx } from "./storyboard-pptx";
+
+vi.mock("server-only", () => ({}));
+const { collectStoryboardImages } = await import("@/features/agency-video/storyboard-images");
+
+/** AGENCY-P3-STORYBOARD-LAYOUT-01: 기대값은 원본 build_deck.py 함수로 직접 계산한 값(scratchpad orig_calc.py) */
+const C = { confirmedBy: "11111111-2222-4333-8444-555555555555", confirmedAt: "2026-12-18T10:00:00+09:00" };
+const u = (s: string) => ({ origin: "user" as const, text: s, original: s });
+const id = (n: number) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, "0")}`;
+const ref = (n: number) => ({ assetId: id(n), versionNo: 1, confirmation: C });
+const LONG = "아주 긴 캡션 ".repeat(30);
+
+function manifest(o: { sceneFit?: "contain" | "cover"; subtitle?: string; tagline?: string; titleKr?: string; closing?: { headline?: string; body?: string }; logo?: boolean } = {}) {
+  const r = validateStoryboardManifest({
+    meta: { client: u("나다움 <브랜드> & 리뉴얼"), project: u("Spring Campaign 2026 — 봄"), date: u("2026. 12. 18"), subtitle: o.subtitle ? u(o.subtitle) : null },
+    brand: { primary: "#0B3D91", accent: "#E4572E", scene_fit: o.sceneFit ?? null, logo: o.logo === false ? null : ref(9), logo_on_dark: o.logo === false ? null : ref(8) },
+    brief: { background: [u("배경")], objectives: [u("목표")], target: [u("대상")], key_points: [u("지킬 것")] },
+    concepts: [
+      {
+        id: "A",
+        plannedSceneNos: [1, 12],
+        images: [{ ...ref(1), sceneNo: 1 }, { ...ref(2), sceneNo: 12 }],
+        captions: [
+          { sceneNo: 1, title: u("첫 장면 <열기>"), caption: u("캡션 & 설명") },
+          { sceneNo: 12, title: null, caption: u(LONG) },
+        ],
+        title_en: u("Bloom"),
+        title_kr: o.titleKr ? u(o.titleKr) : null,
+        tagline: o.tagline ? u(o.tagline) : null,
+        project_brief: { key_points: [{ title: u("포인트"), body: u("본문") }] },
+        key_concepts: [{ name: u("이름"), body: u("본문") }],
+      },
+    ],
+    closing: o.closing ? { headline: o.closing.headline ? u(o.closing.headline) : null, body: o.closing.body ? u(o.closing.body) : null } : null,
+  });
+  expect(r.errors).toEqual([]);
+  return r;
+}
+
+async function load(r: StoryboardImageRef) {
+  const n = Number(r.assetId.slice(-2));
+  // 씬 1: 가로 1920x1080, 씬 12: 세로 1080x1920, 로고: 400x100(4:1) PNG
+  const [w, h] = n === 1 ? [1920, 1080] : n === 2 ? [1080, 1920] : [400, 100];
+  const img = sharp({ create: { width: w, height: h, channels: 3, background: { r: n * 20, g: 40, b: 90 } } });
+  return { fileName: n >= 8 ? "logo.png" : "a.jpg", bytes: new Uint8Array(await (n >= 8 ? img.png() : img.jpeg()).toBuffer()) };
+}
+
+const FOUR = new Set(["cover", "section", "scene", "closing"]);
+/** 1차 지원 4종만 남긴 덱(수집·연결·배치·조립을 실제로 다 거친다) */
+async function assemble(m: ReturnType<typeof manifest>) {
+  const all = buildStoryboardSlides(m);
+  const deck: StoryboardSlides = { ...all, slides: all.slides.filter((s) => FOUR.has(s.kind)), slideCount: all.slides.filter((s) => FOUR.has(s.kind)).length };
+  const backgrounds = storyboardBackgrounds(deck);
+  const images = await collectStoryboardImages(deck, load, { maxTotalBytes: 1e9, backgrounds });
+  if (!images.ok) throw new Error(images.message);
+  const media = buildStoryboardMedia({ deck, images, backgrounds });
+  const theme = storyboardTheme(m.manifest!);
+  const warnings: LayoutWarning[] = [];
+  const slides = deck.slides.map((s, i) => layoutStoryboardSlide(s, i, theme, media.slides[i], warnings)!);
+  const bytes = buildStoryboardPptx({ title: "제안서", exportedAt: new Date("2026-12-18T00:00:00Z"), media, slides });
+  return { deck, all, backgrounds, media, slides, warnings, bytes, files: unzip(bytes) };
+}
+
+function unzip(buf: Uint8Array) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const end = buf.length - 22;
+  let p = dv.getUint32(end + 16, true);
+  const out = new Map<string, string>();
+  for (let i = 0; i < dv.getUint16(end + 10, true); i++) {
+    const method = dv.getUint16(p + 10, true);
+    const cs = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true);
+    const off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl));
+    const ln = dv.getUint16(off + 26, true);
+    const raw = buf.subarray(off + 30 + ln, off + 30 + ln + cs);
+    if (!name.startsWith("ppt/media/")) out.set(name, new TextDecoder().decode(method ? inflateRawSync(raw) : raw));
+    p += 46 + nl;
+  }
+  return out;
+}
+/** 슬라이드 XML 의 도형을 순서대로: 이름·상자·글·색·크기·정렬 */
+function shapesOf(xml: string) {
+  return [...xml.matchAll(/<p:(sp|pic)>(.*?)<\/p:\1>/g)].map(([, kind, body]) => {
+    const n = /<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(body)!;
+    return {
+      kind,
+      box: [+n[1], +n[2], +n[3], +n[4]],
+      text: [...body.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((x) => x[1]).join("\n"),
+      color: /<a:rPr[^>]*>(?:<a:solidFill>)?<a:srgbClr val="([0-9A-F]{6})"/.exec(body)?.[1] ?? /<a:solidFill><a:srgbClr val="([0-9A-F]{6})"/.exec(body)?.[1] ?? null,
+      sz: /<a:rPr[^>]* sz="(\d+)"/.exec(body)?.[1] ?? null,
+      bold: /<a:rPr[^>]* b="1"/.test(body),
+      anchor: /anchor="(\w+)"/.exec(body)?.[1] ?? null,
+      crop: /<a:srcRect[^>]*\/>/.exec(body)?.[0] ?? null,
+    };
+  });
+}
+const E = (inch: number) => Math.round(inch * 914400);
+const bgOf = (xml: string) => /<p:bg><p:bgPr><a:solidFill><a:srgbClr val="([0-9A-F]{6})"/.exec(xml)![1];
+
+describe("원본 계산 이식(build_deck.py 와 같은 값)", () => {
+  it("mix·on_dark: 원본 to_hex(int 버림) 결과와 같음", () => {
+    expect(mix("#0B3D91", "#ffffff", 0.85)).toBe("DAE1EE");
+    expect(mix("#0B3D91", "#ffffff", 0.6)).toBe("9DB1D3");
+    expect(mix("#0B3D91", "#ffffff", 0.55)).toBe("91A7CD");
+    expect(mix("#0B3D91", "#ffffff", 0.8)).toBe("CED8E9");
+    expect(mix("#1C1C1E", "#FFFFFF", 0.55)).toBe("989899");
+    expect([onDark("#E4572E"), onDark("#0B3D91"), onDark("#FFD400")]).toEqual(["F0A28C", "7894C2", "FFD400"]);
+  });
+  it("est_lines: 한글·영문·긴 글 줄 수가 원본과 같음", () => {
+    expect(estLines("나다움 브랜드 리뉴얼 캠페인", 48, 11.933)).toBe(1);
+    expect(estLines("Spring Campaign 2026 — 봄", 28, 11.933)).toBe(1);
+    expect(estLines(LONG, 13, 5.833)).toBe(6);
+    expect(estLines("ABCdef 123 !!", 12, 2.0)).toBe(1);
+  });
+  it("배경: 원본 new_slide(dark) 와 같게 표지·섹션·키 컨셉·마무리만 어두움", () => {
+    const all = buildStoryboardSlides(manifest());
+    expect(all.slides.map((s, i) => `${s.kind}:${storyboardBackgrounds(all)[i]}`)).toEqual([
+      "cover:dark", "brief:light", "section:dark", "projectBrief:light", "keyConcept:dark", "scene:light", "scene:light", "summary:light", "closing:dark",
+    ]);
+  });
+});
+
+describe("표지·섹션·씬·마무리 배치(원본 좌표·색·문구·로고)", () => {
+  it("실제 조립: 좌표·색·크기·굵기·정렬·배경·로고·원문 그대로, 씬에는 로고 없음", async () => {
+    const m = manifest({ titleKr: "피어나는 봄", tagline: "봄을 여는 한 장면", closing: { body: "다음 단계 안내" } });
+    const { deck, files, warnings } = await assemble(m);
+    expect(deck.slides.map((s) => s.kind)).toEqual(["cover", "section", "scene", "scene", "closing"]);
+    const xml = (i: number) => files.get(`ppt/slides/slide${i + 1}.xml`)!;
+
+    // 표지(s_cover)
+    expect(bgOf(xml(0))).toBe("0B3D91");
+    const cover = shapesOf(xml(0));
+    expect(cover.map((s) => [s.text, s.box, s.color, s.sz, s.bold, s.anchor])).toEqual([
+      ["나다움 &lt;브랜드&gt; &amp; 리뉴얼", [E(0.7), E(2.3), E(11.933), E(1.4)], "FFFFFF", "4800", true, "b"],
+      ["Spring Campaign 2026 — 봄", [E(0.7), E(3.85), E(11.933), E(0.8)], "DAE1EE", "2800", false, "t"],
+      ["AI VIDEO KEY VISUAL", [E(0.7), E(4.75), E(11.933), E(0.4)], "F0A28C", "1400", true, "t"],
+      ["2026. 12. 18", [E(0.7), E(6.6), E(11.933), E(0.4)], "9DB1D3", "1200", false, "t"],
+      ["", [E(13.333 - 0.7 - 1.6), E(7.5 - 0.35 - 0.4), E(1.6), E(0.4)], null, null, false, null],
+    ]);
+    expect(cover[4].kind).toBe("pic");
+
+    // 섹션(s_section)
+    expect(bgOf(xml(1))).toBe("0B3D91");
+    expect(shapesOf(xml(1)).map((s) => [s.text, s.box[1], s.color, s.sz])).toEqual([
+      ["A. Bloom", E(4.1), "FFFFFF", "4400"],
+      ["피어나는 봄", E(5.4), "CED8E9", "2000"],
+      ["봄을 여는 한 장면", E(6.6), "91A7CD", "1200"],
+      ["", E(6.75), null, null],
+    ]);
+
+    // 씬(s_scene): eyebrow 대문자 accent, SCENE #01, 제목 muted, 캡션 가운데, ink 바탕 + contain 그림, 로고 없음
+    expect(bgOf(xml(2))).toBe("FFFFFF");
+    const s1 = shapesOf(xml(2));
+    expect(s1.map((s) => [s.kind, s.text, s.color, s.sz])).toEqual([
+      ["sp", "A. BLOOM", "E4572E", "1100"],
+      ["sp", "SCENE #01", "1C1C1E", "2400"],
+      ["sp", "첫 장면 &lt;열기&gt;", "989899", "1200"],
+      ["sp", "캡션 &amp; 설명", "1C1C1E", "1300"],
+      ["sp", "", "1C1C1E", null],
+      ["pic", "", null, null],
+    ]);
+    expect(s1[3].box).toEqual([E(6.8), E(0.22), E(13.333 - 6.8 - 0.7), E(1.05)]);
+    expect(s1[3].anchor).toBe("ctr");
+    expect(s1[4].box).toEqual([0, E(1.35), E(13.333), E(7.5 - 1.35)]);
+    expect(s1[5].crop).toBeNull(); // 기본 scene_fit contain
+    const ratio = s1[5].box[2] / s1[5].box[3];
+    expect(Math.abs(ratio - 16 / 9)).toBeLessThan(1e-4);
+    expect(files.get("ppt/slides/_rels/slide3.xml.rels")!.match(/\/image"/g)).toHaveLength(1);
+
+    // 씬 12: 번호 두 자리, 제목 없음, 긴 캡션은 12pt 까지만 줄이고 경고
+    const s12 = shapesOf(xml(3));
+    expect(s12[1].text).toBe("SCENE #12");
+    expect(s12.length).toBe(5);
+    expect(s12[2].sz).toBe("1200");
+    // 긴 글은 줄여 쓰지 않고 확정 원문 그대로(잘림 없음)
+    const cap = (deck.slides[3] as { caption: string }).caption;
+    expect(cap.length).toBeGreaterThanOrEqual(LONG.trim().length);
+    expect(s12[2].text).toBe(cap);
+    expect(warnings).toEqual([{ slide: 4, message: "A 씬 12 캡션: 글자 크기를 12pt까지 줄여도 박스를 넘칠 수 있습니다 — 문구를 줄이거나 항목을 나눠 주세요" }]);
+
+    // 마무리(s_closing): 기본 제목 Next Step, 본문, 날짜, 어두운 판 로고
+    expect(bgOf(xml(4))).toBe("0B3D91");
+    expect(shapesOf(xml(4)).map((s) => [s.kind, s.text, s.box[1], s.color, s.sz])).toEqual([
+      ["sp", "Next Step", E(2.8), "FFFFFF", "4000"],
+      ["sp", "다음 단계 안내", E(4.2), "CED8E9", "1600"],
+      ["sp", "2026. 12. 18", E(6.6), "91A7CD", "1200"],
+      ["pic", "", E(6.75), null, null],
+    ]);
+    // 어두운 장 로고는 logo_on_dark(자산 8) 파일
+    const darkLogo = files.get("ppt/slides/_rels/slide1.xml.rels")!.match(/media\/image\d+\.png/)![0];
+    expect(files.get("ppt/slides/_rels/slide5.xml.rels")).toContain(darkLogo);
+  });
+
+  it("scene_fit cover 는 가운데 자르기, 부제·제목 값은 원문 그대로, 로고 없으면 생략", async () => {
+    const { files } = await assemble(manifest({ sceneFit: "cover", subtitle: "KEY VISUAL <v2>", closing: { headline: "함께 만들어요" }, logo: false }));
+    const pic = shapesOf(files.get("ppt/slides/slide3.xml")!).find((s) => s.kind === "pic")!;
+    expect(pic.box).toEqual([0, E(1.35), E(13.333), E(6.15)]);
+    expect(pic.crop).toMatch(/^<a:srcRect t="\d+" b="\d+"\/>$/);
+    const portrait = shapesOf(files.get("ppt/slides/slide4.xml")!).find((s) => s.kind === "pic")!;
+    expect(portrait.crop).toMatch(/^<a:srcRect t="\d+" b="\d+"\/>$/);
+    expect(shapesOf(files.get("ppt/slides/slide1.xml")!).map((s) => s.text)).toContain("KEY VISUAL &lt;v2&gt;");
+    expect(shapesOf(files.get("ppt/slides/slide5.xml")!)[0].text).toBe("함께 만들어요");
+    for (const i of [1, 2, 5]) expect(files.get(`ppt/slides/slide${i}.xml`)).not.toContain("<p:pic>");
+  });
+
+  it("지원 안 하는 장은 null(2차 대상), 제약 목록을 함께 알림, 같은 입력이면 같은 바이트", async () => {
+    const m = manifest();
+    const all = buildStoryboardSlides(m);
+    const theme = storyboardTheme(m.manifest!);
+    const empty = { images: [], logo: null, rels: [] };
+    const kinds = all.slides.filter((s) => s.kind !== "scene" && layoutStoryboardSlide(s, 0, theme, empty, []) === null).map((s) => s.kind);
+    expect(kinds).toEqual(["brief", "projectBrief", "keyConcept", "summary"]);
+    expect(() => layoutStoryboardSlide(all.slides.find((s) => s.kind === "scene")!, 5, theme, empty, [])).toThrow(/씬 그림이 없습니다/);
+    expect(STORYBOARD_LAYOUT_LIMITS.length).toBeGreaterThan(0);
+    const a = await assemble(m);
+    const b = await assemble(m);
+    expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+  });
+});
