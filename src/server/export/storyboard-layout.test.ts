@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { validateStoryboardManifest, type StoryboardImageRef } from "@/features/agency-video/storyboard-manifest";
 import { buildStoryboardSlides, type StoryboardSlides } from "@/features/agency-video/storyboard-slides";
-import { charW, estLines, layoutStoryboardSlide, mix, onDark, storyboardBackgrounds, storyboardTheme, STORYBOARD_LAYOUT_LIMITS, type LayoutWarning } from "./storyboard-layout";
+import { charW, estLines, gridLayout, layoutStoryboardSlide, medianAspect, mix, onDark, storyboardBackgrounds, storyboardTheme, STORYBOARD_LAYOUT_LIMITS, type LayoutWarning } from "./storyboard-layout";
 import { buildStoryboardMedia } from "./storyboard-media";
 import { buildStoryboardPptx } from "./storyboard-pptx";
 
@@ -44,10 +44,13 @@ function manifest(o: { sceneFit?: "contain" | "cover"; subtitle?: string; taglin
   return r;
 }
 
+/** 자산 번호별 그림 크기: 1 가로, 2 세로, 8·9 로고(4:1), 10 이상은 네 가지 비율을 돌아가며 */
+const sizeOf = (n: number): [number, number] =>
+  n === 1 ? [1920, 1080] : n === 2 ? [1080, 1920] : n === 8 || n === 9 ? [400, 100] : ([[1600, 900], [900, 1600], [1200, 1200], [1500, 1000]] as const)[n % 4].slice() as [number, number];
 async function load(r: StoryboardImageRef) {
   const n = Number(r.assetId.slice(-2));
   // 씬 1: 가로 1920x1080, 씬 12: 세로 1080x1920, 로고: 400x100(4:1) PNG
-  const [w, h] = n === 1 ? [1920, 1080] : n === 2 ? [1080, 1920] : [400, 100];
+  const [w, h] = sizeOf(n);
   const img = sharp({ create: { width: w, height: h, channels: 3, background: { r: n * 20, g: 40, b: 90 } } });
   return { fileName: n >= 8 ? "logo.png" : "a.jpg", bytes: new Uint8Array(await (n >= 8 ? img.png() : img.jpeg()).toBuffer()) };
 }
@@ -272,13 +275,11 @@ describe("표지·섹션·씬·마무리 배치(원본 좌표·색·문구·로�
     for (const i of [1, 2, 5]) expect(files.get(`ppt/slides/slide${i}.xml`)).not.toContain("<p:pic>");
   });
 
-  it("지원 안 하는 장은 null(2차 대상), 제약 목록을 함께 알림, 같은 입력이면 같은 바이트", async () => {
+  it("그림 없는 media 로 그림 장을 배치하면 거절, 원본과 다르게 한 점은 목록으로 알림, 같은 입력이면 같은 바이트", async () => {
     const m = manifest();
     const all = buildStoryboardSlides(m);
     const theme = storyboardTheme(m.manifest!);
     const empty = { images: [], logo: null, rels: [] };
-    const kinds = all.slides.filter((s) => s.kind !== "scene" && layoutStoryboardSlide(s, 0, theme, empty, []) === null).map((s) => s.kind);
-    expect(kinds).toEqual(["brief", "projectBrief", "keyConcept", "summary"]);
     expect(() => layoutStoryboardSlide(all.slides.find((s) => s.kind === "scene")!, 5, theme, empty, [])).toThrow(/씬 그림이 없습니다/);
     expect(STORYBOARD_LAYOUT_LIMITS.length).toBeGreaterThan(0);
     const a = await assemble(m);
@@ -293,5 +294,120 @@ describe("브랜드 글꼴", () => {
     expect(storyboardTheme(base).font).toEqual({ latin: "Pretendard", ea: "Pretendard" });
     expect(storyboardTheme({ ...base, brand: { ...base.brand, fontKr: "Noto Sans KR" } }).font).toEqual({ latin: "Noto Sans KR", ea: "Noto Sans KR" });
     expect(storyboardTheme({ ...base, brand: { ...base.brand, fontKr: "Noto Sans KR", fontEn: "Inter" } }).font).toEqual({ latin: "Inter", ea: "Noto Sans KR" });
+  });
+});
+
+/** 10종 전체: 프로젝트 브리프(소개·색 견본)·무드보드·키 컨셉 3개·스토리라인(그림 없는 단계)·씬 N·요약 */
+function fullManifest(scenes: number) {
+  const nos = Array.from({ length: scenes }, (_, i) => i + 1);
+  const r = validateStoryboardManifest({
+    meta: { client: u("나다움"), project: u("봄 캠페인"), date: u("2026. 12. 18") },
+    brand: { primary: "#0B3D91", accent: "#E4572E", logo: ref(9), logo_on_dark: ref(8) },
+    brief: { background: [u("시장 배경"), u("경쟁 상황")], objectives: [u("인지도")], target: [u("20대")], key_points: [u("밝은 톤"), u("짧은 컷")] },
+    concepts: [
+      {
+        id: "A",
+        plannedSceneNos: nos,
+        images: nos.map((no) => ({ ...ref(20 + no), sceneNo: no })),
+        captions: nos.map((no) => ({ sceneNo: no, title: u(`장면 ${no}`), caption: u(`캡션 ${no}`) })),
+        title_en: u("Bloom"),
+        title_kr: u("피어나는 봄"),
+        project_brief: { intro: u("봄의 시작을 알리는 캠페인"), palette: ["#FF0000", "#00AA00", "#0000FF"], key_points: [{ title: u("하나"), body: u("본문 하나") }, { title: u("둘"), body: u("본문 둘") }, { title: u("셋"), body: u("본문 셋") }] },
+        key_concepts: [{ name: u("빛"), body: u("밝은 빛") }, { name: u("바람"), body: u(LONG) }, { name: u("꽃"), body: u("꽃잎") }],
+        moodboard: { caption: u("봄의 색"), images: [ref(10), ref(11), ref(12)] },
+        storyline: [{ label: u("도입"), text: u("시작"), image: ref(13) }, { text: u("전개"), image: null }, { text: u("마무리"), image: ref(14) }],
+      },
+    ],
+    closing: { headline: u("감사합니다"), body: u("다음 단계") },
+  });
+  expect(r.errors).toEqual([]);
+  return r;
+}
+async function assembleAll(m: ReturnType<typeof fullManifest>) {
+  const deck = buildStoryboardSlides(m);
+  const backgrounds = storyboardBackgrounds(deck);
+  const images = await collectStoryboardImages(deck, load, { maxTotalBytes: 1e9, backgrounds });
+  if (!images.ok) throw new Error(images.message);
+  const media = buildStoryboardMedia({ deck, images, backgrounds });
+  const theme = storyboardTheme(m.manifest!);
+  const warnings: LayoutWarning[] = [];
+  const slides = deck.slides.map((s, i) => layoutStoryboardSlide(s, i, theme, media.slides[i], warnings));
+  const bytes = buildStoryboardPptx({ title: "제안서", exportedAt: new Date("2026-12-18T00:00:00Z"), media, slides });
+  return { deck, media, warnings, bytes, files: unzip(bytes) };
+}
+
+describe("원본 10종 전체 조립", () => {
+  it("장 순서·푸터 6종·키 컨셉 어두운 로고·빈 스토리라인 단계·요약 12장씩 나눈 장별 격자·긴 글 경고", async () => {
+    const { deck, media, warnings, files } = await assembleAll(fullManifest(13));
+    const kinds = deck.slides.map((s) => s.kind);
+    expect(kinds).toEqual(["cover", "brief", "section", "projectBrief", "moodboard", "keyConcept", "storyline", ...Array(13).fill("scene"), "summary", "summary", "closing"]);
+    const xml = (i: number) => files.get(`ppt/slides/slide${i + 1}.xml`)!;
+    const at = (k: string, n = 0) => kinds.map((x, i) => (x === k ? i : -1)).filter((i) => i >= 0)[n];
+
+    // 푸터: 브리프·프로젝트 브리프·무드보드·키 컨셉·스토리라인·요약에만(원본 footer 호출 장)
+    const FOOT = "나다움  ·  봄 캠페인";
+    kinds.forEach((k, i) => expect(xml(i).includes(FOOT), `${i + 1} ${k}`).toBe(["brief", "projectBrief", "moodboard", "keyConcept", "storyline", "summary"].includes(k)));
+    const foot = shapesOf(xml(at("brief"))).find((s) => s.text === FOOT)!;
+    expect([foot.box, foot.color, foot.sz]).toEqual([[E(0.7), E(7.05), E(8), E(0.25)], mix("#FFFFFF", "#1C1C1E", 0.5), "1000"]);
+    expect(shapesOf(xml(at("keyConcept"))).find((s) => s.text === FOOT)!.color).toBe(mix("#0B3D91", "#ffffff", 0.55));
+
+    // 로고: 씬 외 모든 장, 키 컨셉은 어두운 판(표지와 같은 파일), 브리프는 밝은 판
+    const logoFile = (i: number) => files.get(`ppt/slides/_rels/slide${i + 1}.xml.rels`)!.match(/media\/image\d+\.png/g) ?? [];
+    expect(logoFile(at("keyConcept"))).toEqual(logoFile(0));
+    expect(logoFile(at("brief"))).not.toEqual(logoFile(0));
+    for (let n = 0; n < 13; n++) expect(media.slides[at("scene", n)].logo, `씬 ${n + 1}`).toBeNull();
+
+    // 브리프: 4줄 구분선(line 색)·라벨·• 항목
+    const brief = shapesOf(xml(at("brief")));
+    expect(brief.filter((s) => s.kind === "sp" && s.text === "" && s.color === mix("#1C1C1E", "#FFFFFF", 0.82)).map((s) => s.box[1])).toEqual([2.2, 3.32, 4.44, 5.56].map(E));
+    expect(brief.map((s) => s.text)).toEqual(expect.arrayContaining(["BRIEF", "봄 캠페인 프로젝트 브리프", "Background", "Key Point", "•  시장 배경\n•  경쟁 상황"]));
+
+    // 프로젝트 브리프: 색 견본 3개(테두리), 둥근 카드 3개
+    const pbXml = xml(at("projectBrief"));
+    expect(pbXml.match(/<a:ln w="9525">/g)).toHaveLength(3);
+    expect(pbXml.match(/prst="roundRect"/g)).toHaveLength(3);
+    expect(shapesOf(pbXml).map((s) => s.text)).toEqual(expect.arrayContaining(["A. BLOOM", "PROJECT\nBRIEF", "봄의 시작을 알리는 캠페인", "01", "02", "03", "하나", "본문 셋"]));
+
+    // 스토리라인: 그림 2장(빈 단계 건너뜀), 라벨 기본값 02·03, 글 위치는 단계마다 그대로
+    const st = shapesOf(xml(at("storyline")));
+    expect(st.filter((s) => s.kind === "pic")).toHaveLength(2 + 1); // 그림 2 + 로고
+    expect(st.filter((s) => ["도입", "02", "03"].includes(s.text)).map((s) => s.box[1])).toEqual([E(5.55), E(5.55), E(5.55)]);
+    expect(media.slides[at("storyline")].images.map((p) => p !== null)).toEqual([true, false, true]);
+
+    // 요약: 13씬 → 12 + 1, 장마다 격자를 다시 계산, 칸은 영역 안
+    const pics = (i: number) => shapesOf(xml(i)).filter((s) => s.kind === "pic" && s.box[3] > E(0.5));
+    expect([pics(at("summary", 0)).length, pics(at("summary", 1)).length]).toEqual([12, 1]);
+    for (const n of [0, 1]) {
+      for (const p of pics(at("summary", n))) {
+        expect(p.box[0]).toBeGreaterThanOrEqual(E(4.5) - 2);
+        expect(p.box[0] + p.box[2]).toBeLessThanOrEqual(E(13.333 - 0.7) + 2);
+        expect(p.box[1] + p.box[3]).toBeLessThanOrEqual(E(0.6 + 7.5 - 1.7) + 2);
+        expect(p.crop === null || /srcRect/.test(p.crop)).toBe(true);
+      }
+      expect(shapesOf(xml(at("summary", n))).map((s) => s.text)).toEqual(expect.arrayContaining(["SUMMARY", "피어나는 봄"]));
+    }
+
+    // 긴 글 경고(키 컨셉 2번 본문), 글은 그대로
+    expect(warnings.map((w) => w.message)).toContain("A 키 컨셉 2번 본문: 글자 크기를 12pt까지 줄여도 박스를 넘칠 수 있습니다 — 문구를 줄이거나 항목을 나눠 주세요");
+    expect(xml(at("keyConcept"))).toContain(LONG.trim().slice(0, 20));
+  });
+
+  it("격자: 원본 grid_layout·median_aspect 와 같은 계산", () => {
+    // 원본 grid_layout 실행값(소수 9자리 반올림)
+    const g = (n: number, gap: number, asp: number) => gridLayout(n, 4.5, 0.6, 13.333 - 4.5 - 0.7, 7.5 - 1.7, gap, asp).map((c) => c.map((v) => Math.round(v * 1e9) / 1e9));
+    expect(g(3, 0.14, 1.5)).toEqual([[4.5, 0.765666667, 3.9965, 2.664333333], [8.6365, 0.765666667, 3.9965, 2.664333333], [4.5, 3.57, 3.9965, 2.664333333]]);
+    expect(g(1, 0.12, 16 / 9)).toEqual([[4.5, 1.21259375, 8.133, 4.5748125]]);
+    expect(g(5, 0.12, 1)).toEqual([[4.5, 0.809, 2.631, 2.631], [7.251, 0.809, 2.631, 2.631], [10.002, 0.809, 2.631, 2.631], [4.5, 3.56, 2.631, 2.631], [7.251, 3.56, 2.631, 2.631]]);
+    const twelve = g(12, 0.12, 16 / 9);
+    expect([twelve[0], twelve[11]]).toEqual([[4.819833333, 0.6, 2.417777778, 1.36], [9.895388889, 5.04, 2.417777778, 1.36]]);
+    expect(medianAspect([{ width: 1600, height: 900 }, { width: 900, height: 1600 }, { width: 1200, height: 1200 }], 1.5)).toBe(1);
+    expect(medianAspect([{ width: 4000, height: 1000 }], 1.5)).toBe(16 / 9);
+    expect(medianAspect([null], 1.5)).toBe(1.5);
+  });
+
+  it("같은 입력이면 같은 바이트", async () => {
+    const a = await assembleAll(fullManifest(3));
+    const b = await assembleAll(fullManifest(3));
+    expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
   });
 });
