@@ -1,4 +1,4 @@
-/* ADM-C2 1안 AI 사용 구역(관리자 전용, 관리자는 늘 다크 .theme). 명세 3절. 숫자는 tabular-nums */
+/* ADM-C2 1안 AI 사용 구역(관리자 전용). 명세 3절. 숫자는 tabular-nums */
 
 .kpis {
   list-style: none;
@@ -27,7 +27,7 @@
 .kpiNote,
 .sub,
 .detail {
-  color: var(--text-muted);
+  color: var(--text-muted-strong);
   font-size: var(--font-size-sm);
 }
 
@@ -159,18 +159,18 @@
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  color: #f0abfc;
-  background: rgba(217, 70, 239, 0.14);
+  color: var(--info-text);
+  background: var(--info-bg);
 }
 
 .badgeErr {
-  color: #fca5a5;
-  background: rgba(220, 38, 38, 0.16);
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .badgeWarn {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.14);
+  color: var(--warning-text);
+  background: var(--warning-bg);
 }
 
 .badges {
