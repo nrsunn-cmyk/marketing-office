@@ -73,6 +73,7 @@ export type StoryboardIssueCode =
   | "LIST_TOO_MANY"
   | "LIST_LONG"
   | "FLAG_MISMATCH"
+  | "SUMMARY_SPLIT"
   | "SCENE_TITLE_EMPTY";
 
 export interface StoryboardIssue {
@@ -278,6 +279,14 @@ export function validateStoryboardManifest(raw: unknown): StoryboardManifestResu
   });
   errors.push(...deck.errors);
   warnings.push(...deck.warnings);
+  // 입력 장 수는 기존 기준을 유지하고, 실제 추가 장 수는 슬라이드 구성 단계에서 계산한다.
+  for (const [i, concept] of deck.concepts.entries()) {
+    const { id, summaryImages } = details[i].out;
+    if (summaryImages === null && concept.scenes.length > L.gridImagesMax) {
+      const pages = Math.ceil(concept.scenes.length / L.gridImagesMax);
+      warn("SUMMARY_SPLIT", `${id}.summary`, `씬 이미지 ${concept.scenes.length}개를 빠짐없이 담기 위해 자동 요약을 ${pages}장으로 나눕니다.`);
+    }
+  }
 
   const ok = errors.length === 0;
   const manifest: StoryboardManifest | null = ok

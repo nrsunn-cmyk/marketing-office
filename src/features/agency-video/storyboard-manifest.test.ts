@@ -34,6 +34,22 @@ const manifest = (o: Record<string, unknown> = {}) => ({
 const codes = (r: ReturnType<typeof validateStoryboardManifest>, kind: "errors" | "warnings" = "errors") => r[kind].map((e) => `${e.code}@${e.where}`);
 
 describe("validateStoryboardManifest", () => {
+  it("자동 요약만 12개 초과 시 컨셉별 분할을 안내하고 모든 씬을 유지한다", () => {
+    const concepts = [
+      concept("A", 12, { summary: undefined }),
+      concept("B", 13, { summary: undefined }),
+      concept("C", 20, { summary: null }),
+      concept("D", 25, { summary: { images: [] } }),
+      concept("E", 13),
+    ];
+    const r = validateStoryboardManifest(manifest({ concepts }));
+    expect(r.ok).toBe(true);
+    const split = r.warnings.filter((w) => w.code === "SUMMARY_SPLIT");
+    expect(split.map((w) => w.where)).toEqual(["B.summary", "C.summary", "D.summary"]);
+    expect(split[2].message).toContain("3장");
+    expect(r.manifest?.concepts.map((c) => c.scenes.length)).toEqual([12, 13, 20, 25, 13]);
+  });
+
   it("정상 입력: 원문 그대로 확정 판, 장 수 = 3 + (4 + 무드보드 + 스토리라인 + 씬)", () => {
     const keep = "  앞뒤 공백 유지 😀  ";
     const r = validateStoryboardManifest(manifest({ meta: { client: u(keep), project: u("봄"), date: u("2026-12-18") } }));
