@@ -11,6 +11,7 @@ vi.mock("@/features/quotes/server", () => ({}));
 it("업무실 접근이 허용되지 않은 관리자는 업무실 조회 없이 계정 관리로 안내한다", async () => {
   vi.mocked(getSessionState).mockResolvedValue({ user: null, suspended: false });
   const html = renderToStaticMarkup(await AdminWorkspaceOverview());
+  expect(html.match(/<h1[^>]*>관리자 대시보드<\/h1>/g)).toHaveLength(1);
   expect(html).toContain('href="/admin?view=accounts"');
   expect(getWorkspace).not.toHaveBeenCalled();
 });
