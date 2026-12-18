@@ -11,14 +11,14 @@ import f from "./funnel.module.css";
 import pb from "./production-brief.module.css";
 import { BriefActionButton } from "./production-brief-buttons";
 import { ProductionBriefEditForm } from "./production-brief-edit-form";
-import { PB_COPY, PRODUCTION_BRIEF_DISPLAY, TEXT_FIELDS, deliverableText, emptyProductionBrief, productionBriefToForm, staleText } from "./production-brief-model";
+import { type DeliverableType, PB_COPY, PRODUCTION_BRIEF_DISPLAY, TEXT_FIELDS, deliverableText, emptyProductionBrief, productionBriefToForm, staleText } from "./production-brief-model";
 
 /**
  * P3A-UI-CONNECT-01 공통 제작 브리프 영역. 전략 작업 상세에서 FunnelSection 아래·DeliveryPanel 위(AGY P3I-HANDOFF.md 1절).
  * 서버: src/features/production-brief(P3A-BACKEND-01) — 프로젝트 단위 목록(보관 안 된 것 10개까지), 만들기는 이 작업의 전략으로.
  * 불러오지 못하면 영역 안에서 알리고 다시 불러오기를 준다(작업 화면의 다른 영역은 그대로).
  */
-export async function ProductionBriefArea({ detail }: { detail: TaskDetail }) {
+export async function ProductionBriefArea({ detail, focus }: { detail: TaskDetail; focus?: DeliverableType }) {
   let board: ProductionBriefBoard | null = null;
   let projectArchived = false;
   try {
@@ -33,6 +33,7 @@ export async function ProductionBriefArea({ detail }: { detail: TaskDetail }) {
   return (
     <ProductionBriefSection
       board={board}
+      focus={focus}
       readOnly={projectArchived || detail.task.status === "cancelled"}
       taskId={detail.task.id}
       strategyArtifactId={detail.artifact?.id ?? null}
@@ -46,10 +47,12 @@ export async function ProductionBriefArea({ detail }: { detail: TaskDetail }) {
  */
 export function ProductionBriefSection({
   board,
+  focus,
   readOnly,
   taskId,
   strategyArtifactId,
 }: {
+  focus?: DeliverableType;
   board: ProductionBriefBoard | null;
   readOnly: boolean;
   taskId: string;
@@ -70,7 +73,7 @@ export function ProductionBriefSection({
       </Shell>
     );
   }
-  const active = board.briefs.filter((b) => !b.archived);
+  const active = board.briefs.filter((b) => !b.archived && (!focus || b.deliverableTypes.includes(focus)));
   const archived = board.briefs.filter((b) => b.archived);
   // 만들기의 바탕 전략(Tester I2·Master): 고를 수 있는 승인 전략이 하나면 자동, 여럿이면 고르는 칸(이 작업의 전략을 기본으로)
   const selectable = board.strategies.filter((s) => s.selectable);
@@ -114,7 +117,7 @@ export function ProductionBriefSection({
             mode="create"
             action={createProductionBriefAction}
             hidden={{ projectId: board.projectId }}
-            initial={emptyProductionBrief()}
+            initial={focus ? { ...emptyProductionBrief(), deliverableTypes: [focus] } : emptyProductionBrief()}
             strategyOptions={strategyOptions}
             defaultStrategyId={defaultStrategyId}
           />

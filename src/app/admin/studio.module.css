@@ -21,7 +21,7 @@
 .bar :focus-visible, .blocks :focus-visible, .context :focus-visible {
   outline:3px solid var(--border-focus); outline-offset:3px;
 }
-:global(body):has(.bar) main:not(:global(.autokit) main) {
+:global(body):has(.bar) main:not(main main) {
   max-width:none !important; min-width:0; padding:clamp(16px,2.2vw,40px);
   font-size:16px; overflow-wrap:anywhere;
 }
@@ -37,7 +37,7 @@
 .blocks :is(h2,h3,h4) { scroll-margin-top:24px; }
 .jumps a { padding:9px 12px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-strong); }
 @media(min-width:961px) {
-  .bar, :global(body):has(.bar) main:not(:global(.autokit) main) {
+  .bar, :global(body):has(.bar) main:not(main main) {
     margin-left:216px; margin-right:0; width:calc(100% - 216px);
   }
   .menu {

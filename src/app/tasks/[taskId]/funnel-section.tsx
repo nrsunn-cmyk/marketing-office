@@ -29,6 +29,7 @@ import { LeadMagnetSection } from "./lead-magnet-section";
 
 /** 카드마다 보여 줄 브리프 목록(P2F-FRONT-01). error = 목록을 못 읽음(보드는 그대로 보인다) */
 interface BriefCtx {
+  studioProject?: string;
   taskId: string;
   list: BriefSummary[];
   error: boolean;
@@ -39,7 +40,7 @@ interface BriefCtx {
  * P2D-FRONT-01 퍼널 보드(전략 작업 화면 아래). 시안: Design/P2-next-concepts/funnel-board.html.
  * 서버: src/features/funnel (P2D-BACKEND-01). 보관한 프로젝트·취소한 작업의 퍼널은 읽기 전용이다(서버도 거절한다).
  */
-export async function FunnelSection({ detail, briefId = null }: { detail: TaskDetail; briefId?: string | null }) {
+export async function FunnelSection({ detail, briefId = null, studio = false }: { studio?: boolean; detail: TaskDetail; briefId?: string | null }) {
   let board: FunnelBoard | null;
   let archived = false;
   try {
@@ -68,10 +69,11 @@ export async function FunnelSection({ detail, briefId = null }: { detail: TaskDe
   const readOnly = archived || cancelled;
 
   // 브리프 목록은 따로 읽는다. 실패해도 보드는 보이고, 카드에 목록 오류만 알린다(P2F-FRONT-01)
-  const briefs: BriefCtx = { taskId: detail.task.id, list: [], error: false, selected: briefId };
+  const briefs: BriefCtx = { studioProject: studio ? detail.project.id : undefined, taskId: detail.task.id, list: [], error: false, selected: briefId };
   if (board.state === "board") {
     try {
       briefs.list = (await listContentBriefsFor(board)) ?? [];
+      if (studio && !briefId) briefs.selected = briefId = briefs.list[0]?.id ?? null;
     } catch (e) {
       unstable_rethrow(e);
       console.error("[brief-list]", e);
@@ -298,7 +300,7 @@ function StageColumn({
         </h3>
         {stage.focus ? <p className={`${f.focus} ${f.keep}`}>타깃: {stage.focus}</p> : <p className={`${styles.muted} ${f.focus}`}>단계 타깃 문구 없음</p>}
         {!readOnly && (
-          <details className={f.inlineDetails}>
+          <details open={!!briefs.studioProject} className={f.inlineDetails}>
             <summary>타깃 문구 {stage.focus ? "고치기" : "적기"}</summary>
             <ActionForm action={updateFunnelStageAction} submitLabel="타깃 저장" variant="secondary" className={f.form} key={stage.revision}>
               <input type="hidden" name="stageId" value={stage.id} />
@@ -326,7 +328,7 @@ function StageColumn({
         (full ? (
           <p className={styles.muted}>이 단계는 카드가 50개라 더 넣을 수 없습니다. 쓰지 않는 카드를 보관해 주세요.</p>
         ) : (
-          <details className={f.inlineDetails}>
+          <details open={!!briefs.studioProject} className={f.inlineDetails}>
             <summary>+ 카드 추가</summary>
             {/* 추가에 성공하면 카드 수가 바뀌어 폼이 새로 그려지고 입력이 비워진다 */}
             <FunnelItemForm
@@ -417,7 +419,7 @@ function ItemCard({
       {(LEAD_MAGNET_LINKABLE_KINDS as readonly string[]).includes(item.kind) && <CardLeadMagnet item={item} leadMagnets={leadMagnets} readOnly={readOnly} />}
       <CardBriefs item={item} briefs={briefs} readOnly={readOnly} />
       {!readOnly && (
-        <details className={f.inlineDetails}>
+        <details open={!!briefs.studioProject} className={f.inlineDetails}>
           <summary>고치기·옮기기</summary>
           {/* 저장에 성공하면 revision 이 바뀌어 폼이 서버 값으로 새로 그려진다 */}
           <FunnelItemForm
@@ -460,7 +462,9 @@ function CardBriefs({ item, briefs, readOnly }: { item: FunnelItemView; briefs: 
           {mine.map((b) => (
             <li key={b.id}>
               <Link
-                href={`/tasks/${briefs.taskId}?brief=${b.id}#brief`}
+                href={briefs.studioProject
+                  ? `/admin/studio/content?project=${briefs.studioProject}&task=${briefs.taskId}&brief=${b.id}#brief`
+                  : `/tasks/${briefs.taskId}?brief=${b.id}#brief`}
                 className={f.briefChip}
                 aria-current={briefs.selected === b.id ? "true" : undefined}
                 title={b.title}
@@ -473,7 +477,7 @@ function CardBriefs({ item, briefs, readOnly }: { item: FunnelItemView; briefs: 
         </ul>
       )}
       {!readOnly && !briefs.error && left.length > 0 && (
-        <details className={f.inlineDetails}>
+        <details open={!!briefs.studioProject} className={f.inlineDetails}>
           <summary>+ 채널 브리프 만들기</summary>
           <ActionForm action={createContentBriefAction} submitLabel="브리프 만들기" pendingLabel="만드는 중…" variant="secondary" className={f.form}>
             <input type="hidden" name="taskId" value={briefs.taskId} />

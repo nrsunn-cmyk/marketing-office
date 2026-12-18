@@ -74,7 +74,7 @@ async function Workspace({params,searchParams}: Props) {
   if (task && (!detail || detail.project.id !== id || detail.task.type !== "strategy")) notFound();
   const current = detail?.versions.find(v => v.id === detail.artifact?.current_draft_version_id) ?? null;
   return <>
-    <div className={ui.header}>
+    <div className={ui.header} id="task-jump">
       <div><h1 className={ui.title}>{title}</h1><p className={ui.muted}>{lead}</p></div>
       {task && <span className={ui.badge}>{TASK_STATUS_LABELS[task.status] ?? task.status}</span>}
     </div>
@@ -100,9 +100,14 @@ async function Workspace({params,searchParams}: Props) {
       </nav>}
       {mode === "content" && <>
         <StrategySection detail={detail} shown={current} isCurrent={!!current} timeZone={workspace.timezone} />
-        <FunnelSection detail={detail} briefId={typeof sp.brief === "string" && z.uuid().safeParse(sp.brief).success ? sp.brief : null} />
+        <FunnelSection studio detail={detail} briefId={typeof sp.brief === "string" && z.uuid().safeParse(sp.brief).success ? sp.brief : null} />
       </>}
-      <ProductionBriefArea detail={detail} />
+      {detail.client && <section className={s.context}>
+        <div><h2 className={ui.subtitle}>고객 정보 · {detail.client.name}</h2>
+          {detail.client.description && <p>{detail.client.description}</p>}</div>
+        <Link href={`/clients/${detail.client.id}`}>고객 정보 확인</Link>
+      </section>}
+      <ProductionBriefArea detail={detail} focus={mode === "home" ? "web_copy" : mode === "video" ? "video_plan" : mode === "deck" ? "ppt_deck" : undefined} />
       {mode === "home" && <WebCopyArea detail={detail} />}
       {mode === "video" && <VideoPlanArea detail={detail} />}
       {mode === "deck" && <PptDeckArea detail={detail} />}

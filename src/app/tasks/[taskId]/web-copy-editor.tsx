@@ -141,6 +141,8 @@ export function WebCopyEditor({
                 {`${pi + 1}. ${page.title || "이름 없음"} (${page.slug}) · 섹션 ${page.sections.length} / ${L.sectionsPerPageMax}개`}
               </h4>
               <p className={`${styles.muted} ${f.keep}`}>{WC_COPY.pageHint}</p>
+              <a href={`#${id}-preview-${pi}`}>문구 미리보기로 이동</a>
+              {dirty && <strong>저장하지 않은 변경이 있습니다.</strong>}
             </div>
             <div className={wc.wcGrid2}>
               <TextField id={`${id}-p${pi}-title`} label="페이지 이름" required value={page.title} max={L.pageTitle} msg={show(pageKey(pi, "title"), charLength(page.title) > L.pageTitle)} onChange={(v) => setPage({ title: v })} />
@@ -184,8 +186,9 @@ export function WebCopyEditor({
             >
               {WC_COPY.addSection}
             </button>
-            <section className={wc.preview} aria-label={`${page.title} 문구 미리보기`}>
+            <section id={`${id}-preview-${pi}`} className={wc.preview} aria-label={`${page.title} 문구 미리보기`}>
               <h4>문구 미리보기 · {page.title}</h4>
+              <a href={`#${id}-page-${pi}`}>페이지 편집으로 돌아가기</a>
               {page.sections.filter(s => !s.excluded).map((s,i) => (
                 <div key={i}>
                   <strong>{s.headline || s.sectionName}</strong>
