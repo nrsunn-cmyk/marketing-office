@@ -1,3 +1,4 @@
+import { isStoryboardFontName } from "@/features/agency-video/storyboard-font";
 import { pptxPackage, rect, slideDoc, textBox, type Box, type PackageSlide, type Para } from "./pptx";
 import type { PlacedImage, StoryboardMedia } from "./storyboard-media";
 import { storyboardPicture, type EmuBox, type PictureFit } from "./storyboard-picture";
@@ -51,10 +52,6 @@ export function pictureShape(a: { placed: PlacedImage; id: number; box: EmuBox; 
   return shape(a.id, xml, { rId: a.placed.rId, target: a.placed.target });
 }
 
-/** 글 상자. 글은 xmlText 로만 들어간다 */
-/** 글꼴 이름: 1~64자, 제어 문자·꺾쇠·따옴표·& 없음(속성값은 xmlText 로도 한 번 더 감싼다) */
-const FONT_NAME = /^[^\u0000-\u001F\u007F<>"'&]{1,64}$/;
-
 /** 글 상자. 글은 xmlText 로만 들어간다. autofit=false 면 자동 크기 끔(원본 제안서 서식) */
 export function textShape(a: { id: number; box: Box; paras: readonly Para[]; anchor?: "t" | "ctr" | "b"; autofit?: boolean }): StoryboardShape {
   checkId(a.id);
@@ -69,7 +66,7 @@ export function textShape(a: { id: number; box: Box; paras: readonly Para[]; anc
     if (p.spc !== undefined && (!Number.isInteger(p.spc) || p.spc < -400000 || p.spc > 400000)) throw new Error("자간 값이 올바르지 않습니다");
     if (p.font !== undefined) {
       for (const n of [p.font?.latin, p.font?.ea]) {
-        if (typeof n !== "string" || !FONT_NAME.test(n) || !n.trim()) throw new Error("글꼴 이름이 올바르지 않습니다");
+        if (!isStoryboardFontName(n)) throw new Error("글꼴 이름이 올바르지 않습니다");
       }
     }
   }

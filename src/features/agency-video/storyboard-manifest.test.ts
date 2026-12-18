@@ -34,6 +34,16 @@ const manifest = (o: Record<string, unknown> = {}) => ({
 const codes = (r: ReturnType<typeof validateStoryboardManifest>, kind: "errors" | "warnings" = "errors") => r[kind].map((e) => `${e.code}@${e.where}`);
 
 describe("validateStoryboardManifest", () => {
+  it.each(["font_kr", "font_en"])("%s 글꼴 오류를 확정 전에 해당 항목에 표시한다", (field) => {
+    const check = (name: string) => validateStoryboardManifest(manifest({ brand: { ...manifest().brand, [field]: name } }));
+    for (const name of ['Noto "Sans"', "A&B Font", "<Font>", "O'Neil", "가".repeat(65), "Pretendard\t", " Pretendard", "Pretendard ", "A\nB", "", "TODO", "\u200B"]) {
+      const r = check(name);
+      expect(codes(r)).toEqual([`FONT_INVALID@brand.${field}`]);
+      expect(r.manifest).toBeNull();
+    }
+    for (const name of ["Noto Sans KR", "나눔고딕", "A".repeat(64)]) expect(check(name).ok).toBe(true);
+  });
+
   it("자동 요약만 12개 초과 시 컨셉별 분할을 안내하고 모든 씬을 유지한다", () => {
     const concepts = [
       concept("A", 12, { summary: undefined }),

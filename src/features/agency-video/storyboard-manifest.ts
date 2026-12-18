@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { charLength } from "@/domain/channel-draft/constants";
+import { isStoryboardFontName } from "./storyboard-font";
 import { deckManifestSchema, validateDeckManifest, type DeckConfirmation, type DeckIssue, type DeckScene, type DeckText } from "./deck-manifest";
 
 /**
@@ -211,7 +212,10 @@ export function validateStoryboardManifest(raw: unknown): StoryboardManifestResu
   const b = input.brand;
   for (const k of ["font_kr", "font_en"] as const) {
     const f = b[k];
-    if (f != null && (BLANK_RE.test(f) || PLACEHOLDER_RE.test(f))) err("FONT_INVALID", `brand.${k}`, "글꼴 이름이 비었거나 미완성 표시가 있습니다.");
+    if (f != null && !isStoryboardFontName(f)) {
+      const label = k === "font_kr" ? "한글" : "영문";
+      err("FONT_INVALID", `brand.${k}`, `${label} 글꼴 이름은 1~64자로 입력해 주세요. 앞뒤 공백, 제어 문자, 꺾쇠, 따옴표, & 및 미완성 표시는 사용할 수 없습니다.`);
+    }
   }
   const brand: StoryboardManifest["brand"] = {
     primary: color(b.primary, "brand.primary"),
