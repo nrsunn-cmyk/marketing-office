@@ -15,7 +15,7 @@ function noise(w: number, h: number, channels: 3 | 4 = 3) {
   return sharp(buf, { raw: { width: w, height: h, channels } });
 }
 
-const decoded = async (name: string, b: Uint8Array, opts?: { allowSmall?: boolean }) => {
+const decoded = async (name: string, b: Uint8Array, opts?: Parameters<typeof decodeDeckImage>[2]) => {
   const r = await decodeDeckImage(name, b, opts);
   expect(r.ok, `${name}: ${JSON.stringify(r.ok ? { ...r, bytes: r.bytes.length } : r)}`).toBe(true);
   if (!r.ok) throw new Error("unreachable");
@@ -109,5 +109,51 @@ describe("손상·위험 입력은 예외 없이 거절, 내부 오류 문구는
     const png = await noise(1200, 900).png().toBuffer();
     const r = await decoded("a.png", Buffer.concat([png, Buffer.alloc(1024, 7)]));
     expect([r.r.width, r.r.height]).toEqual([1200, 900]);
+  });
+});
+
+describe("긴 변 상한(maxEdge)·JPEG 품질(jpegQuality) 선택 옵션 — 제안서 수집 전용", () => {
+  const jpg = (w: number, h: number) => noise(w, h).jpeg({ quality: 95 }).toBuffer().then((b) => new Uint8Array(b));
+  it("2400 경계: 2400 은 그대로, 2401 은 긴 변 2400, 작은 그림은 확대 안 함", async () => {
+    const at = async (w: number, h: number) => (await decoded("a.jpg", await jpg(w, h), { maxEdge: 2400 })).meta;
+    expect(await at(2400, 1000)).toMatchObject({ width: 2400, height: 1000 });
+    const over = await at(2401, 1000);
+    expect([over.width, Math.abs(over.height! - 1000 * (2400 / 2401))]).toEqual([2400, expect.any(Number)]);
+    expect(Math.abs(over.height! - 999.58)).toBeLessThan(1);
+    expect(await at(1000, 2401)).toMatchObject({ width: expect.any(Number), height: 2400 });
+    expect(await at(1200, 800)).toMatchObject({ width: 1200, height: 800 });
+  });
+  it("EXIF 6 은 돌린 뒤 보이는 긴 변(세로)을 기준으로 줄임", async () => {
+    const raw = new Uint8Array(await noise(3000, 2000).withMetadata({ orientation: 6 }).jpeg().toBuffer());
+    const { r, meta } = await decoded("a.jpg", raw, { maxEdge: 2400 });
+    expect([r.width, r.height, meta.width, meta.height, meta.orientation]).toEqual([1600, 2400, 1600, 2400, undefined]);
+  });
+  it("투명 PNG·투명 WebP 는 줄여도 PNG·알파 유지", async () => {
+    for (const [name, b] of [["a.png", await noise(3000, 1500, 4).png().toBuffer()], ["a.webp", await noise(3000, 1500, 4).webp({ lossless: true }).toBuffer()]] as const) {
+      const { r, meta } = await decoded(name, new Uint8Array(b), { maxEdge: 2400 });
+      expect([r.mime, meta.format, meta.hasAlpha, meta.width, meta.height]).toEqual(["image/png", "png", true, 2400, 1200]);
+    }
+  });
+  it("품질 90 은 한 번 인코딩한 결과, 옵션이 없으면 예전(축소 없음·품질 92)과 같은 바이트", async () => {
+    const src = await jpg(3000, 2000);
+    const plain = await decodeDeckImage("a.jpg", src);
+    const q92 = await decodeDeckImage("a.jpg", src, { jpegQuality: 92 });
+    if (!plain.ok || !q92.ok) throw new Error("디코딩 실패");
+    expect([plain.width, plain.height]).toEqual([3000, 2000]);
+    expect(Buffer.from(plain.bytes).equals(Buffer.from(q92.bytes))).toBe(true);
+    const direct = await sharp(src, { failOn: "warning" }).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+    const q90 = await decodeDeckImage("a.jpg", src, { maxEdge: 2400, jpegQuality: 90 });
+    if (!q90.ok) throw new Error("디코딩 실패");
+    expect(Buffer.from(q90.bytes).equals(direct)).toBe(true);
+  });
+  it("픽셀 상한·손상 거절은 그대로, 옵션 값이 잘못되면 예외", async () => {
+    const big = await decodeDeckImage("a.png", new Uint8Array(await sharp({ create: { width: 8000, height: 7000, channels: 3, background: "#000" } }).png().toBuffer()), { maxEdge: 2400 });
+    expect(big).toMatchObject({ ok: false, code: "TOO_MANY_PIXELS" });
+    const good = await jpg(1200, 800);
+    const cut = await decodeDeckImage("a.jpg", good.subarray(0, Math.floor(good.length * 0.6)), { maxEdge: 2400 });
+    expect(cut).toMatchObject({ ok: false, code: "DECODE_FAILED" });
+    for (const bad of [{ maxEdge: 0 }, { maxEdge: 2400.5 }, { jpegQuality: 0 }, { jpegQuality: 101 }, { jpegQuality: Number.NaN }]) {
+      await expect(decodeDeckImage("a.jpg", good, bad), JSON.stringify(bad)).rejects.toThrow();
+    }
   });
 });

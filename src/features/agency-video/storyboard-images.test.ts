@@ -162,3 +162,44 @@ describe("collectStoryboardImages", () => {
     }
   });
 });
+
+describe("제안서 그림 크기: 긴 변 2400px·JPEG 90, 합산은 줄인 뒤 바이트", () => {
+  const jpg = async (w: number, h: number, seed: number, orientation?: number) => {
+    let s = sharp({ create: { width: w, height: h, channels: 3, background: { r: seed % 256, g: 40, b: 90 } } });
+    if (orientation) s = s.withMetadata({ orientation });
+    return new Uint8Array(await s.jpeg({ quality: 98 }).toBuffer());
+  };
+  it("큰 씬·세로 회전 사진은 줄이고 로고·작은 그림은 그대로, 합산은 결과 바이트, 안 쓰는 로고는 읽지 않음", async () => {
+    const { STORYBOARD_IMAGE_MAX_EDGE, STORYBOARD_JPEG_QUALITY } = await import("./storyboard-images");
+    expect([STORYBOARD_IMAGE_MAX_EDGE, STORYBOARD_JPEG_QUALITY]).toEqual([2400, 90]);
+    const d = deck({ scenes: [[1, 1], [2, 2], [3, 3]], logo: [7], logoDark: [8] });
+    const files = {
+      "01v1": { fileName: "big.jpg", bytes: await jpg(4800, 2700, 1) },
+      "02v1": { fileName: "rot.jpg", bytes: await jpg(3000, 2000, 2, 6) },
+      "03v1": { fileName: "small.png", bytes: await png(1200, 800, 3) },
+      "07v1": { fileName: "logo.png", bytes: await png(160, 80, 7) },
+      "08v1": { fileName: "logo-dark.png", bytes: await png(160, 80, 8) },
+    };
+    const l = loader(files);
+    const r = await collectStoryboardImages(d, l.load, { maxTotalBytes: BIG, backgrounds: d.slides.map(() => "light") });
+    if (!r.ok) throw new Error(r.message);
+    expect(l.calls).toEqual(["01v1", "02v1", "03v1", "07v1"]);
+    const [a, b, c] = kindsAt(d, "scene").map((i) => r.slideImages[i][0]!);
+    expect([a.mime, a.width, a.height]).toEqual(["image/jpeg", 2400, 1350]);
+    expect([b.mime, b.width, b.height]).toEqual(["image/jpeg", 1600, 2400]);
+    expect([c.mime, c.width, c.height]).toEqual(["image/png", 1200, 800]);
+    expect([r.logo.light!.width, r.logo.light!.height, r.logo.dark]).toEqual([160, 80, null]);
+    expect(a.bytes.length).toBeLessThan(files["01v1"].bytes.length);
+    expect(r.totalBytes).toBe(a.bytes.length + b.bytes.length + c.bytes.length + r.logo.light!.bytes.length);
+    // 한도는 줄인 뒤 바이트로 잰다: 결과 합과 같으면 통과
+    const again = await collectStoryboardImages(d, loader(files).load, { maxTotalBytes: r.totalBytes, backgrounds: d.slides.map(() => "light") });
+    expect(again.ok).toBe(true);
+  });
+  it("일반 덱 수집(collectDeckImages)은 예전 그대로: 줄이지 않음", async () => {
+    const { collectDeckImages } = await import("./deck-images");
+    const big = await jpg(4800, 2700, 1);
+    const r = await collectDeckImages([null, { fileName: "big.jpg", load: async () => big }], { maxTotalBytes: BIG });
+    if (!r.ok) throw new Error(r.message);
+    expect([r.images[1]!.width, r.images[1]!.height]).toEqual([4800, 2700]);
+  });
+});

@@ -31,7 +31,18 @@ export type DeckImageDecoded =
     }
   | { ok: false; code: DeckImageDecodeRejectCode; message: string };
 
-export async function decodeDeckImage(fileName: string, bytes: Uint8Array, opts: { allowSmall?: boolean } = {}): Promise<DeckImageDecoded> {
+/**
+ * maxEdge: EXIF 방향을 적용한 뒤 긴 변을 이 값 이하로 줄인다(확대는 안 함). jpegQuality: JPEG 출력 품질.
+ * 둘 다 없으면 예전과 같다(축소 없음, 품질 92). 축소·인코딩은 한 번에 한다.
+ */
+export async function decodeDeckImage(
+  fileName: string,
+  bytes: Uint8Array,
+  opts: { allowSmall?: boolean; maxEdge?: number; jpegQuality?: number } = {},
+): Promise<DeckImageDecoded> {
+  const { maxEdge, jpegQuality = JPEG_QUALITY } = opts;
+  if (maxEdge !== undefined && (!Number.isInteger(maxEdge) || maxEdge < 1)) throw new Error("긴 변 상한 값이 올바르지 않습니다");
+  if (!Number.isInteger(jpegQuality) || jpegQuality < 1 || jpegQuality > 100) throw new Error("JPEG 품질 값이 올바르지 않습니다");
   const head = checkDeckImage(fileName, bytes, opts);
   if (!head.ok) return head;
   if (head.width * head.height > DECK_IMAGE_MAX_PIXELS) {
@@ -39,10 +50,11 @@ export async function decodeDeckImage(fileName: string, bytes: Uint8Array, opts:
   }
   try {
     // 머리와 실제 그림이 달라도 libvips 가 한 번 더 막도록 같은 한도를 건다
-    const img = sharp(bytes, { failOn: "warning", limitInputPixels: DECK_IMAGE_MAX_PIXELS }).rotate();
+    let img = sharp(bytes, { failOn: "warning", limitInputPixels: DECK_IMAGE_MAX_PIXELS }).rotate();
+    if (maxEdge !== undefined) img = img.resize({ width: maxEdge, height: maxEdge, fit: "inside", withoutEnlargement: true });
     let png = head.mime === "image/png";
     if (head.mime === "image/webp") png = (await sharp(bytes, { failOn: "warning", limitInputPixels: DECK_IMAGE_MAX_PIXELS }).metadata()).hasAlpha === true;
-    const { data, info } = await (png ? img.png() : img.jpeg({ quality: JPEG_QUALITY })).toBuffer({ resolveWithObject: true });
+    const { data, info } = await (png ? img.png() : img.jpeg({ quality: jpegQuality })).toBuffer({ resolveWithObject: true });
     return {
       ok: true,
       mime: png ? "image/png" : "image/jpeg",

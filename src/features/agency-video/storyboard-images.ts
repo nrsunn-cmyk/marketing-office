@@ -13,6 +13,10 @@ import type { StoryboardSlide, StoryboardSlides } from "./storyboard-slides";
  * - 한도 초과·손상·로더 실패면 그 자리에서 멈추고 뒤 로더는 부르지 않는다. 부분 결과와 로더 내부 오류 문구는 내보내지 않는다.
  */
 
+/** 로사장 v4.1 원본과 같게: 긴 변 2400px 이하(EXIF 회전 뒤, 확대 없음), JPEG 품질 90. 한도 합산은 줄인 뒤 바이트 */
+export const STORYBOARD_IMAGE_MAX_EDGE = 2400;
+export const STORYBOARD_JPEG_QUALITY = 90;
+
 export type StoryboardImageLoader = (ref: StoryboardImageRef) => Promise<{ fileName: string; bytes: Uint8Array }>;
 
 export type StoryboardImagesRejectCode = DeckImageDecodeRejectCode | "LOAD_FAILED" | "TOTAL_TOO_LARGE";
@@ -95,7 +99,7 @@ export async function collectStoryboardImages(deck: StoryboardSlides, load: Stor
       const object = "slide" in place ? "을" : "를";
       return { ok: false, place, code: "LOAD_FAILED", message: `${placeText(place)}${object} 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.` };
     }
-    const d = await decodeDeckImage(file.fileName, file.bytes, { allowSmall: !inBody });
+    const d = await decodeDeckImage(file.fileName, file.bytes, { allowSmall: !inBody, maxEdge: STORYBOARD_IMAGE_MAX_EDGE, jpegQuality: STORYBOARD_JPEG_QUALITY });
     if (!d.ok) return { ok: false, place, code: d.code, message: `${placeText(place)}: ${d.message}` };
     totalBytes += d.bytes.length;
     if (totalBytes > opts.maxTotalBytes) {
