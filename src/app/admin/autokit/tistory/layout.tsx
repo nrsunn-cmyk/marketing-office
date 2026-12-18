@@ -12,7 +12,7 @@ export default function TistoryLayout({ children }: { children: ReactNode }) {
       base={BASE}
       title="티스토리"
       lead="주제 수집 → AI 글·이미지 생성 → 검수 → 티스토리 입력·발행까지 한 번에 합니다."
-      notice="글은 내 보관함에만 저장됩니다. 티스토리 입력·발행은 크롬 확장이 합니다(자동 발행은 본인이 고른 원고만). AI 키는 사용한 만큼 요금이 나옵니다."
+      notice="글은 내 보관함에만 저장됩니다. 티스토리 입력·발행은 크롬 확장이 합니다(자동 발행은 본인이 고른 원고만)."
       theme="ak-tistory"
       frame="w-full"
       body="min-w-0 flex-1 overflow-x-hidden bg-[#17120d]"

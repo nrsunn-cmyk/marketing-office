@@ -5,19 +5,6 @@ import type { AiProvider } from "@/features/autokit/image/lib/ai/models";
 import type { AnalysisRecord, AnalysisSummary, DnaMode, DnaResult, PaletteColor, RefineEntry } from "./types";
 
 export const BUCKET = "autokit-images";
-/**
- * 30일 지난 본인 기록·원본을 지운다(원본 프로그램의 매일 정리 대신 보관함을 열 때).
- * shortcut: 보관함을 열지 않으면 남는다, 정기 정리가 꼭 필요해지면 예약 작업으로 옮긴다.
- */
-export async function sweepOld(userId: string): Promise<void> {
-  const sb = await createAdminClient();
-  const cutoff = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const { data } = await sb.from("autokit_sda_analyses").select("id, image_path").eq("user_id", userId).lt("created_at", cutoff);
-  if (!data?.length) return;
-  const { error } = await sb.storage.from(BUCKET).remove(data.map((r) => r.image_path as string));
-  if (error) return; // 파일을 못 지웠으면 기록을 남겨 다음에 다시 시도한다
-  await sb.from("autokit_sda_analyses").delete().in("id", data.map((r) => r.id as string));
-}
 
 export const MAX_ANALYSES = 100;
 

@@ -4,7 +4,6 @@ import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { createClient } from "@/features/autokit/shared/supabase";
 import type { ActionResult, ProjectData, ProjectSummary } from "@/features/autokit/video/types/svs";
 
-const RETENTION_DAYS = 30; // YouTube API 데이터 30일 보관 정책
 const MAX_DATA_BYTES = 1_500_000;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -54,21 +53,20 @@ export async function saveProjectAction(input: {
   }
 }
 
-/** 내 프로젝트 목록 (30일 지난 항목은 이 시점에 함께 삭제) */
-export async function listProjectsAction(): Promise<ActionResult<ProjectSummary[]>> {
+/** 내 프로젝트 목록 */
+export async function listProjectsAction(offset = 0): Promise<ActionResult<ProjectSummary[]>> {
   try {
     const user = await requireProgramAccess();
+    if (!Number.isSafeInteger(offset) || offset < 0) return { success: false, error: "목록 위치가 올바르지 않습니다." };
     const supabase = await db();
-
-    const cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000).toISOString();
-    await supabase.from("autokit_svs_projects").delete().eq("user_id", user.id).lt("created_at", cutoff);
 
     const { data, error } = await supabase
       .from("autokit_svs_projects")
       .select("id, title, keyword, created_at, updated_at")
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false })
-      .limit(100);
+      .order("id", { ascending: false })
+      .range(offset, offset + 100);
     if (error) return { success: false, error: error.message };
     return { success: true, data: data as ProjectSummary[] };
   } catch (err) {
