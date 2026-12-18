@@ -11,7 +11,8 @@ import { pictureShape, rectShape, textShape, type StoryboardShape } from "./stor
  * - 색: 원본 mix·on_dark·luminance 와 같은 계산(to_hex 의 int 버림 포함). 기본 ink #1C1C1E, paper #FFFFFF.
  * - 글 맞춤(fit): 원본 est_lines·est_height 를 옮겨 같은 단계(0.5pt)로 줄이고, 본문 12pt 아래로는 안 줄이며, 넘치면 경고.
  * - 장별 배경(밝음/어두움)은 storyboardBackgrounds 하나로 정해 그림 수집·media 연결·배치가 같이 쓴다.
- * 글꼴(한·영)·자간·자동 크기 끔도 원본과 같다. 아직 옮기지 않은 장은 STORYBOARD_LAYOUT_LIMITS 에 적는다.
+ * 원본 10종 장(s_cover·s_brief·s_section·s_project_brief·s_moodboard·s_key_concept·s_storyline·s_scene·s_summary·s_closing)을 모두 옮긴다.
+ * 글꼴(한·영)·자간·자동 크기 끔도 원본과 같다. 원본과 일부러 다르게 한 점은 STORYBOARD_LAYOUT_LIMITS 에 적는다.
  */
 
 const EMU = 914400;
@@ -24,7 +25,8 @@ const box = (x: number, y: number, w: number, h: number): Box => ({ x: e(x), y: 
 
 /** 원본에 있으나 지금 공용 도형 함수로는 옮기지 못한 것(누락 아님을 알리려고 결과에 함께 싣는다) */
 export const STORYBOARD_LAYOUT_LIMITS = [
-  "브리프·프로젝트 브리프·무드보드·키 컨셉·스토리라인·요약 장은 2차 대상(이번에는 배치하지 않음)",
+  "격자 비율(median_aspect): 원본은 파일 픽셀 크기(EXIF 회전 전), 여기서는 디코딩한 크기(EXIF 회전 뒤·긴 변 2400 축소 뒤)를 쓴다 — 회전 사진이 섞이면 칸 비율이 다를 수 있음",
+  "요약 12장 초과: 원본은 13장째부터 버리고, 여기서는 12장씩 나눈 요약 장마다 같은 제목(SUMMARY)으로 격자를 다시 계산한다",
 ] as const;
 
 // ---------------------------------------------------------------- 색(원본 color utils 그대로)
@@ -161,13 +163,33 @@ export interface StoryboardTheme {
   date: string;
   /** 원본 set_run_font: latin=font_en(없으면 font_kr), ea·cs=font_kr(기본 Pretendard) */
   font: { latin: string; ea: string };
+  /** 원본 ctx.line = mix(ink, paper, 0.82) */
+  line: string;
+  /** 푸터·브리프 제목용 원본 meta */
+  client: string;
+  project: string;
+  /** 요약 장 국문 제목(원본 c['title_kr']) — 슬라이드 목록에 없어서 컨셉 id 로 찾는다 */
+  titleKrById: ReadonlyMap<string, string | null>;
 }
-/** 확정 입력(brand·meta)에서 배치에 쓰는 값만 */
-export function storyboardTheme(m: Pick<StoryboardManifest, "brand" | "meta">): StoryboardTheme {
+/** 확정 입력(brand·meta·concepts)에서 배치에 쓰는 값만 */
+export function storyboardTheme(m: Pick<StoryboardManifest, "brand" | "meta" | "concepts">): StoryboardTheme {
   const { brand } = m;
   const ink = brand.ink ?? "#1C1C1E";
   const paper = brand.paper ?? "#FFFFFF";
-  return { primary: hex2(brand.primary), accent: hex2(brand.accent), ink: hex2(ink), paper: hex2(paper), muted: mix(ink, paper, 0.55), sceneFit: brand.sceneFit, date: m.meta.date, font: { latin: brand.fontEn ?? brand.fontKr ?? "Pretendard", ea: brand.fontKr ?? "Pretendard" } };
+  return {
+    primary: hex2(brand.primary),
+    accent: hex2(brand.accent),
+    ink: hex2(ink),
+    paper: hex2(paper),
+    muted: mix(ink, paper, 0.55),
+    sceneFit: brand.sceneFit,
+    date: m.meta.date,
+    font: { latin: brand.fontEn ?? brand.fontKr ?? "Pretendard", ea: brand.fontKr ?? "Pretendard" },
+    line: mix(ink, paper, 0.82),
+    client: m.meta.client,
+    project: m.meta.project,
+    titleKrById: new Map(m.concepts.map((c) => [c.id, c.titleKr])),
+  };
 }
 
 const DARK = new Set<StoryboardSlide["kind"]>(["cover", "section", "keyConcept", "closing"]);
@@ -187,11 +209,12 @@ function text(
   y: number,
   w: number,
   h: number,
-  body: string,
+  body: string | readonly string[],
   o: { size: number; color: string; bold?: boolean; anchor?: "t" | "ctr" | "b"; spacing?: number; tracking?: number; fit?: [number, string] },
 ): StoryboardShape {
   const spacing = o.spacing ?? 1.2;
-  const lines = body.split("\n");
+  // 원본: 목록이면 항목마다 문단, 글이면 줄마다 문단
+  const lines = typeof body === "string" ? body.split("\n") : [...body];
   let size = o.size;
   if (o.fit) {
     const min = Math.max(o.fit[0], Math.min(size, BODY_MIN_PT));
@@ -211,13 +234,39 @@ function logo(ctx: { next: () => number }, placed: PlacedImage | null): Storyboa
   return pictureShape({ placed, id: ctx.next(), box: box(W - MARGIN - w, H - 0.35 - h, w, h), fit: "contain" });
 }
 
+/** 원본 grid_layout: n칸을 영역 안에 가장 크게 놓는 열 수를 고르고 격자 전체를 가운데 정렬 */
+export function gridLayout(n: number, ax: number, ay: number, aw: number, ah: number, gap: number, aspect: number): Array<[number, number, number, number]> {
+  let best: [number, number, number, number, number] | null = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    let w = (aw - gap * (cols - 1)) / cols;
+    let h = w / aspect;
+    if (rows * h + gap * (rows - 1) > ah) {
+      h = (ah - gap * (rows - 1)) / rows;
+      w = h * aspect;
+    }
+    if (best === null || w * h > best[0]) best = [w * h, cols, rows, w, h];
+  }
+  if (!best) return [];
+  const [, cols, rows, w, h] = best;
+  const ox = ax + (aw - (cols * w + gap * (cols - 1))) / 2;
+  const oy = ay + (ah - (rows * h + gap * (rows - 1))) / 2;
+  return Array.from({ length: n }, (_, i) => [ox + (i % cols) * (w + gap), oy + Math.floor(i / cols) * (h + gap), w, h]);
+}
+/** 원본 median_aspect: 가로/세로 중앙값(정렬 뒤 n//2), 9:16~16:9 로 제한, 그림 없으면 기본값 */
+export function medianAspect(images: ReadonlyArray<{ width: number; height: number } | null>, fallback: number): number {
+  const vals = images.flatMap((x) => (x ? [x.width / x.height] : [])).sort((a, b) => a - b);
+  if (!vals.length) return fallback;
+  return Math.max(9 / 16, Math.min(16 / 9, vals[Math.floor(vals.length / 2)]));
+}
+
 export interface LaidOutSlide {
   background: string;
   shapes: StoryboardShape[];
 }
 
 /**
- * 한 장 배치. 지원하는 4종이 아니면 null(2차 대상). media 는 buildStoryboardMedia 결과의 같은 장.
+ * 한 장 배치(원본 10종). media 는 buildStoryboardMedia 결과의 같은 장.
  * 배경 색은 storyboardBackgrounds 와 같은 규칙: 어두우면 primary, 밝으면 paper.
  */
 export function layoutStoryboardSlide(
@@ -226,7 +275,7 @@ export function layoutStoryboardSlide(
   theme: StoryboardTheme,
   media: StoryboardMedia["slides"][number],
   warnings: LayoutWarning[],
-): LaidOutSlide | null {
+): LaidOutSlide {
   let id = 1;
   const ctx = { next: () => ++id, warn: (message: string) => warnings.push({ slide: index + 1, message }), font: theme.font };
   const T = theme;
@@ -234,7 +283,119 @@ export function layoutStoryboardSlide(
   const dark = DARK.has(slide.kind);
   const background = dark ? T.primary : T.paper;
   const shapes: Array<StoryboardShape | null> = [];
+  const head = "conceptId" in slide ? `${slide.conceptId}. ${slide.conceptTitleEn}` : "";
+  // 원본 eyebrow: 대문자, 11pt 굵게, 자간 150, 밝은 장 accent·어두운 장 on_dark(accent)
+  const eyebrow = (x: number, y: number, t: string) => text(ctx, x, y, 6, 0.3, t.toUpperCase(), { size: 11, color: dark ? onDark(T.accent) : T.accent, bold: true, tracking: 150 });
+  // 원본 footer: 고객사 · 프로젝트, 10pt
+  const footer = () => text(ctx, MARGIN, H - 0.45, 8, 0.25, `${T.client}  ·  ${T.project}`, { size: 10, color: dark ? mix(T.primary, "#ffffff", 0.55) : mix(T.paper, T.ink, 0.5) });
+  const placedAt = (k: number) => {
+    const p = media.images[k];
+    if (!p) throw new Error(`${index + 1}번째 장: ${k + 1}번째 그림이 없습니다`);
+    return p;
+  };
+  const grid = (gap: number, fallback: number) => {
+    const imgs = media.images.map((_, k) => placedAt(k));
+    const cells = gridLayout(imgs.length, 4.5, 0.6, W - 4.5 - MARGIN, H - 1.7, gap, medianAspect(imgs.map((p) => p.image), fallback));
+    imgs.forEach((p, k) => shapes.push(pictureShape({ placed: p, id: ctx.next(), box: box(...cells[k]), fit: "cover" })));
+  };
   switch (slide.kind) {
+    case "brief": {
+      shapes.push(eyebrow(MARGIN, 0.6, "Brief"));
+      shapes.push(text(ctx, MARGIN, 0.95, full, 0.9, `${T.project} 프로젝트 브리프`, { size: 28, color: T.ink, bold: true }));
+      const rows: Array<[string, string[]]> = [
+        ["Background", slide.brief.background],
+        ["Objectives", slide.brief.objectives],
+        ["Target", slide.brief.target],
+        ["Key Point", slide.brief.keyPoints],
+      ];
+      const top = 2.2;
+      const rowH = 1.12;
+      rows.forEach(([label, items], i) => {
+        const y = top + i * rowH;
+        shapes.push(rectShape({ id: ctx.next(), box: box(MARGIN, y, full, 0.012), color: T.line }));
+        shapes.push(text(ctx, MARGIN, y + 0.18, 2.2, 0.4, label, { size: 14, color: T.ink, bold: true }));
+        shapes.push(text(ctx, MARGIN + 2.5, y + 0.18, full - 2.5, rowH - 0.25, items.map((t) => `•  ${t}`), { size: 14, color: T.ink, spacing: 1.25, fit: [10.5, `브리프 ${label}`] }));
+      });
+      shapes.push(footer(), logo(ctx, media.logo));
+      break;
+    }
+    case "projectBrief": {
+      const pb = slide.projectBrief;
+      shapes.push(eyebrow(MARGIN, 0.6, head));
+      shapes.push(text(ctx, MARGIN, 0.95, 4, 1.0, ["PROJECT", "BRIEF"], { size: 28, color: T.ink, bold: true, spacing: 1.05 }));
+      if (pb.intro) shapes.push(text(ctx, MARGIN, 2.3, 3.6, 2.2, pb.intro, { size: 14, color: T.muted, spacing: 1.3, fit: [10.5, `${slide.conceptId} 프로젝트 브리프 소개`] }));
+      pb.palette.slice(0, 6).forEach((c, i) => shapes.push(rectShape({ id: ctx.next(), box: box(MARGIN + i * 0.62, 4.6, 0.52, 0.52), color: hex2(c), line: T.line })));
+      const kps = pb.keyPoints;
+      const x0 = 4.8;
+      const y0 = 0.6;
+      const cw = W - x0 - MARGIN;
+      const gap = 0.18;
+      const ch = Math.min(2.0, (H - 1.7 - gap * (kps.length - 1)) / kps.length);
+      kps.forEach((kp, i) => {
+        const y = y0 + i * (ch + gap);
+        shapes.push(rectShape({ id: ctx.next(), box: box(x0, y, cw, ch), color: mix(T.paper, T.ink, 0.04), rounded: true }));
+        shapes.push(text(ctx, x0 + 0.3, y + 0.2, 0.7, 0.4, String(i + 1).padStart(2, "0"), { size: 13, color: T.accent, bold: true }));
+        shapes.push(text(ctx, x0 + 1.0, y + 0.2, cw - 1.3, 0.4, kp.title, { size: 15, color: T.ink, bold: true, fit: [11, `${slide.conceptId} 프로젝트 브리프 ${i + 1}번 제목`] }));
+        shapes.push(text(ctx, x0 + 1.0, y + 0.62, cw - 1.3, ch - 0.7, kp.body, { size: 14, color: T.muted, spacing: 1.25, fit: [10.5, `${slide.conceptId} 프로젝트 브리프 ${i + 1}번 본문`] }));
+      });
+      shapes.push(footer(), logo(ctx, media.logo));
+      break;
+    }
+    case "moodboard":
+      shapes.push(eyebrow(MARGIN, 0.6, head));
+      shapes.push(text(ctx, MARGIN, 0.95, 3.5, 1.0, ["MOOD", "BOARD"], { size: 28, color: T.ink, bold: true, spacing: 1.05 }));
+      if (slide.caption) shapes.push(text(ctx, MARGIN, 2.3, 3.2, 2.5, slide.caption, { size: 14, color: T.muted, spacing: 1.3, fit: [10.5, `${slide.conceptId} 무드보드 설명`] }));
+      grid(0.14, 1.5);
+      shapes.push(footer(), logo(ctx, media.logo));
+      break;
+    case "keyConcept": {
+      shapes.push(eyebrow(MARGIN, 0.6, head));
+      shapes.push(text(ctx, MARGIN, 0.95, 6, 0.9, "KEY CONCEPT", { size: 28, color: "FFFFFF", bold: true }));
+      const kcs = slide.keyConcepts;
+      const gap = 0.25;
+      const cw = (full - gap * (kcs.length - 1)) / kcs.length;
+      const y = 2.3;
+      const ch = 4.0;
+      const card = mix(T.primary, "#ffffff", 0.08);
+      kcs.forEach((kc, i) => {
+        const x = MARGIN + i * (cw + gap);
+        shapes.push(rectShape({ id: ctx.next(), box: box(x, y, cw, ch), color: card, rounded: true }));
+        shapes.push(text(ctx, x + 0.35, y + 0.35, cw - 0.7, 0.4, String(i + 1).padStart(2, "0"), { size: 13, color: onDark(T.accent), bold: true }));
+        shapes.push(text(ctx, x + 0.35, y + 0.85, cw - 0.7, 0.9, kc.name, { size: 19, color: "FFFFFF", bold: true, spacing: 1.1, fit: [13, `${slide.conceptId} 키 컨셉 ${i + 1}번 이름`] }));
+        shapes.push(text(ctx, x + 0.35, y + 1.85, cw - 0.7, ch - 2.1, kc.body, { size: 14, color: mix(T.primary, "#ffffff", 0.75), spacing: 1.3, fit: [10.5, `${slide.conceptId} 키 컨셉 ${i + 1}번 본문`] }));
+      });
+      shapes.push(footer(), logo(ctx, media.logo));
+      break;
+    }
+    case "storyline": {
+      const steps = slide.steps;
+      shapes.push(eyebrow(MARGIN, 0.6, head));
+      shapes.push(text(ctx, MARGIN, 0.95, 6, 0.9, "STORY LINE", { size: 28, color: T.ink, bold: true }));
+      const gap = 0.2;
+      const cw = (full - gap * (steps.length - 1)) / steps.length;
+      const hasImg = steps.some((st) => st.image);
+      const imgH = hasImg ? 3.1 : 0;
+      steps.forEach((st, i) => {
+        const x = MARGIN + i * (cw + gap);
+        const y = 2.2;
+        // 그림 없는 단계는 자리를 비워 둔다(원본과 같이 글 위치는 그대로)
+        if (st.image) shapes.push(pictureShape({ placed: placedAt(i), id: ctx.next(), box: box(x, y, cw, imgH), fit: "cover" }));
+        const ty = y + imgH + (hasImg ? 0.25 : 0);
+        shapes.push(text(ctx, x, ty, cw, 0.35, st.label ?? String(i + 1).padStart(2, "0"), { size: 13, color: T.accent, bold: true }));
+        shapes.push(text(ctx, x, ty + 0.4, cw, Math.max(0.6, H - 0.8 - (ty + 0.4)), st.text, { size: 14, color: T.ink, spacing: 1.3, fit: [10.5, `${slide.conceptId} 스토리라인 ${i + 1}단계`] }));
+      });
+      shapes.push(footer(), logo(ctx, media.logo));
+      break;
+    }
+    case "summary": {
+      shapes.push(eyebrow(MARGIN, 0.6, head));
+      shapes.push(text(ctx, MARGIN, 0.95, 3.6, 0.9, "SUMMARY", { size: 28, color: T.ink, bold: true }));
+      const kr = T.titleKrById.get(slide.conceptId);
+      if (kr) shapes.push(text(ctx, MARGIN, 1.9, 3.4, 1.0, kr, { size: 14, color: T.muted, fit: [10.5, `${slide.conceptId} 요약 국문 제목`] }));
+      grid(0.12, 16 / 9);
+      shapes.push(footer(), logo(ctx, media.logo));
+      break;
+    }
     case "cover":
       shapes.push(
         text(ctx, MARGIN, 2.3, full, 1.4, slide.client, { size: 48, color: "FFFFFF", bold: true, anchor: "b", fit: [28, "표지 고객사명"] }),
@@ -271,8 +432,10 @@ export function layoutStoryboardSlide(
       shapes.push(text(ctx, MARGIN, H - 0.9, full, 0.4, T.date, { size: 12, color: mix(T.primary, "#ffffff", 0.55) }));
       shapes.push(logo(ctx, media.logo));
       break;
-    default:
-      return null;
+    default: {
+      const never: never = slide;
+      throw new Error(`알 수 없는 장 종류: ${(never as { kind: string }).kind}`);
+    }
   }
   return { background, shapes: shapes.filter((s): s is StoryboardShape => s !== null) };
 }
