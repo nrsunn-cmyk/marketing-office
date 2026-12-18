@@ -9,13 +9,13 @@ import { APP_VERSION } from "@/features/autokit/blog/utils/version";
 const BASE = "/admin/autokit/blog";
 // 원본 키트 값: 확장 켜짐, 메인 사이트 링크 없음. 앱은 확장으로 실제 발행하므로 원본 운영판 문구(발행 파이프라인)를 쓴다
 const APP_TITLE = "블로그 포스팅 자동화";
-const EXTENSION_ENABLED = true;
+export const EXTENSION_ENABLED = true;
 const IS_STANDALONE = false;
 const MAIN_SITE_URL = "";
 
-const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "대시보드" };
+export const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "대시보드" };
 
-const FLOW_STEPS = [
+export const FLOW_STEPS = [
   {
     step: 1,
     href: `${BASE}/candidates`,
@@ -39,7 +39,7 @@ const FLOW_STEPS = [
   },
 ];
 
-const UTILITY_ITEMS = [
+export const UTILITY_ITEMS = [
   { href: `${BASE}/settings`, icon: "🔑", label: "API키등록·플랫폼연동" },
   { href: `${BASE}/guide`, icon: "📖", label: "연동 & 사용 매뉴얼" },
 ];

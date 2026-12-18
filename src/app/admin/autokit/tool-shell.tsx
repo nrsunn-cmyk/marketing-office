@@ -1,9 +1,9 @@
-import { Suspense, type ComponentType, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import studio from "../studio.module.css";
 import { AppNav } from "@/app/_components/app-nav";
 import styles from "@/app/ui.module.css";
-import { getSessionUser } from "@/server/auth/session";
 import { AdminHeader, requireAdminOr404, type AdminHref } from "../admin-parts";
+import { ToolVersion } from "./tool-version";
 
 type Props = {
   base: AdminHref;
@@ -11,15 +11,13 @@ type Props = {
   lead: string;
   notice: string;
   theme: string;
-  /** 원본 키트 사이드바(없으면 화면이 직접 그린다: 음악 분석 원본처럼) */
-  Sidebar?: ComponentType<{ userEmail: string }>;
   /** 원본 (dashboard)/layout 바깥 틀과 본문 클래스 그대로 */
   frame: string;
   body: string;
   children: ReactNode;
 };
 
-/** 자동화 도구 공통 틀: 앱 메뉴 → 관리자 확인 → 관리자 머리말 → 도구별 작업 링크와 본문 */
+/** 자동화 도구 공통 틀: 앱 메뉴(도구 링크는 좌측 메뉴 둘째 칸) → 관리자 확인 → 관리자 머리말 → 본문 */
 export function ToolShell(props: Props) {
   return (
     <>
@@ -39,16 +37,13 @@ export function ToolShell(props: Props) {
   );
 }
 
-async function Gate({ base, title, lead, notice, theme, Sidebar, frame, body, children }: Props) {
+async function Gate({ base, title, lead, notice, theme, frame, body, children }: Props) {
   await requireAdminOr404();
-  // AppNav 와 같은 요청당 캐시(getClaims)를 써서 Auth 서버 왕복을 더 만들지 않는다
-  const user = await getSessionUser();
   return (
     <>
-      <AdminHeader current={base} title={title} lead={lead} notice={notice} noticeTone="warn" />
-      {/* 기존 도구 링크와 계정 동작을 본문 위에 배치한다. */}
+      <AdminHeader current={base} title={title} titleExtra={<ToolVersion base={base} />} lead={lead} notice={notice} noticeTone="warn" />
+      {/* ADMIN-LEFTNAV-SECTIONS-01: 원본 Sidebar(브랜드·링크·계정)는 그리지 않는다. 링크는 좌측 메뉴 서브, 로그아웃은 머리말 한 곳 */}
       <div className={`${studio.tools} autokit ${theme} overflow-clip rounded-2xl ${frame}`}>
-        {Sidebar && <Sidebar userEmail={user?.email ?? ""} />}
         <div className={body}>{children}</div>
       </div>
     </>

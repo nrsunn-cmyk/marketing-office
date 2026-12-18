@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SUBNAV_GROUPS, ACCOUNTS_HREF } from "./admin-subnav";
+import { activeLink, toolFor } from "./autokit/tool-links";
+import { AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
 import s from "./studio.module.css";
 
 type Entry = { href: string; icon: string; label: string; base?: string };
@@ -16,6 +18,8 @@ const tools = SUBNAV_GROUPS.automation.items.map(item => ({
   href: item.href + (writing[item.href.split("/").pop()!] ?? ""),
 }));
 const work = SUBNAV_GROUPS.work.items;
+/** 섹션별 배경·입체 제목 색(studio.module.css .sec-*) */
+const tones = ["start", "make", "auto", "work", "keep", "set"] as const;
 const groups: [string, Entry[]][] = [
   ["시작", [{ href: "/admin", icon: "⌂", label: "대시보드" }]],
   ["제작", [
@@ -52,7 +56,11 @@ export function StudioMenu() {
   const params = new URLSearchParams();
   if (project) params.set("project", project);
   if (task) params.set("task", task);
-  const active = path === "/admin" && (query.get("view") === "accounts" || query.has("before")) || path.startsWith("/admin/accounts/") ? ACCOUNTS_HREF
+  // 자동화 도구 아래에서는 그 도구의 서브 링크 하나만 현재 위치다(제작 › 카드뉴스 같은 같은 주소 바로가기는 켜지 않는다)
+  const tool = toolFor(path);
+  const sub = tool && activeLink(tool, path);
+  const active = tool ? undefined
+    : path === "/admin" && (query.get("view") === "accounts" || query.has("before")) || path.startsWith("/admin/accounts/") ? ACCOUNTS_HREF
     : path === "/admin" || path === "/workspace" ? "/admin"
     : path.startsWith("/tasks/") ? "/projects"
     : path.endsWith("/detail-page") ? "/admin/studio/detail"
@@ -73,18 +81,39 @@ export function StudioMenu() {
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, [path, active]);
-  return <details ref={menu} className={s.menu} open>
-    <summary>☰ 전체 메뉴</summary>
-    <nav aria-label="전체 메뉴">
-      {groups.map(([label,items]) => <section key={label}>
-        <h2>{label}</h2>
-        {items.map(i => <Link key={i.href} prefetch={false}
-          href={i.href.startsWith("/admin/studio/") && params.size ? i.href + "?" + params : i.href}
-          aria-current={active === i.href ? "page" : undefined}
-          onClick={() => { if (menu.current && !matchMedia("(min-width: 961px)").matches) menu.current.open = false; }}>
-          <span aria-hidden="true">{i.icon}</span>{i.label}
-        </Link>)}
-      </section>)}
-    </nav>
-  </details>;
+  const rail = useRef<HTMLElement>(null);
+  useEffect(() => { // 좁은 화면 가로 줄: 현재 링크가 보이게
+    const el = rail.current, cur = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && cur) el.scrollLeft = Math.max(0, cur.offsetLeft - el.offsetLeft - 24);
+  }, [path]);
+  const current = (i: Entry) => tool && i.base === tool.base ? (sub ? "true" : "page") : active === i.href ? "page" : undefined;
+  return <>
+    <details ref={menu} className={s.menu} open>
+      <summary>☰ 전체 메뉴</summary>
+      <nav aria-label="전체 메뉴">
+        {groups.map(([label,items], k) => <section key={label} className={s[`sec-${tones[k]}`]}>
+          <h2>{label}</h2>
+          {items.map(i => <Link key={i.href} prefetch={false}
+            href={i.href.startsWith("/admin/studio/") && params.size ? i.href + "?" + params : i.href}
+            aria-current={current(i)}
+            onClick={() => { if (menu.current && !matchMedia("(min-width: 961px)").matches) menu.current.open = false; }}>
+            <span aria-hidden="true">{i.icon}</span>{i.label}
+          </Link>)}
+        </section>)}
+      </nav>
+    </details>
+    {/* 2안: 도구 화면에서만 둘째 칸(961px 이상 216px 옆 200px, 그 아래는 가로 줄). 도구 밖에서는 빈 칸을 두지 않는다 */}
+    {tool && <nav ref={rail} className={s.rail} data-admin-rail="" aria-label={`${tool.label} 메뉴`}>
+      {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}>
+        {g.label && <p aria-hidden="true">{g.label}</p>}
+        {g.links.map(l => l.download
+          ? <a key={l.href} href={l.href} download className={s.download}><span aria-hidden="true">{l.icon}</span>{l.label}</a>
+          : <Link key={l.href} href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
+            {l.icon && <span aria-hidden="true">{l.icon}</span>}{l.label}
+          </Link>)}
+      </div>)}
+      {/* 음악 분석 화면: 분석 모드·API 키 단추를 화면(AudioAnalyzerApp)이 이 자리로 옮겨 그린다. 상태는 화면에 그대로 */}
+      {tool.base.endsWith("/audio") && sub === tool.base && <div id={AUDIO_SUBNAV_SLOT} />}
+    </nav>}
+  </>;
 }

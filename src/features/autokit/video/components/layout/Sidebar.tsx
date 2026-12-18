@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 const BASE = "/admin/autokit/video";
 // 원본 키트 배포판(독립 모드) 그대로 둔다: AIMaster 링크·운영판 전용 메뉴는 숨김. 버전·이름은 원본 값
 const IS_STANDALONE = true;
-const APP_VERSION = "v2.01";
+export const APP_VERSION = "v2.01";
 const APP_NAME_LINE1 = "AI 쇼츠 떡상 분석";
 const APP_NAME_LINE2 = "대본 자동화";
 
@@ -20,9 +20,9 @@ const APP_NAME_LINE2 = "대본 자동화";
 // 7. 📖 연동 & 사용 매뉴얼
 // 8. 마지막 메뉴 바로 아래 8~16px 밀착 계정 이메일과 로그아웃
 
-const OVERVIEW_ITEM = { href: `${BASE}`, icon: "🏠", label: "바이럴 스튜디오 홈" };
+export const OVERVIEW_ITEM = { href: `${BASE}`, icon: "🏠", label: "바이럴 스튜디오 홈" };
 
-const FLOW_STEPS = [
+export const FLOW_STEPS = [
   { step: 1, href: `${BASE}/search`, icon: "🔎", label: "쇼츠 떡상 검색", desc: "VPH & 대박 영상 탐지" },
   { step: 2, href: `${BASE}/analyze`, icon: "🧬", label: "바이럴 구조 해체", desc: "첫 3초 훅 & 락인 공식" },
   { step: 3, href: `${BASE}/ideate`, icon: "💡", label: "킬러 소재 발굴", desc: "새 소재 6종 제안" },
@@ -31,7 +31,7 @@ const FLOW_STEPS = [
   { step: 6, href: `${BASE}/prompts`, icon: "🎨", label: "9:16 비주얼 프롬프트", desc: "미드저니 & 영상 NLE 직결" },
 ];
 
-const UTILITY_ITEMS = [
+export const UTILITY_ITEMS = [
   { href: `${BASE}/settings`, icon: "🔑", label: "🔑 API키등록·플랫폼연동" },
   { href: `${BASE}/guide`, icon: "📖", label: "📖 연동 & 사용 매뉴얼" },
   { href: `${BASE}/vault`, icon: "📚", label: "📚 프롬프트 보관함" },
