@@ -164,6 +164,28 @@ async function ready(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => {});
 }
 
+test("자동화 도구 8종은 전체 메뉴 아래에 본문 폭을 확보한다", async ({ page, baseURL }) => {
+  test.setTimeout(240_000);
+  await signIn(page, baseURL!);
+  const routes = ["threads/posts/new", "insta/posts/new", "wordpress/write", "image/analyze",
+    "video/analyze", "blog/write/ai-form", "tistory/write/ai-form", "audio"];
+  for (const route of routes) {
+    await page.goto(`/admin/autokit/${route}`);
+    const body = page.locator("main:visible > .autokit > div:last-child");
+    await expect(body).toBeVisible();
+    for (const width of [1280, 1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => body.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const frame = el.parentElement!.getBoundingClientRect();
+        const root = document.documentElement;
+        return box.width >= frame.width * 0.9 && box.top - frame.top < 900 &&
+          root.scrollWidth <= root.clientWidth + 1;
+      }), { message: `${route} @${width} 본문 폭·시작 위치·가로 넘침` }).toBe(true);
+    }
+  }
+});
+
 test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 탭 1개, noindex", async ({ page, baseURL }) => {
   test.setTimeout(2_400_000);
   await signIn(page, baseURL!);
