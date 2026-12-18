@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { validateStoryboardManifest, type StoryboardImageRef } from "@/features/agency-video/storyboard-manifest";
 import { buildStoryboardSlides, type StoryboardSlides } from "@/features/agency-video/storyboard-slides";
-import { charW, estLines, gridLayout, layoutStoryboardSlide, medianAspect, mix, onDark, storyboardBackgrounds, storyboardTheme, STORYBOARD_LAYOUT_LIMITS, type LayoutWarning } from "./storyboard-layout";
+import { charW, estLines, gridLayout, summaryTitle, layoutStoryboardSlide, medianAspect, mix, onDark, storyboardBackgrounds, storyboardTheme, STORYBOARD_LAYOUT_LIMITS, type LayoutWarning } from "./storyboard-layout";
 import { buildStoryboardMedia } from "./storyboard-media";
 import { buildStoryboardPptx } from "./storyboard-pptx";
 
@@ -300,17 +300,19 @@ describe("브랜드 글꼴", () => {
 });
 
 /** 10종 전체: 프로젝트 브리프(소개·색 견본)·무드보드·키 컨셉 3개·스토리라인(그림 없는 단계)·씬 N·요약 */
-function fullManifest(scenes: number) {
-  const nos = Array.from({ length: scenes }, (_, i) => i + 1);
+/** scenes: 컨셉별 씬 수(숫자 하나면 컨셉 A 하나). 컨셉 k 의 씬 그림은 자산 20+100k+번호 */
+function fullManifest(scenes: number | number[]) {
+  const counts = typeof scenes === "number" ? [scenes] : scenes;
   const r = validateStoryboardManifest({
     meta: { client: u("나다움"), project: u("봄 캠페인"), date: u("2026. 12. 18") },
     brand: { primary: "#0B3D91", accent: "#E4572E", logo: ref(9), logo_on_dark: ref(8) },
     brief: { background: [u("시장 배경"), u("경쟁 상황")], objectives: [u("인지도")], target: [u("20대")], key_points: [u("밝은 톤"), u("짧은 컷")] },
-    concepts: [
-      {
-        id: "A",
+    concepts: counts.map((n, k) => {
+      const nos = Array.from({ length: n }, (_, i) => i + 1);
+      return {
+        id: "ABCDEF"[k],
         plannedSceneNos: nos,
-        images: nos.map((no) => ({ ...ref(20 + no), sceneNo: no })),
+        images: nos.map((no) => ({ ...ref(20 + 100 * k + no), sceneNo: no })),
         captions: nos.map((no) => ({ sceneNo: no, title: u(`장면 ${no}`), caption: u(`캡션 ${no}`) })),
         title_en: u("Bloom"),
         title_kr: u("피어나는 봄"),
@@ -318,8 +320,8 @@ function fullManifest(scenes: number) {
         key_concepts: [{ name: u("빛"), body: u("밝은 빛") }, { name: u("바람"), body: u(LONG) }, { name: u("꽃"), body: u("꽃잎") }],
         moodboard: { caption: u("봄의 색"), images: [ref(10), ref(11), ref(12)] },
         storyline: [{ label: u("도입"), text: u("시작"), image: ref(13) }, { text: u("전개"), image: null }, { text: u("마무리"), image: ref(14) }],
-      },
-    ],
+      };
+    }),
     closing: { headline: u("감사합니다"), body: u("다음 단계") },
   });
   expect(r.errors).toEqual([]);
@@ -386,7 +388,7 @@ describe("원본 10종 전체 조립", () => {
         expect(p.box[1] + p.box[3]).toBeLessThanOrEqual(E(0.6 + 7.5 - 1.7) + 2);
         expect(p.crop === null || /srcRect/.test(p.crop)).toBe(true);
       }
-      expect(shapesOf(xml(at("summary", n))).map((s) => s.text)).toEqual(expect.arrayContaining(["SUMMARY", "피어나는 봄"]));
+      expect(shapesOf(xml(at("summary", n))).map((s) => s.text)).toEqual(expect.arrayContaining([`SUMMARY ${n + 1}/2`, "피어나는 봄"]));
     }
 
     // 긴 글 경고(키 컨셉 2번 본문), 글은 그대로
@@ -411,5 +413,31 @@ describe("원본 10종 전체 조립", () => {
     const a = await assembleAll(fullManifest(3));
     const b = await assembleAll(fullManifest(3));
     expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+  });
+});
+
+describe("나뉜 요약 장 순서 표시", () => {
+  const titles = async (scenes: number | number[]) => {
+    const { deck, files } = await assembleAll(fullManifest(scenes));
+    return deck.slides.flatMap((s, i) => (s.kind === "summary" ? [`${s.conceptId}:${shapesOf(files.get(`ppt/slides/slide${i + 1}.xml`)!)[1].text}`] : []));
+  };
+  it("12장은 원본 그대로 SUMMARY, 13장은 1/2·2/2, 25장은 1/3~3/3", async () => {
+    expect(await titles(12)).toEqual(["A:SUMMARY"]);
+    expect(await titles(13)).toEqual(["A:SUMMARY 1/2", "A:SUMMARY 2/2"]);
+    expect(await titles(25)).toEqual(["A:SUMMARY 1/3", "A:SUMMARY 2/3", "A:SUMMARY 3/3"]);
+  });
+  it("컨셉마다 1부터 다시 센다, 한 장뿐인 컨셉은 SUMMARY", async () => {
+    expect(await titles([13, 3, 25])).toEqual(["A:SUMMARY 1/2", "A:SUMMARY 2/2", "B:SUMMARY", "C:SUMMARY 1/3", "C:SUMMARY 2/3", "C:SUMMARY 3/3"]);
+  });
+  it("제목 상자 겹침 없음: 가장 긴 두 자리 표시도 한 줄, 상자 아래(1.85in)가 국문 제목(1.9in)보다 위", async () => {
+    // 장 수 상한 200 → 요약은 최대 두 자리
+    expect(estLines(summaryTitle({ part: 99, parts: 99 }), 28, 3.6)).toBe(1);
+    expect((28 * 1.2) / 72).toBeLessThanOrEqual(0.9); // 한 줄 높이(원본 est_height)가 상자 높이 안
+    const { deck, files } = await assembleAll(fullManifest(25));
+    const i = deck.slides.findIndex((s) => s.kind === "summary");
+    const [title, kr] = shapesOf(files.get(`ppt/slides/slide${i + 1}.xml`)!).slice(1, 3);
+    expect([title.text, kr.text]).toEqual(["SUMMARY 1/3", "피어나는 봄"]);
+    expect(title.box[1] + title.box[3]).toBeLessThanOrEqual(kr.box[1]);
+    expect(title.sz).toBe("2800");
   });
 });

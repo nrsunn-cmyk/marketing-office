@@ -27,7 +27,7 @@ const box = (x: number, y: number, w: number, h: number): Box => ({ x: e(x), y: 
 export const STORYBOARD_LAYOUT_LIMITS = [
   "휴대폰으로 세로로 찍은 사진처럼 방향 정보(EXIF)가 든 사진: 원본은 방향 정보를 무시해 누운 채로 쓰고, 이 앱은 사진을 바로 세워서 쓴다. 그래서 무드보드·요약 격자의 칸 모양과, 칸을 채우려고 사진을 자르는 방향·영역이 원본과 달라질 수 있다",
   "칸 채우기(cover): 무드보드·스토리라인·요약 칸과 씬을 cover 로 고른 경우, 사진 비율이 칸과 다르면 칸을 꽉 채우도록 가운데를 기준으로 위아래나 양옆 가장자리가 잘린다. 중요한 내용은 사진 가운데에 두는 것이 안전하다",
-  "요약 12장 초과: 원본은 13장째부터 버리고, 여기서는 12장씩 나눈 요약 장마다 같은 제목(SUMMARY)으로 격자를 다시 계산한다",
+  "요약 12장 초과: 원본은 13장째부터 버리고, 여기서는 12장씩 요약 장을 나눠 장마다 격자를 다시 계산한다. 나뉜 요약 장 제목에는 컨셉 안 순서를 붙인다(예: SUMMARY 1/2, SUMMARY 2/2). 한 장뿐이면 원본처럼 SUMMARY",
 ] as const;
 
 // ---------------------------------------------------------------- 색(원본 color utils 그대로)
@@ -235,6 +235,9 @@ function logo(ctx: { next: () => number }, placed: PlacedImage | null): Storyboa
   return pictureShape({ placed, id: ctx.next(), box: box(W - MARGIN - w, H - 0.35 - h, w, h), fit: "contain" });
 }
 
+/** 요약 장 제목: 한 장이면 원본 「SUMMARY」, 나뉘면 「SUMMARY 1/2」(part·parts 는 컨셉마다 1부터) */
+export const summaryTitle = (s: { part: number; parts: number }): string => (s.parts > 1 ? `SUMMARY ${s.part}/${s.parts}` : "SUMMARY");
+
 /** 원본 grid_layout: n칸을 영역 안에 가장 크게 놓는 열 수를 고르고 격자 전체를 가운데 정렬 */
 export function gridLayout(n: number, ax: number, ay: number, aw: number, ah: number, gap: number, aspect: number): Array<[number, number, number, number]> {
   let best: [number, number, number, number, number] | null = null;
@@ -390,7 +393,8 @@ export function layoutStoryboardSlide(
     }
     case "summary": {
       shapes.push(eyebrow(MARGIN, 0.6, head));
-      shapes.push(text(ctx, MARGIN, 0.95, 3.6, 0.9, "SUMMARY", { size: 28, color: T.ink, bold: true }));
+      // 한 장이면 원본 그대로 「SUMMARY」, 나뉘면 컨셉 안 순서(part/parts)를 붙인다
+      shapes.push(text(ctx, MARGIN, 0.95, 3.6, 0.9, summaryTitle(slide), { size: 28, color: T.ink, bold: true }));
       const kr = T.titleKrById.get(slide.conceptId);
       if (kr) shapes.push(text(ctx, MARGIN, 1.9, 3.4, 1.0, kr, { size: 14, color: T.muted, fit: [10.5, `${slide.conceptId} 요약 국문 제목`] }));
       grid(0.12, 16 / 9);
