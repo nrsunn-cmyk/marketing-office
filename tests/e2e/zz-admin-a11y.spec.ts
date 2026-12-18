@@ -181,10 +181,9 @@ test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 
         .filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${v.id}(${v.nodes.length}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" ; ")})`);
       if (ax.length) problems.push(`${where}: axe ${ax.join(", ")}`);
-      // ADMIN-TOP-NAV-V2-01: 2줄째 서브 바는 업무·자동화·설정 항목 화면(하위 주소 포함)에서만 현재 화면 1개(/admin 홈·/admin/usage 는 0개)
-      const current = await page.locator('#admin-tools-subbar [aria-current="page"]').count();
-      const want = /^\/admin\/(settings|legal|ops|audit|dev-docs|inquiries|p3|p4|autokit\/(image|audio|video|threads|insta|blog))(\/|$)/.test(p) ? 1 : 0;
-      if (current !== want) problems.push(`${where}: 서브 바 활성 ${current}개(기대 ${want})`);
+      // 모바일에서 접혀 있어도 현재 위치는 전체 메뉴 안에 하나만 있어야 한다.
+      const current = await page.locator('nav[aria-label="전체 메뉴"] [aria-current="page"]').count();
+      if (current !== 1) problems.push(`${where}: 전체 메뉴 활성 ${current}개(기대 1)`);
       const robots = await page.locator('meta[name="robots"]').getAttribute("content").catch(() => null);
       if (!robots || !/noindex/.test(robots)) problems.push(`${where}: noindex 없음(${robots})`);
     }
