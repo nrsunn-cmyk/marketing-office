@@ -1,5 +1,5 @@
 /*
- * NOTIFY-SETTINGS-1 새 상담 알림 1안(채널 카드 + 스플릿) r2. 관리자 화면 전용(관리자는 항상 다크, admin.module.css .theme).
+ * NOTIFY-SETTINGS-1 새 상담 알림 1안(채널 카드 + 스플릿) r2. 관리자 화면 전용(밝은 테마와 어두운 테마 공용).
  * 명세: Design/admin-notify-settings-20261203/NOTIFY-SETTINGS-CONCEPT1-HANDOFF.md 3절. 누르는 곳은 44px.
  */
 
@@ -7,7 +7,7 @@
   margin: var(--space-3) 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: rgba(251, 191, 36, 0.14);
+  background: #392b17;
   border: 1px solid rgba(251, 191, 36, 0.42);
   color: #fef3c7;
 }
@@ -207,22 +207,22 @@
 
 .ok {
   color: #34d399;
-  background: rgba(52, 211, 153, 0.14);
+  background: #10392f;
 }
 
 .warn {
   color: #fbbf24;
-  background: rgba(251, 191, 36, 0.14);
+  background: #392b17;
 }
 
 .off {
   color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.16);
+  background: #253044;
 }
 
 .err {
   color: #fca5a5;
-  background: rgba(220, 38, 38, 0.16);
+  background: #421d26;
 }
 
 @media (max-width: 860px) {

@@ -192,6 +192,7 @@
   list-style: none;
 }
 .chip {
+  background: var(--cp-panel);
   display: inline-flex;
   align-items: center;
   min-height: 44px;

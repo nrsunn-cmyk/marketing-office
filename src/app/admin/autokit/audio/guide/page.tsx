@@ -59,7 +59,7 @@ export default function GuidePage() {
       <Sidebar userEmail="회원" selectedMode="auto" onSelectMode={() => {}} onOpenApiKey={() => {}} />
 
       {/* 2. 가이드북 메인 본문 */}
-      <div className="min-w-0 flex-1 p-4 md:p-8">
+      <div className="min-w-0 flex-1 p-4 md:p-8" style={{ backgroundColor: "#060911" }}>
       {/* 2. 가이드북 메인 본문 */}
       <div>
         <div className="mx-auto max-w-5xl w-full space-y-10 pb-16">

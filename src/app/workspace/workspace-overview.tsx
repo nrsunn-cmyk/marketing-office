@@ -11,7 +11,7 @@ import {
   type PendingCounts,
 } from "@/features/production-overview/server";
 import { todayIn } from "@/features/quotes/server";
-import { getSignedInHome, getWorkspace, requireUser, requireWorkspace } from "@/server/auth/session";
+import { getSessionState, getSignedInHome, getWorkspace, requireUser, requireWorkspace } from "@/server/auth/session";
 import { ONBOARDING_COPY } from "../_components/onboarding-copy";
 import { formatDateTimeIn } from "../_components/format-time";
 import { FollowupDueCard, PendingCountCards } from "../_components/production-overview";
@@ -28,7 +28,11 @@ export async function WorkspaceOverview() {
 }
 
 export async function AdminWorkspaceOverview() {
-  const [user, workspace] = await Promise.all([requireUser(), getWorkspace().catch(() => undefined)]);
+  // 관리자 권한은 호출부에서 확인한다. 업무실 접근 권한이 없는 관리자도 계정 관리는 가능하다.
+  const { user, suspended } = await getSessionState();
+  if (suspended) redirect("/suspended");
+  if (!user) return <p className={styles.muted}>이 관리자 계정에는 업무실 접근 권한이 없습니다. <Link href="/admin?view=accounts">업무실 계정 관리</Link></p>;
+  const workspace = await getWorkspace().catch(() => undefined);
   if (workspace) return <WorkspaceOverviewContent user={user} workspace={workspace} reloadHref="/admin" />;
   return workspace === null ? (
     <p className={styles.muted}>아직 업무실이 없습니다. <Link href="/setup">업무실 처음 설정</Link>을 마치면 여기에 현황이 보입니다.</p>
