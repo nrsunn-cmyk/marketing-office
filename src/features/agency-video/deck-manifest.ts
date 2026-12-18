@@ -1,0 +1,219 @@
+import { charLength } from "@/domain/channel-draft/constants";
+
+/**
+ * AGENCY-P3-DECK-MANIFEST-01: 광고 영상 제안서(덱) 조립 직전 입력 검사. 순수 함수(DB·화면·외부 호출 없음).
+ * - 씬 번호(sceneNo)는 1단계 기획서에서 정한 번호를 끝까지 쓴다. 배열 순서로 번호를 다시 매기지 않는다.
+ * - 기획·이미지·캡션의 씬 번호 집합이 같아야 한다. 빠진 이미지·문구는 지어내지 않고 오류로 멈춘다.
+ * - 확정 이미지는 자산 판(assetId + versionNo)으로 고정하고, 누가·언제 확정했는지 기록이 있어야 한다.
+ * - 사용자 문구는 원문 그대로여야 한다(공백 정리도 하지 않음). 초안 문구는 사람 확인 기록이 있어야 한다.
+ * - 번호 불연속·글자 수 초과·40장 초과는 경고만. 문구를 줄이거나 장을 잘라 내지 않는다.
+ */
+
+export const DECK_LIMITS = {
+  slidesRecommendedMax: 40,
+  sceneTitleChars: 30,
+  sceneCaptionChars: 140,
+} as const;
+
+export interface DeckConfirmation {
+  /** 확정한 사람(사용자 id, uuid) */
+  confirmedBy: string;
+  /** 확정 시각(ISO 8601, 시간대 포함) */
+  confirmedAt: string;
+}
+
+export interface DeckConfirmedAsset {
+  sceneNo: number;
+  assetId: string;
+  versionNo: number;
+  confirmation: DeckConfirmation | null;
+}
+
+export type DeckText =
+  | { origin: "user"; text: string; original: string }
+  | { origin: "draft"; text: string; confirmation: DeckConfirmation | null };
+
+export interface DeckCaption {
+  sceneNo: number;
+  title?: DeckText | null;
+  caption: DeckText;
+}
+
+export interface DeckConcept {
+  id: string;
+  /** 1단계 기획서의 씬 번호 */
+  plannedSceneNos: number[];
+  images: DeckConfirmedAsset[];
+  captions: DeckCaption[];
+  hasMoodboard?: boolean;
+  hasStoryline?: boolean;
+}
+
+export interface DeckManifestInput {
+  concepts: DeckConcept[];
+}
+
+export type DeckIssueCode =
+  | "CONCEPTS_EMPTY"
+  | "CONCEPT_ID_INVALID"
+  | "CONCEPT_ID_DUPLICATE"
+  | "PLAN_EMPTY"
+  | "SCENE_NO_INVALID"
+  | "PLAN_SCENE_DUPLICATE"
+  | "IMAGE_SCENE_DUPLICATE"
+  | "CAPTION_SCENE_DUPLICATE"
+  | "IMAGE_MISSING"
+  | "IMAGE_UNPLANNED"
+  | "CAPTION_MISSING"
+  | "CAPTION_UNPLANNED"
+  | "ASSET_INVALID"
+  | "CONFIRMATION_MISSING"
+  | "CONFIRMATION_INVALID"
+  | "TEXT_EMPTY"
+  | "TEXT_PLACEHOLDER"
+  | "TEXT_ORIGINAL_CHANGED"
+  | "DRAFT_UNCONFIRMED"
+  | "SCENE_NOT_CONTIGUOUS"
+  | "TEXT_TOO_LONG"
+  | "SLIDE_LIMIT_EXCEEDED";
+
+export interface DeckIssue {
+  code: DeckIssueCode;
+  /** 위치(예: "A.scene3.caption") */
+  where: string;
+  message: string;
+}
+
+export interface DeckScene {
+  sceneNo: number;
+  image: { assetId: string; versionNo: number };
+  title: string | null;
+  caption: string;
+}
+
+export interface DeckManifestResult {
+  ok: boolean;
+  errors: DeckIssue[];
+  warnings: DeckIssue[];
+  /** 예상 슬라이드 수: 표지·브리프·마무리 3 + 컨셉마다(섹션·프로젝트 브리프·키 컨셉·요약 4 + 무드보드·스토리라인 + 씬 수) */
+  slideCount: number;
+  /** 오류가 없을 때만: 컨셉별 씬을 씬 번호순으로 */
+  concepts: Array<{ id: string; scenes: DeckScene[] }>;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// 날짜·시각·시간대까지 있는 ISO 8601만(시간대 없는 값은 해석이 실행 환경마다 달라짐)
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const CONCEPT_ID_RE = /^[A-Za-z0-9]{1,10}$/;
+const PLACEHOLDER_RE = /TODO|\{\{/;
+
+const isSceneNo = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1;
+
+export function validateDeckManifest(input: DeckManifestInput): DeckManifestResult {
+  const errors: DeckIssue[] = [];
+  const warnings: DeckIssue[] = [];
+  const err = (code: DeckIssueCode, where: string, message: string) => errors.push({ code, where, message });
+  const warn = (code: DeckIssueCode, where: string, message: string) => warnings.push({ code, where, message });
+
+  const confirmationOk = (c: DeckConfirmation | null | undefined, where: string) => {
+    if (!c) return err("CONFIRMATION_MISSING", where, "확정 기록(누가·언제)이 없습니다.");
+    if (!UUID_RE.test(c.confirmedBy ?? "") || !ISO_RE.test(c.confirmedAt ?? "") || Number.isNaN(Date.parse(c.confirmedAt))) {
+      err("CONFIRMATION_INVALID", where, "확정 기록의 사람 id 또는 시각 형식이 올바르지 않습니다.");
+    }
+  };
+
+  /** 문구 검사. 통과하면 저장할 글(원문 그대로)을 돌려준다 */
+  const textOk = (t: DeckText, where: string, limit: number): string | null => {
+    if (typeof t.text !== "string" || t.text.trim() === "") {
+      err("TEXT_EMPTY", where, "문구가 비어 있습니다.");
+      return null;
+    }
+    if (PLACEHOLDER_RE.test(t.text)) err("TEXT_PLACEHOLDER", where, "미완성 표시(TODO 또는 {{)가 남아 있습니다.");
+    if (t.origin === "user") {
+      if (t.text !== t.original) err("TEXT_ORIGINAL_CHANGED", where, "사용자가 준 원문과 다릅니다. 원문을 고쳐 쓰지 않습니다.");
+    } else if (!t.confirmation) {
+      err("DRAFT_UNCONFIRMED", where, "초안 문구는 확인을 받은 뒤에 넣습니다.");
+    } else {
+      confirmationOk(t.confirmation, where);
+    }
+    const n = charLength(t.text);
+    if (n > limit) warn("TEXT_TOO_LONG", where, `${n}자입니다. ${limit}자 이하를 권장합니다(자동으로 줄이지 않음).`);
+    return t.text;
+  };
+
+  /** 씬 번호별로 모으고 잘못된 번호·중복을 알린다 */
+  const bySceneNo = <T extends { sceneNo: number }>(items: readonly T[], where: string, dup: DeckIssueCode, label: string) => {
+    const map = new Map<number, T>();
+    for (const it of items) {
+      if (!isSceneNo(it.sceneNo)) {
+        err("SCENE_NO_INVALID", where, `${label}의 씬 번호(${String(it.sceneNo)})는 1 이상의 정수여야 합니다.`);
+      } else if (map.has(it.sceneNo)) {
+        err(dup, `${where}.scene${it.sceneNo}`, `${label}에 씬 ${it.sceneNo}번이 두 번 있습니다.`);
+      } else {
+        map.set(it.sceneNo, it);
+      }
+    }
+    return map;
+  };
+
+  const concepts = Array.isArray(input?.concepts) ? input.concepts : [];
+  if (concepts.length === 0) err("CONCEPTS_EMPTY", "concepts", "컨셉이 하나 이상 있어야 합니다.");
+
+  let slideCount = 3;
+  const seenIds = new Set<string>();
+  const out: DeckManifestResult["concepts"] = [];
+
+  for (const [ci, c] of concepts.entries()) {
+    const id = typeof c.id === "string" ? c.id : "";
+    const w = CONCEPT_ID_RE.test(id) ? id : `concepts[${ci}]`;
+    if (!CONCEPT_ID_RE.test(id)) err("CONCEPT_ID_INVALID", w, "컨셉 id 는 영문·숫자 1~10자여야 합니다.");
+    else if (seenIds.has(id)) err("CONCEPT_ID_DUPLICATE", w, `컨셉 id '${id}' 가 중복입니다.`);
+    seenIds.add(id);
+
+    const planned: number[] = [];
+    const plannedSet = new Set<number>();
+    for (const n of c.plannedSceneNos ?? []) {
+      if (!isSceneNo(n)) err("SCENE_NO_INVALID", `${w}.plan`, `기획서 씬 번호(${String(n)})는 1 이상의 정수여야 합니다.`);
+      else if (plannedSet.has(n)) err("PLAN_SCENE_DUPLICATE", `${w}.plan.scene${n}`, `기획서에 씬 ${n}번이 두 번 있습니다.`);
+      else {
+        plannedSet.add(n);
+        planned.push(n);
+      }
+    }
+    planned.sort((a, b) => a - b);
+    if (planned.length === 0) err("PLAN_EMPTY", `${w}.plan`, "기획서 씬이 하나도 없습니다.");
+    else if (planned.some((n, i) => n !== i + 1)) warn("SCENE_NOT_CONTIGUOUS", `${w}.plan`, `씬 번호가 1부터 이어지지 않습니다(${planned.join(", ")}). 번호는 다시 매기지 않습니다.`);
+
+    const images = bySceneNo(c.images ?? [], `${w}.images`, "IMAGE_SCENE_DUPLICATE", "이미지");
+    const captions = bySceneNo(c.captions ?? [], `${w}.captions`, "CAPTION_SCENE_DUPLICATE", "캡션");
+
+    for (const n of images.keys()) if (!plannedSet.has(n)) err("IMAGE_UNPLANNED", `${w}.scene${n}.image`, `기획서에 없는 씬 ${n}번 이미지입니다.`);
+    for (const n of captions.keys()) if (!plannedSet.has(n)) err("CAPTION_UNPLANNED", `${w}.scene${n}.caption`, `기획서에 없는 씬 ${n}번 캡션입니다.`);
+
+    const scenes: DeckScene[] = [];
+    for (const n of planned) {
+      const sw = `${w}.scene${n}`;
+      const img = images.get(n);
+      const cap = captions.get(n);
+      if (!img) err("IMAGE_MISSING", `${sw}.image`, `씬 ${n}번 확정 이미지가 없습니다. 다른 이미지로 채우지 않습니다.`);
+      else {
+        if (!UUID_RE.test(img.assetId ?? "") || !isSceneNo(img.versionNo)) err("ASSET_INVALID", `${sw}.image`, "자산 id 또는 판 번호가 올바르지 않습니다.");
+        confirmationOk(img.confirmation, `${sw}.image`);
+      }
+      if (!cap) err("CAPTION_MISSING", `${sw}.caption`, `씬 ${n}번 캡션이 없습니다. 문구를 지어내지 않습니다.`);
+      const caption = cap ? textOk(cap.caption, `${sw}.caption`, DECK_LIMITS.sceneCaptionChars) : null;
+      const title = cap?.title ? textOk(cap.title, `${sw}.title`, DECK_LIMITS.sceneTitleChars) : null;
+      if (img && caption !== null) scenes.push({ sceneNo: n, image: { assetId: img.assetId, versionNo: img.versionNo }, title, caption });
+    }
+
+    slideCount += 4 + (c.hasMoodboard ? 1 : 0) + (c.hasStoryline ? 1 : 0) + planned.length;
+    out.push({ id, scenes });
+  }
+
+  if (slideCount > DECK_LIMITS.slidesRecommendedMax) {
+    warn("SLIDE_LIMIT_EXCEEDED", "deck", `예상 ${slideCount}장으로 ${DECK_LIMITS.slidesRecommendedMax}장을 넘습니다. 장을 잘라 내지 않습니다.`);
+  }
+
+  const ok = errors.length === 0;
+  return { ok, errors, warnings, slideCount, concepts: ok ? out : [] };
+}
