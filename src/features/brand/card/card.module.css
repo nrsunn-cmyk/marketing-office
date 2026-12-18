@@ -1,0 +1,189 @@
+.studio {
+  --line: color-mix(in srgb, currentColor 18%, transparent);
+  --panel: color-mix(in srgb, currentColor 4%, transparent);
+  --highlight: #217569;
+  display: grid;
+  grid-template-columns: minmax(235px, 27%) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 32px);
+  font-size: 14px;
+  line-height: 1.5;
+  align-items: start;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.studio :is(h3, p) {
+  margin: 0;
+}
+.studio p {
+  opacity: 0.8;
+  font-size: 13px;
+}
+.studio :is(input, select, textarea, button) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+}
+.studio option {
+  background: Canvas;
+  color: CanvasText;
+}
+.studio :is(button, a, select, input[type="range"]) {
+  cursor: pointer;
+}
+.studio input {
+  accent-color: var(--highlight);
+}
+.studio :is(button:hover:not(:disabled), button[aria-pressed="true"]) {
+  border-color: var(--highlight);
+  background: color-mix(in srgb, var(--highlight) 9%, transparent);
+}
+.studio button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.studio :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  display: block;
+}
+.studio input[type="color"] {
+  padding: 2px;
+  height: 38px;
+}
+.studio :is(strong, [role="alert"]) {
+  color: #c44227;
+}
+.studio .export {
+  background: #196f62;
+  color: white;
+}
+.studio .export:hover:not(:disabled) {
+  background: #14564e;
+}
+.studio a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.controls,
+.preview {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.controls,
+.adjust {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 16px;
+  background: var(--panel);
+}
+.controls > label,
+.adjust label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.row h3 {
+  margin-right: auto;
+}
+.row label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.row span {
+  height: 17px;
+  flex: 1;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+.adjust,
+.grid,
+.pair,
+.samples {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.adjust {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 137px), 1fr));
+  align-items: end;
+}
+.samples {
+  gap: 5px;
+}
+.grid button {
+  font-size: 12px;
+}
+.studio canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 3px;
+  box-shadow: 0 1px 6px #0002;
+  margin-bottom: 6px;
+}
+.guided,
+.paper {
+  position: relative;
+}
+.guided::before,
+.guided::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.guided::before {
+  inset: 3.704% 2.128%;
+  border: 1px solid #ee5353;
+}
+.guided::after {
+  inset: 9.26% 5.32%;
+  border: 1px dashed #328aff;
+}
+@media (prefers-color-scheme: dark) {
+  .studio {
+    --highlight: #68daca;
+  }
+  .studio :is(strong, [role="alert"]) {
+    color: #ff987e;
+  }
+}
+:global([data-theme="dark"]) .studio {
+  --highlight: #68daca;
+}
+@media (max-width: 940px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .controls > :not(label) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .pair,
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls,
+  .adjust {
+    padding: 12px;
+  }
+}

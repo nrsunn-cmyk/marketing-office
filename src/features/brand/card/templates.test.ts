@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import {
+  background,
+  colors,
+  fields,
+  qrValue,
+  recommend,
+  safe,
+  templates,
+  type Info,
+} from "./templates";
+
+describe("양면 명함", () => {
+  it("300종의 배치·장식·양면 배경 조합이 겹치지 않는다", () => {
+    const combinations = templates.map((t) =>
+      [
+        t.layout,
+        t.motif,
+        background(t, colors, false),
+        background(t, colors, true),
+      ].join("-"),
+    );
+    expect(new Set(combinations).size).toBe(300);
+  });
+  it("추천은 직무와 업종에 따라 달라지고 전체 목록을 유지한다", () => {
+    const cafe = recommend("카페"),
+      itTeam = recommend("개발자");
+    expect(cafe.ranked[0]).not.toBe(itTeam.ranked[0]);
+    expect(cafe.slogan).not.toBe(itTeam.slogan);
+    expect(new Set(cafe.ranked).size).toBe(300);
+    expect(templates[0].id).toBe(0);
+  });
+  it("사방 5mm 안쪽에 글자가 들어오는지 검사한다", () => {
+    expect(safe(60, 60, 990, 518)).toBe(true);
+    expect(safe(59, 60, 100, 40)).toBe(false);
+    expect(safe(60, 59, 100, 40)).toBe(false);
+    expect(safe(60, 60, 991, 40)).toBe(false);
+    expect(safe(60, 60, 100, 519)).toBe(false);
+  });
+  it("QR은 웹, 이메일, 전화 순으로 연결한다", () => {
+    const blank = Object.fromEntries(
+      Object.keys(fields).map((k) => [k, ""]),
+    ) as Info;
+    expect(qrValue(blank)).toBe("");
+    const info = { ...blank, phone: "01012345678" };
+    expect(qrValue(info)).toBe("tel:01012345678");
+    info.email = "hello@example.org";
+    expect(qrValue(info)).toBe("mailto:hello@example.org");
+    info.web = "example.org/test";
+    expect(qrValue(info)).toBe("https://example.org/test");
+  });
+});

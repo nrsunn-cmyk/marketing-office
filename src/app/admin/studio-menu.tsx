@@ -25,6 +25,7 @@ const groups: [string, Entry[]][] = [
     { href: "/admin/studio/video", icon: "▷", label: "영상 제작" },
     { href: "/admin/studio/deck", icon: "▥", label: "PPT 제작" },
     { href: "/admin/autokit/insta/cardnews", icon: "◫", label: "카드뉴스" },
+    { href: "/admin/studio/brand", icon: "◇", label: "로고 및 명함 제작" },
   ]],
   ["자동화 · 분석 및 SNS", tools],
   ["업무 관리", [

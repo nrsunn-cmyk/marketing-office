@@ -1,0 +1,72 @@
+.studio {
+  display:grid;
+  grid-template-columns:minmax(265px, 32%) minmax(0,1fr);
+  gap:20px;
+  align-items:start;
+  color:var(--text-main);
+  font-size:14px;
+}
+.panel {
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  border-radius:18px;
+  display:grid;
+  min-width:0;
+  gap:16px;
+  padding:clamp(14px,2vw,24px);
+  overflow-wrap:anywhere;
+}
+.panel h3,.panel p { margin:0 }
+.panel h3 { font-size:17px }
+.panel fieldset { display:grid; min-width:0; border:0; margin:0; padding:0; gap:12px }
+.panel fieldset label { display:grid; min-width:0; gap:6px; font-size:13px; font-weight:600 }
+.panel fieldset :is(input,select),.grid button,.actions :is(button,a),.panel .primary {
+  border:1px solid var(--border-strong);
+  background:var(--bg-surface);
+  border-radius:10px;
+  font:inherit;
+  color:inherit;
+  padding:10px 12px;
+  min-width:0;
+  min-height:42px;
+}
+.panel fieldset :is(input,select) { width:100%; font-weight:400 }
+.panel fieldset input[type=color] { padding:3px; cursor:pointer }
+.panel :is(button,a) { cursor:pointer }
+.panel button:disabled { cursor:wait; opacity:.6 }
+.panel .primary { color:white; background:#2255ce; font-weight:700; border:0; min-height:46px }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.grid button { padding:5px 5px 10px; font-size:13px; font-weight:600 }
+.grid button[aria-pressed=true] { border-color:var(--primary-500); box-shadow:0 0 0 2px var(--primary-500) }
+.grid span,.saved {
+  display:block;
+  background-position:center;
+  background-size:88% 80%;
+  background-repeat:no-repeat;
+  aspect-ratio:1.62;
+  border-radius:7px;
+  margin-bottom:8px;
+}
+.actions { display:flex; flex-wrap:wrap; gap:8px }
+.actions :is(button,a) { display:grid; place-items:center; text-decoration:none; flex:1 1 auto }
+.actions :is(button,a):hover,.grid button:hover { background:var(--bg-subtle) }
+.empty {
+  display:grid;
+  padding:30px;
+  gap:8px;
+  text-align:center;
+  align-content:center;
+  min-height:340px;
+  background:var(--bg-app);
+  border:1px dashed var(--border-strong);
+  border-radius:12px;
+}
+.empty p { color:var(--text-muted-strong) }
+.warning { padding:10px; background:var(--warning-bg); color:var(--warning-text); border-radius:8px }
+@media(max-width:900px) { .studio { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:460px) {
+  .panel { padding:12px }
+  .grid { gap:8px }
+  .grid button,.panel fieldset label { font-size:12px }
+  .grid span { aspect-ratio:1.25 }
+}

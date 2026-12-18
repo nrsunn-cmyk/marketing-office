@@ -1,0 +1,13 @@
+.studio {color:var(--text-main);min-width:0}
+.studio > p {font-size:14px;line-height:1.6;color:var(--text-muted-strong);margin:12px 0 22px}
+.tabs {display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.tabs button,.reference button {background:var(--bg-surface);color:var(--text-main);padding:10px 16px;border-radius:10px;border:1px solid var(--border-strong);font:inherit;font-weight:650;cursor:pointer}
+.tabs button[aria-pressed=true] {background:#6534ba;color:white;border-color:#6534ba}
+.tabs button:nth-child(3) {margin-left:auto}
+.reference {display:grid;gap:12px;min-width:0;padding:14px;margin:12px 0;border:1px solid var(--border-strong);border-radius:12px;overflow-wrap:anywhere}
+.reference legend {font-weight:700;font-size:15px}
+.reference label {display:grid;gap:5px;min-width:0;font-size:14px}
+.reference :is(input,textarea,select) {width:100%;min-width:0;max-width:100%;padding:8px;border-radius:7px;border:1px solid var(--border-strong);background:var(--bg-surface);color:var(--text-main);font:inherit}
+.reference :is(p,small) {font-size:13px;line-height:1.55;margin:0}
+.reference button:disabled {opacity:.6;cursor:default}
+.reference small:empty {display:none}
