@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { charLength } from "@/domain/channel-draft/constants";
 
 /**
@@ -15,45 +16,57 @@ export const DECK_LIMITS = {
   sceneCaptionChars: 140,
 } as const;
 
-export interface DeckConfirmation {
+/*
+ * 외부 입력(DB·JSON) 구조 검사. 모양만 본다(칸 종류·필수 여부·origin 값·옵션 boolean).
+ * 씬 번호 정수 여부·uuid·날짜 같은 값 검사는 아래 validateDeckManifest 가 기존 오류 코드로 한다.
+ * 글은 변형하지 않는다(trim·정규화 없음).
+ */
+const confirmationSchema = z.object({
   /** 확정한 사람(사용자 id, uuid) */
-  confirmedBy: string;
+  confirmedBy: z.string(),
   /** 확정 시각(ISO 8601, 시간대 포함) */
-  confirmedAt: string;
-}
+  confirmedAt: z.string(),
+});
 
-export interface DeckConfirmedAsset {
-  sceneNo: number;
-  assetId: string;
-  versionNo: number;
-  confirmation: DeckConfirmation | null;
-}
+const assetSchema = z.object({
+  sceneNo: z.number(),
+  assetId: z.string(),
+  versionNo: z.number(),
+  confirmation: confirmationSchema.nullable(),
+});
 
-export type DeckText =
-  | { origin: "user"; text: string; original: string }
-  | { origin: "draft"; text: string; confirmation: DeckConfirmation | null };
+const textSchema = z.discriminatedUnion("origin", [
+  z.object({ origin: z.literal("user"), text: z.string(), original: z.string() }),
+  z.object({ origin: z.literal("draft"), text: z.string(), confirmation: confirmationSchema.nullable() }),
+]);
 
-export interface DeckCaption {
-  sceneNo: number;
-  title?: DeckText | null;
-  caption: DeckText;
-}
+const captionSchema = z.object({
+  sceneNo: z.number(),
+  title: textSchema.nullable().optional(),
+  caption: textSchema,
+});
 
-export interface DeckConcept {
-  id: string;
+const conceptSchema = z.object({
+  id: z.string(),
   /** 1단계 기획서의 씬 번호 */
-  plannedSceneNos: number[];
-  images: DeckConfirmedAsset[];
-  captions: DeckCaption[];
-  hasMoodboard?: boolean;
-  hasStoryline?: boolean;
-}
+  plannedSceneNos: z.array(z.number()),
+  images: z.array(assetSchema),
+  captions: z.array(captionSchema),
+  hasMoodboard: z.boolean().optional(),
+  hasStoryline: z.boolean().optional(),
+});
 
-export interface DeckManifestInput {
-  concepts: DeckConcept[];
-}
+export const deckManifestSchema = z.object({ concepts: z.array(conceptSchema) });
+
+export type DeckConfirmation = z.infer<typeof confirmationSchema>;
+export type DeckConfirmedAsset = z.infer<typeof assetSchema>;
+export type DeckText = z.infer<typeof textSchema>;
+export type DeckCaption = z.infer<typeof captionSchema>;
+export type DeckConcept = z.infer<typeof conceptSchema>;
+export type DeckManifestInput = z.infer<typeof deckManifestSchema>;
 
 export type DeckIssueCode =
+  | "STRUCTURE_INVALID"
   | "CONCEPTS_EMPTY"
   | "CONCEPT_ID_INVALID"
   | "CONCEPT_ID_DUPLICATE"
@@ -119,10 +132,29 @@ function isIsoInstant(s: unknown): boolean {
 }
 const CONCEPT_ID_RE = /^[A-Za-z0-9]{1,10}$/;
 const PLACEHOLDER_RE = /TODO|\{\{/;
+// 공백·줄바꿈과 폭 없는 문자(U+200B~U+200D, U+2060, U+FEFF)만 있으면 빈 문구로 본다
+const BLANK_RE = /^[\s​-‍⁠﻿]*$/;
 
 const isSceneNo = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1;
 
-export function validateDeckManifest(input: DeckManifestInput): DeckManifestResult {
+const STRUCTURE_MESSAGES: Record<string, string> = {
+  invalid_type: "값의 종류가 맞지 않거나 필수 칸이 없습니다.",
+  invalid_union: "허용하지 않는 origin 값입니다('user' 또는 'draft').",
+  invalid_value: "허용하지 않는 값입니다.",
+};
+
+/** 외부 입력도 받는다. 구조가 틀리면 예외 없이 STRUCTURE_INVALID 목록과 빈 결과를 돌려준다 */
+export function validateDeckManifest(raw: unknown): DeckManifestResult {
+  const parsed = deckManifestSchema.safeParse(raw);
+  if (!parsed.success) {
+    const errors = parsed.error.issues.map((i) => ({
+      code: "STRUCTURE_INVALID" as const,
+      where: i.path.length ? i.path.map(String).join(".") : "(입력 전체)",
+      message: STRUCTURE_MESSAGES[i.code] ?? "입력 구조가 올바르지 않습니다.",
+    }));
+    return { ok: false, errors, warnings: [], slideCount: 0, concepts: [] };
+  }
+  const input = parsed.data;
   const errors: DeckIssue[] = [];
   const warnings: DeckIssue[] = [];
   const err = (code: DeckIssueCode, where: string, message: string) => errors.push({ code, where, message });
@@ -137,7 +169,7 @@ export function validateDeckManifest(input: DeckManifestInput): DeckManifestResu
 
   /** 문구 검사. 통과하면 저장할 글(원문 그대로)을 돌려준다 */
   const textOk = (t: DeckText, where: string, limit: number): string | null => {
-    if (typeof t.text !== "string" || t.text.trim() === "") {
+    if (BLANK_RE.test(t.text)) {
       err("TEXT_EMPTY", where, "문구가 비어 있습니다.");
       return null;
     }

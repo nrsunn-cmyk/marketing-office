@@ -161,3 +161,71 @@ describe("컨셉과 장 수", () => {
     expect(validateDeckManifest({ concepts: [concept(Array.from({ length: 33 }, (_, i) => i + 1))] }).warnings).toEqual([]);
   });
 });
+
+describe("외부 입력 구조(QA D2·D3)", () => {
+  const structure = (raw: unknown) => {
+    let r: ReturnType<typeof validateDeckManifest> | undefined;
+    expect(() => (r = validateDeckManifest(raw))).not.toThrow();
+    expect(r!.ok).toBe(false);
+    expect(r!.concepts).toEqual([]);
+    expect(r!.slideCount).toBe(0);
+    expect(r!.errors.length).toBeGreaterThan(0);
+    expect(new Set(codes(r!.errors))).toEqual(new Set(["STRUCTURE_INVALID"]));
+    return r!;
+  };
+  const base = () => concept([1]) as unknown as Record<string, unknown>;
+
+  it("QA 5종: 예외 없이 구조 오류와 경로를 돌려줌", () => {
+    expect(structure({ concepts: [null] }).errors[0].where).toBe("concepts.0");
+    expect(structure({ concepts: [{ ...base(), plannedSceneNos: 3 }] }).errors[0].where).toBe("concepts.0.plannedSceneNos");
+    expect(structure({ concepts: [{ ...base(), images: {} }] }).errors[0].where).toBe("concepts.0.images");
+    expect(structure({ concepts: [{ ...base(), images: [null] }] }).errors[0].where).toBe("concepts.0.images.0");
+    expect(structure({ concepts: [{ ...base(), captions: [{ sceneNo: 1 }] }] }).errors[0].where).toBe("concepts.0.captions.0.caption");
+  });
+
+  it("입력 자체가 이상하거나 칸 종류가 틀려도 예외 없음", () => {
+    for (const raw of [null, undefined, 1, "x", [], {}, { concepts: null }, { concepts: "A" }]) structure(raw);
+    expect(structure(null).errors[0].where).toBe("(입력 전체)");
+    structure({ concepts: [{ ...base(), images: [img(1, { confirmation: { confirmedBy: USER } as unknown as DeckConfirmation })] }] });
+    structure({ concepts: [{ ...base(), captions: [{ sceneNo: "1", caption: cap(1).caption }] }] });
+    structure({ concepts: [{ ...base(), captions: [{ sceneNo: 1, caption: { origin: "user", text: 5, original: 5 } }] }] });
+  });
+
+  it("origin 은 user·draft 만(D3), 오류 문구는 한글", () => {
+    const r = structure({ concepts: [{ ...base(), captions: [{ sceneNo: 1, caption: { origin: "ai", text: "글", confirmation: OK_CONF } }] }] });
+    expect(r.errors[0].where).toBe("concepts.0.captions.0.caption.origin");
+    expect(r.errors[0].message).toMatch(/[가-힣]/);
+    structure({ concepts: [{ ...base(), captions: [{ sceneNo: 1, caption: { text: "글", original: "글" } }] }] });
+  });
+
+  it("옵션은 boolean 만(문자열 'false' 거절)", () => {
+    expect(structure({ concepts: [{ ...base(), hasMoodboard: "false" }] }).errors[0].where).toBe("concepts.0.hasMoodboard");
+    structure({ concepts: [{ ...base(), hasStoryline: 1 }] });
+    const ok = validateDeckManifest({ concepts: [{ ...base(), hasMoodboard: false, hasStoryline: true }] });
+    expect(ok.ok).toBe(true);
+    expect(ok.slideCount).toBe(3 + 4 + 1 + 1);
+  });
+});
+
+describe("빈 문구와 원문 무변형", () => {
+  it("폭 없는 공백(U+200B 등)·공백·줄바꿈만 있는 문구는 빈 문구", () => {
+    for (const blank of ["​", "​ ​", " \n\t", "⁠﻿", "　"]) {
+      expect(codes(validateDeckManifest({ concepts: [concept([1], { captions: [cap(1, blank)] })] }).errors), JSON.stringify(blank)).toEqual(["TEXT_EMPTY"]);
+    }
+  });
+
+  it("이모지·줄바꿈·폭 없는 문자가 섞인 유효 원문은 그대로", () => {
+    const texts = ["🎬 첫 장면\r\n두 번째 줄", "가​나", "  앞뒤 공백\t", "👨‍👩‍👧 가족"];
+    for (const t of texts) {
+      const r = validateDeckManifest({ concepts: [concept([1], { captions: [cap(1, t)] })] });
+      expect(r.ok, JSON.stringify(t)).toBe(true);
+      expect(r.concepts[0].scenes[0].caption).toBe(t);
+    }
+  });
+
+  it("구조 검사를 통과한 입력은 기존 오류 코드 그대로(의미 검사는 바뀌지 않음)", () => {
+    expect(codes(validateDeckManifest({ concepts: [concept([1], { id: "../A" })] }).errors)).toEqual(["CONCEPT_ID_INVALID"]);
+    expect(codes(validateDeckManifest({ concepts: [concept([1], { images: [img(1, { assetId: "x" })] })] }).errors)).toEqual(["ASSET_INVALID"]);
+    expect(codes(validateDeckManifest({ concepts: [] }).errors)).toEqual(["CONCEPTS_EMPTY"]);
+  });
+});
