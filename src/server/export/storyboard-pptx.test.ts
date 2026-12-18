@@ -215,6 +215,33 @@ describe("buildStoryboardPptx", () => {
       ["도형 id", () => rectShape({ id: 1, box: { x: 0, y: 0, w: 1, h: 1 }, color: "000000" }), /id/],
     ];
     for (const [label, fn, re] of cases) expect(fn, label).toThrow(re);
+
+    // 같은 rId 가 다른 그림을 가리키는 도형(관계 덮어쓰기)
+    const scenePic = slides[at].shapes.find((s) => s.picture)!;
+    const placed = media.slides[at].images[0]!;
+    const other = media.media.find((m) => `../${m.name.slice(4)}` !== placed.target)!;
+    const clash = pictureShape({ placed: { ...placed, target: `../${other.name.slice(4)}` }, id: 50, box: { x: 0, y: 0, w: 10, h: 10 }, fit: "cover" });
+    expect(() => buildStoryboardPptx({ ...base, slides: withShapes(at, [...slides[at].shapes, clash]) }), "rId 대상 충돌").toThrow(/서로 다른 그림/);
+    expect(() => buildStoryboardPptx({ ...base, slides: withShapes(at, [clash, ...slides[at].shapes]) }), "rId 대상 충돌(순서 반대)").toThrow(/서로 다른 그림/);
+
+    // 관계 목록의 중복 rId 가 빠진 관계를 가리던 경우: 도형 {rId3, rId4} · 관계 [rId3, rId3]
+    const m0 = media.slides[at];
+    const extra = pictureShape({ placed: { ...placed, rId: "rId4" }, id: 51, box: { x: 0, y: 0, w: 10, h: 10 }, fit: "cover" });
+    const dupMedia = { ...media, slides: media.slides.map((s, i) => (i === at ? { ...s, rels: [m0.rels[0], m0.rels[0]] } : s)) };
+    expect(() => buildStoryboardPptx({ ...base, media: dupMedia, slides: withShapes(at, [...slides[at].shapes, extra]) }), "중복 관계 번호").toThrow(/관계 번호가 겹칩니다/);
+    expect(scenePic.picture!.rId).toBe("rId3");
+  });
+
+  it("같은 장에 같은 그림을 두 번 놓으면 허용, 관계는 하나", async () => {
+    const d = deck([{ id: "A", scenes: [[1, 1]] }]);
+    const { media, slides } = await build(d);
+    const at = d.slides.findIndex((s) => s.kind === "scene");
+    const placed = media.slides[at].images[0]!;
+    const twice = [...slides[at].shapes, pictureShape({ placed, id: 60, box: { x: 0, y: 0, w: 100, h: 100 }, fit: "contain" })];
+    const bytes = buildStoryboardPptx({ title: "t", exportedAt: new Date(0), media, slides: slides.map((s, i) => (i === at ? { ...s, shapes: twice } : s)) });
+    const { files } = inspect(bytes, d.slideCount);
+    expect([...files.get(`ppt/slides/slide${at + 1}.xml`)!.text.matchAll(/r:embed="rId3"/g)]).toHaveLength(2);
+    expect([...files.get(`ppt/slides/_rels/slide${at + 1}.xml.rels`)!.text.matchAll(/Id="rId3"/g)]).toHaveLength(1);
     // 만든 도형은 고칠 수 없다
     expect(() => {
       (slides[0].shapes[0] as { xml: string }).xml = "<evil/>";

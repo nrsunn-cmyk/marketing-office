@@ -100,9 +100,14 @@ export function buildStoryboardPptx(input: StoryboardPptxInput): Uint8Array {
       if (!made.has(sh)) throw new Error(`${at}: 이 모듈의 도형 함수로 만든 도형만 넣을 수 있습니다`);
       if (ids.has(sh.id)) throw new Error(`${at}: 도형 id ${sh.id} 가 겹칩니다`);
       ids.add(sh.id);
-      if (sh.picture) pics.set(sh.picture.rId, sh.picture.target);
+      if (!sh.picture) continue;
+      // 같은 그림을 한 장에 두 번 놓는 것(같은 rId·같은 대상)은 허용, 같은 rId 가 다른 대상을 가리키면 거절
+      const seen = pics.get(sh.picture.rId);
+      if (seen !== undefined && seen !== sh.picture.target) throw new Error(`${at}: 같은 그림 관계 번호가 서로 다른 그림을 가리킵니다`);
+      pics.set(sh.picture.rId, sh.picture.target);
     }
     const rels = media.slides[i].rels;
+    if (new Set(rels.map(([rId]) => rId)).size !== rels.length) throw new Error(`${at}: 그림 관계 번호가 겹칩니다`);
     if (pics.size !== rels.length || rels.some(([rId, , target]) => pics.get(rId) !== target)) {
       throw new Error(`${at}: 그림 도형과 그림 관계가 맞지 않습니다`);
     }
