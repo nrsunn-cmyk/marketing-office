@@ -50,7 +50,7 @@ function refsOf(s: StoryboardSlide): Array<StoryboardImageRef | null> {
 const keyOf = (r: StoryboardImageRef) => `${r.assetId}@${r.versionNo}`;
 const placeText = (p: StoryboardImagePlace) => ("slide" in p ? `${p.slide}번째 슬라이드 그림` : p.logo === "light" ? "로고" : "어두운 배경용 로고");
 
-export async function collectStoryboardImages(deck: StoryboardSlides, load: StoryboardImageLoader, opts: { maxTotalBytes: number }): Promise<StoryboardImagesResult> {
+export async function collectStoryboardImages(deck: StoryboardSlides, load: StoryboardImageLoader, opts: { maxTotalBytes: number; backgrounds?: readonly ("light" | "dark")[] }): Promise<StoryboardImagesResult> {
   if (!Number.isSafeInteger(opts.maxTotalBytes) || opts.maxTotalBytes < 1) throw new Error("maxTotalBytes 는 양의 안전 정수여야 합니다");
 
   // 처음 나온 순서대로 서로 다른 자산 판을 모은다. 본문에 한 번이라도 쓰이면 저해상도 경고를 한다
@@ -67,8 +67,22 @@ export async function collectStoryboardImages(deck: StoryboardSlides, load: Stor
   };
   const slideRefs = deck.slides.map(refsOf);
   slideRefs.forEach((refs, i) => refs.forEach((r) => r && note(r, { slide: i + 1 }, true)));
-  if (deck.logo.light) note(deck.logo.light, { logo: "light" }, false);
-  if (deck.logo.dark) note(deck.logo.dark, { logo: "dark" }, false);
+  // 배경이 정해지기 전에는 두 로고를 모두 준비한다. 씬에는 로고를 넣지 않는다.
+  const { backgrounds } = opts;
+  const logos = { ...deck.logo };
+  if (backgrounds !== undefined) {
+    if (backgrounds.length !== deck.slides.length) throw new Error("배경 목록의 장 수가 슬라이드 수와 다릅니다");
+    const used = new Set<"light" | "dark">();
+    for (const [i, slide] of deck.slides.entries()) {
+      const bg = backgrounds[i];
+      if (bg !== "light" && bg !== "dark") throw new Error(`${i + 1}번째 장의 배경 값이 올바르지 않습니다`);
+      if (slide.kind !== "scene") used.add(bg);
+    }
+    if (!used.has("light")) logos.light = null;
+    if (!used.has("dark")) logos.dark = null;
+  }
+  if (logos.light) note(logos.light, { logo: "light" }, false);
+  if (logos.dark) note(logos.dark, { logo: "dark" }, false);
 
   const decoded = new Map<string, { image: PptxImage; lowRes: { code: "LOW_RESOLUTION"; message: string } | null }>();
   let totalBytes = 0;
@@ -100,5 +114,5 @@ export async function collectStoryboardImages(deck: StoryboardSlides, load: Stor
     }),
   );
   const logoOf = (r: StoryboardImageRef | null) => (r ? decoded.get(keyOf(r))!.image : null);
-  return { ok: true, slideImages, logo: { light: logoOf(deck.logo.light), dark: logoOf(deck.logo.dark) }, totalBytes, warnings };
+  return { ok: true, slideImages, logo: { light: logoOf(logos.light), dark: logoOf(logos.dark) }, totalBytes, warnings };
 }

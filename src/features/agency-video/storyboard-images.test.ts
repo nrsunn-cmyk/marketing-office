@@ -59,6 +59,23 @@ const BIG = 1_000_000_000;
 const kindsAt = (d: ReturnType<typeof deck>, kind: string) => d.slides.flatMap((s, i) => (s.kind === kind ? [i] : []));
 
 describe("collectStoryboardImages", () => {
+  it.each(["light", "dark"] as const)("씬 외 배경이 %s이면 필요한 로고만 읽고 합산한다", async (bg) => {
+    const d = deck({ scenes: [[1, 1]], logo: [2], logoDark: [3] });
+    const other = bg === "light" ? "dark" : "light";
+    const backgrounds = d.slides.map((s) => s.kind === "scene" ? other : bg);
+    const key = bg === "light" ? "02v1" : "03v1";
+    const l = loader({
+      "01v1": { fileName: "scene.png", bytes: await png(1200, 800, 1) },
+      [key]: { fileName: "logo.png", bytes: await png(160, 80, 2) },
+    });
+    await expect(collectStoryboardImages(d, l.load, { maxTotalBytes: BIG, backgrounds: [] })).rejects.toThrow(/장 수/);
+    const r = await collectStoryboardImages(d, l.load, { maxTotalBytes: BIG, backgrounds });
+    if (!r.ok) throw new Error(r.message);
+    expect(l.calls).toEqual(["01v1", key]);
+    expect(r.logo[other]).toBeNull();
+    expect(r.totalBytes).toBe(r.slideImages[kindsAt(d, "scene")[0]][0]!.bytes.length + r.logo[bg]!.bytes.length);
+  });
+
   it("자산 판마다 한 번만 로드·디코딩(요약의 씬 재사용·로고 대체), 바이트도 한 번만 합산, 슬라이드 순서대로 하나씩", async () => {
     const d = deck({ scenes: [[1, 1], [2, 2]], moodboard: [[3], [1]], logo: [9] });
     const files = { "01v1": { fileName: "a.png", bytes: await png(1200, 800, 1) }, "02v1": { fileName: "b.png", bytes: await png(1200, 800, 2) }, "03v1": { fileName: "c.png", bytes: await png(1200, 800, 3) }, "09v1": { fileName: "logo.png", bytes: await png(1200, 400, 9) } };
