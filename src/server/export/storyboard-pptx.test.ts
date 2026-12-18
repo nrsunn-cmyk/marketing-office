@@ -213,6 +213,13 @@ describe("buildStoryboardPptx", () => {
       ["정렬", () => textShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, paras: [], anchor: 'b" x="' as "b" }), /정렬/],
       ["상자", () => rectShape({ id: 2, box: { x: -1, y: 0, w: 1, h: 1 }, color: "000000" }), /상자/],
       ["도형 id", () => rectShape({ id: 1, box: { x: 0, y: 0, w: 1, h: 1 }, color: "000000" }), /id/],
+      ...(['A" x="1', "A<b>", "A&B", "", "   ", "\u0001", "x".repeat(65)] as const).map((n): [string, () => unknown, RegExp] => [
+        `글꼴 이름 ${JSON.stringify(n)}`,
+        () => textShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, paras: [{ text: "a", sz: 1200, color: "000000", font: { latin: "Pretendard", ea: n } }] }),
+        /글꼴 이름/,
+      ]),
+      ["자간 소수", () => textShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, paras: [{ text: "a", sz: 1200, color: "000000", spc: 1.5 }] }), /자간/],
+      ["자동 크기 값", () => textShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, paras: [], autofit: "no" as unknown as boolean }), /자동 크기/],
     ];
     for (const [label, fn, re] of cases) expect(fn, label).toThrow(re);
 
@@ -242,6 +249,15 @@ describe("buildStoryboardPptx", () => {
     const { files } = inspect(bytes, d.slideCount);
     expect([...files.get(`ppt/slides/slide${at + 1}.xml`)!.text.matchAll(/r:embed="rId3"/g)]).toHaveLength(2);
     expect([...files.get(`ppt/slides/_rels/slide${at + 1}.xml.rels`)!.text.matchAll(/Id="rId3"/g)]).toHaveLength(1);
+    // 글꼴·자간·자동 크기 끔은 선택: 넣으면 그대로, 안 넣으면 예전 서식
+    const styled = textShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, paras: [{ text: "가", sz: 1200, color: "000000", font: { latin: "Noto Sans", ea: "Noto Sans KR" }, spc: 150 }], autofit: false }).xml;
+    expect(styled).toContain(' spc="150" dirty="0">');
+    expect(styled).toContain('<a:latin typeface="Noto Sans"/><a:ea typeface="Noto Sans KR"/><a:cs typeface="Noto Sans KR"/>');
+    expect(styled).toContain("<a:noAutofit/>");
+    const plain = textShape({ id: 2, box: { x: 0, y: 0, w: 1, h: 1 }, paras: [{ text: "가", sz: 1200, color: "000000" }] }).xml;
+    expect(plain).toContain('<a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/>');
+    expect(plain).toContain("<a:normAutofit/>");
+    expect(plain).not.toContain("spc=");
     // 만든 도형은 고칠 수 없다
     expect(() => {
       (slides[0].shapes[0] as { xml: string }).xml = "<evil/>";

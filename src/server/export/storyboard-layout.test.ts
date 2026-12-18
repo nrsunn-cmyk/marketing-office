@@ -147,6 +147,17 @@ describe("표지·섹션·씬·마무리 배치(원본 좌표·색·문구·로�
     ]);
     expect(cover[4].kind).toBe("pic");
 
+    // 원본 set_run_font·tracking·MSO_AUTO_SIZE.NONE: 모든 글 상자에 브랜드 글꼴(기본 Pretendard)·자동 크기 끔, 부제 자간 200
+    for (let i = 0; i < 5; i++) {
+      const x = xml(i);
+      expect(x.match(/<a:latin typeface="([^"]+)"\/>/g)!.every((f) => f === '<a:latin typeface="Pretendard"/>'), `slide${i + 1} 글꼴`).toBe(true);
+      expect(x).not.toContain("맑은 고딕");
+      expect(x).not.toContain("normAutofit");
+    }
+    expect(xml(0)).toMatch(/spc="200" dirty="0">.*?<a:t>AI VIDEO KEY VISUAL<\/a:t>/);
+    expect(xml(2)).toMatch(/spc="150" dirty="0">.*?<a:t>A\. BLOOM<\/a:t>/);
+    expect([...xml(0).matchAll(/spc="/g)]).toHaveLength(1);
+
     // 섹션(s_section)
     expect(bgOf(xml(1))).toBe("0B3D91");
     expect(shapesOf(xml(1)).map((s) => [s.text, s.box[1], s.color, s.sz])).toEqual([
@@ -223,5 +234,14 @@ describe("표지·섹션·씬·마무리 배치(원본 좌표·색·문구·로�
     const a = await assemble(m);
     const b = await assemble(m);
     expect(Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+  });
+});
+
+describe("브랜드 글꼴", () => {
+  it("font_kr 만 있으면 영문도 같은 글꼴, font_en 이 있으면 영문만 그 글꼴", () => {
+    const base = manifest().manifest!;
+    expect(storyboardTheme(base).font).toEqual({ latin: "Pretendard", ea: "Pretendard" });
+    expect(storyboardTheme({ ...base, brand: { ...base.brand, fontKr: "Noto Sans KR" } }).font).toEqual({ latin: "Noto Sans KR", ea: "Noto Sans KR" });
+    expect(storyboardTheme({ ...base, brand: { ...base.brand, fontKr: "Noto Sans KR", fontEn: "Inter" } }).font).toEqual({ latin: "Inter", ea: "Noto Sans KR" });
   });
 });

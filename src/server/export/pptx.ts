@@ -72,18 +72,22 @@ const bg = (hex: string) => `<p:bg><p:bgPr>${fill(hex)}<a:effectLst/></p:bgPr></
 export const rect = (id: number, name: string, b: Box, hex: string) =>
   `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(b)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fill(hex)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
 
-export type Para = { text: string; sz: number; color: string; bold?: boolean; bullet?: boolean; spacing?: number; align?: "l" | "r" };
+/** font·spc 는 선택(AGENCY-P3-STORYBOARD-LAYOUT-01 원본 서식). 없으면 예전과 같은 바이트 */
+export type Para = { text: string; sz: number; color: string; bold?: boolean; bullet?: boolean; spacing?: number; align?: "l" | "r"; font?: { latin: string; ea: string }; spc?: number };
+/** 글꼴 이름은 속성값이라 xmlText(따옴표까지 엔티티)로만 넣는다. 이름 검사는 부르는 쪽 몫 */
+const fontXml = (f: { latin: string; ea: string }) => `<a:latin typeface="${xmlText(f.latin)}"/><a:ea typeface="${xmlText(f.ea)}"/><a:cs typeface="${xmlText(f.ea)}"/>`;
 const run = (p: Para) =>
-  `<a:r><a:rPr lang="ko-KR" altLang="en-US" sz="${p.sz}"${p.bold ? ' b="1"' : ""} dirty="0">${fill(p.color)}${FONT}</a:rPr><a:t>${xmlText(p.text)}</a:t></a:r>`;
+  `<a:r><a:rPr lang="ko-KR" altLang="en-US" sz="${p.sz}"${p.bold ? ' b="1"' : ""}${p.spc !== undefined ? ` spc="${p.spc}"` : ""} dirty="0">${fill(p.color)}${p.font ? fontXml(p.font) : FONT}</a:rPr><a:t>${xmlText(p.text)}</a:t></a:r>`;
 const para = (p: Para) => {
   const attrs = `${p.align === "r" ? ' algn="r"' : ""}${p.bullet ? ' marL="285750" indent="-285750"' : ""}`;
   const inner = `${p.spacing ? `<a:lnSpc><a:spcPct val="${p.spacing}"/></a:lnSpc>` : ""}${p.bullet ? '<a:buFont typeface="Arial"/><a:buChar char="•"/>' : "<a:buNone/>"}`;
   return `<a:p><a:pPr${attrs}>${inner}</a:pPr>${p.text ? run(p) : ""}<a:endParaRPr lang="ko-KR" altLang="en-US" sz="${p.sz}" dirty="0"/></a:p>`;
 };
 /** 글 상자. 사용자 글은 para → run → xmlText 로만 들어간다 */
-export const textBox = (id: number, name: string, b: Box, paras: readonly Para[], anchor: "t" | "ctr" | "b" = "t") =>
+/** autofit=false 면 글 상자 자동 크기 끔(noAutofit, 원본 MSO_AUTO_SIZE.NONE). 기본은 예전 그대로 normAutofit */
+export const textBox = (id: number, name: string, b: Box, paras: readonly Para[], anchor: "t" | "ctr" | "b" = "t", autofit = true) =>
   `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(b)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>` +
-  `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${(paras.length ? paras : [{ text: "", sz: 1600, color: "000000" }]).map(para).join("")}</p:txBody></p:sp>`;
+  `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}">${autofit ? "<a:normAutofit/>" : "<a:noAutofit/>"}</a:bodyPr><a:lstStyle/>${(paras.length ? paras : [{ text: "", sz: 1600, color: "000000" }]).map(para).join("")}</p:txBody></p:sp>`;
 
 const lines = (s: string | null) => (s ?? "").split("\n").map((x) => x.trimEnd()).filter((x) => x.trim() !== "");
 

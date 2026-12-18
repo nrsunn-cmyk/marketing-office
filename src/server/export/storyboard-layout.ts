@@ -11,7 +11,7 @@ import { pictureShape, rectShape, textShape, type StoryboardShape } from "./stor
  * - 색: 원본 mix·on_dark·luminance 와 같은 계산(to_hex 의 int 버림 포함). 기본 ink #1C1C1E, paper #FFFFFF.
  * - 글 맞춤(fit): 원본 est_lines·est_height 를 옮겨 같은 단계(0.5pt)로 줄이고, 본문 12pt 아래로는 안 줄이며, 넘치면 경고.
  * - 장별 배경(밝음/어두움)은 storyboardBackgrounds 하나로 정해 그림 수집·media 연결·배치가 같이 쓴다.
- * 옮기지 못한 원본 요소(공용 도형 함수 제약)는 STORYBOARD_LAYOUT_LIMITS 에 적고 결과 warnings 로 알린다.
+ * 글꼴(한·영)·자간·자동 크기 끔도 원본과 같다. 아직 옮기지 않은 장은 STORYBOARD_LAYOUT_LIMITS 에 적는다.
  */
 
 const EMU = 914400;
@@ -24,9 +24,6 @@ const box = (x: number, y: number, w: number, h: number): Box => ({ x: e(x), y: 
 
 /** 원본에 있으나 지금 공용 도형 함수로는 옮기지 못한 것(누락 아님을 알리려고 결과에 함께 싣는다) */
 export const STORYBOARD_LAYOUT_LIMITS = [
-  "글꼴: 원본은 run 마다 latin=brand.font_en(없으면 font_kr), ea·cs=brand.font_kr(기본 Pretendard). 공용 글 상자는 latin Arial·ea·cs 맑은 고딕 고정 — 필요 인자: Para 에 font {latin, ea} (검사된 글꼴 이름, 속성 값 이스케이프)",
-  "자간(tracking): 원본 표지 부제 spc=200, 씬 eyebrow spc=150. 공용 글 상자에 없음 — 필요 인자: Para.spc(정수)",
-  "자동 맞춤: 원본은 글 상자 자동 크기 없음(MSO_AUTO_SIZE.NONE). 공용 글 상자는 normAutofit(넘치면 PowerPoint 가 줄임) — 필요 인자: textBox autofit 끔 선택",
   "브리프·프로젝트 브리프·무드보드·키 컨셉·스토리라인·요약 장은 2차 대상(이번에는 배치하지 않음)",
 ] as const;
 
@@ -93,13 +90,15 @@ export interface StoryboardTheme {
   sceneFit: "contain" | "cover";
   /** 마무리 장 아래 날짜(원본 meta['date']) */
   date: string;
+  /** 원본 set_run_font: latin=font_en(없으면 font_kr), ea·cs=font_kr(기본 Pretendard) */
+  font: { latin: string; ea: string };
 }
 /** 확정 입력(brand·meta)에서 배치에 쓰는 값만 */
 export function storyboardTheme(m: Pick<StoryboardManifest, "brand" | "meta">): StoryboardTheme {
   const { brand } = m;
   const ink = brand.ink ?? "#1C1C1E";
   const paper = brand.paper ?? "#FFFFFF";
-  return { primary: hex2(brand.primary), accent: hex2(brand.accent), ink: hex2(ink), paper: hex2(paper), muted: mix(ink, paper, 0.55), sceneFit: brand.sceneFit, date: m.meta.date };
+  return { primary: hex2(brand.primary), accent: hex2(brand.accent), ink: hex2(ink), paper: hex2(paper), muted: mix(ink, paper, 0.55), sceneFit: brand.sceneFit, date: m.meta.date, font: { latin: brand.fontEn ?? brand.fontKr ?? "Pretendard", ea: brand.fontKr ?? "Pretendard" } };
 }
 
 const DARK = new Set<StoryboardSlide["kind"]>(["cover", "section", "keyConcept", "closing"]);
@@ -112,15 +111,15 @@ export interface LayoutWarning {
   message: string;
 }
 
-/** 원본 add_text: 줄마다 문단, 왼쪽 맞춤, 줄 간격 spacing, fit 이면 추정 높이에 맞춰 0.5pt 씩 줄임 */
+/** 원본 add_text: 줄마다 문단, 왼쪽 맞춤, 줄 간격 spacing, 자동 크기 끔, 브랜드 글꼴·자간, fit 이면 추정 높이에 맞춰 0.5pt 씩 줄임 */
 function text(
-  ctx: { next: () => number; warn: (m: string) => void },
+  ctx: { next: () => number; warn: (m: string) => void; font: StoryboardTheme["font"] },
   x: number,
   y: number,
   w: number,
   h: number,
   body: string,
-  o: { size: number; color: string; bold?: boolean; anchor?: "t" | "ctr" | "b"; spacing?: number; fit?: [number, string] },
+  o: { size: number; color: string; bold?: boolean; anchor?: "t" | "ctr" | "b"; spacing?: number; tracking?: number; fit?: [number, string] },
 ): StoryboardShape {
   const spacing = o.spacing ?? 1.2;
   const lines = body.split("\n");
@@ -130,8 +129,8 @@ function text(
     while (estHeight(lines, size, spacing, w) > h && size - 0.5 >= min) size -= 0.5;
     if (estHeight(lines, size, spacing, w) > h) ctx.warn(`${o.fit[1]}: 글자 크기를 ${size}pt까지 줄여도 박스를 넘칠 수 있습니다 — 문구를 줄이거나 항목을 나눠 주세요`);
   }
-  const paras: Para[] = lines.map((t) => ({ text: t, sz: Math.round(size * 100), color: o.color, bold: o.bold, spacing: Math.round(spacing * 100000) }));
-  return textShape({ id: ctx.next(), box: box(x, y, w, h), paras, anchor: o.anchor ?? "t" });
+  const paras: Para[] = lines.map((t) => ({ text: t, sz: Math.round(size * 100), color: o.color, bold: o.bold, spacing: Math.round(spacing * 100000), font: ctx.font, spc: o.tracking }));
+  return textShape({ id: ctx.next(), box: box(x, y, w, h), paras, anchor: o.anchor ?? "t", autofit: false });
 }
 
 /** 원본 add_logo: 높이 0.4in, 폭은 비율대로 최대 2.0in, 오른쪽 아래(여백 0.7·아래 0.35) */
@@ -160,7 +159,7 @@ export function layoutStoryboardSlide(
   warnings: LayoutWarning[],
 ): LaidOutSlide | null {
   let id = 1;
-  const ctx = { next: () => ++id, warn: (message: string) => warnings.push({ slide: index + 1, message }) };
+  const ctx = { next: () => ++id, warn: (message: string) => warnings.push({ slide: index + 1, message }), font: theme.font };
   const T = theme;
   const full = W - 2 * MARGIN;
   const dark = DARK.has(slide.kind);
@@ -171,7 +170,7 @@ export function layoutStoryboardSlide(
       shapes.push(
         text(ctx, MARGIN, 2.3, full, 1.4, slide.client, { size: 48, color: "FFFFFF", bold: true, anchor: "b", fit: [28, "표지 고객사명"] }),
         text(ctx, MARGIN, 3.85, full, 0.8, slide.project, { size: 28, color: mix(T.primary, "#ffffff", 0.85), fit: [16, "표지 프로젝트명"] }),
-        text(ctx, MARGIN, 4.75, full, 0.4, slide.subtitle ?? "AI VIDEO KEY VISUAL", { size: 14, color: onDark(T.accent), bold: true }),
+        text(ctx, MARGIN, 4.75, full, 0.4, slide.subtitle ?? "AI VIDEO KEY VISUAL", { size: 14, color: onDark(T.accent), bold: true, tracking: 200 }),
         text(ctx, MARGIN, H - 0.9, full, 0.4, slide.date, { size: 12, color: mix(T.primary, "#ffffff", 0.6) }),
         logo(ctx, media.logo),
       );
@@ -185,8 +184,8 @@ export function layoutStoryboardSlide(
     case "scene": {
       const band = 1.35;
       const no = String(slide.sceneNo).padStart(2, "0");
-      // eyebrow: 대문자, accent, 11pt 굵게(자간 150 은 제약 목록)
-      shapes.push(text(ctx, MARGIN, 0.2, 6, 0.3, `${slide.conceptId}. ${slide.conceptTitleEn}`.toUpperCase(), { size: 11, color: T.accent, bold: true }));
+      // eyebrow: 대문자, accent, 11pt 굵게, 자간 150
+      shapes.push(text(ctx, MARGIN, 0.2, 6, 0.3, `${slide.conceptId}. ${slide.conceptTitleEn}`.toUpperCase(), { size: 11, color: T.accent, bold: true, tracking: 150 }));
       shapes.push(text(ctx, MARGIN, 0.45, 5.5, 0.5, `SCENE #${no}`, { size: 24, color: T.ink, bold: true }));
       if (slide.title) shapes.push(text(ctx, MARGIN, 0.98, 5.6, 0.3, slide.title, { size: 12, color: T.muted, fit: [9.5, `${slide.conceptId} 씬 ${slide.sceneNo} 제목`] }));
       shapes.push(text(ctx, 6.8, 0.22, W - 6.8 - MARGIN, 1.05, slide.caption, { size: 13, color: T.ink, spacing: 1.25, anchor: "ctr", fit: [10, `${slide.conceptId} 씬 ${slide.sceneNo} 캡션`] }));
