@@ -1,12 +1,14 @@
 "use server";
 import { requireAdminOr404 } from "@/app/admin/admin-parts";
-import { safeFetch } from "@/features/autokit/insta/cardnews/lib/safeFetch";
+import { safeFetch } from "@/features/autokit/tistory/utils/safeFetch";
 
 export async function inspectUrl(raw:string):Promise<string[]> {
   await requireAdminOr404();
   const url=new URL(raw);
   if(raw.length>2048 || url.protocol!=="https:" || url.port) throw new Error("공개 HTTPS 링크만 지원합니다.");
-  const {response}=await safeFetch(raw,{signal:AbortSignal.timeout(7000),cache:"no-store"});
+  const {response}=await safeFetch(raw,{signal:AbortSignal.timeout(7000),cache:"no-store"},target=>{
+    if(target.protocol!=="https:" || target.port) throw new Error("공개 HTTPS 링크만 지원합니다.");
+  });
   const type=response.headers.get("content-type") ?? "";
   if(!response.ok || !response.body || !/^(text\/html|video\/)/i.test(type)){
     await response.body?.cancel();throw new Error("분석할 수 없는 링크입니다.");

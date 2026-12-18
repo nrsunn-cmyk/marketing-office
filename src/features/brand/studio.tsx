@@ -45,7 +45,7 @@ export default function BrandStudio({initial,projectId}:{initial:BrandProfile|nu
       <button aria-pressed={card} onClick={()=>{setVisited(true);setCard(true);}}>명함 제작</button>
       {profile && <button disabled={busy} onClick={()=>confirm(profile,true)}>브랜드 키트 ZIP 받기</button>}
     </div>
-    <p role="status">{notice || (card?"명함을 내보내면 인쇄용 PDF도 프로젝트에 저장됩니다.":"로고를 확정하면 원본, 파비콘 세트, 브랜드 가이드를 ZIP으로 받습니다.")}</p>
+    <p role="status">{notice || (card ? (projectId ? "명함을 내보내면 인쇄용 PDF도 프로젝트에 저장됩니다." : "양면 명함을 PDF 또는 PNG로 내려받을 수 있습니다.") : "로고를 확정하면 원본, 파비콘 세트, 브랜드 가이드를 ZIP으로 받습니다.")}</p>
     <div hidden={card}><LogoStudio profile={profile} busy={busy} onConfirm={confirm} benchmark={logoRef} reference={<ReferenceInputPanel value={logoRef} onChange={setLogo}/>}/></div>
     {visited && <div hidden={!card}><CardStudio profile={profile} busy={busy} onExport={onExport} benchmark={cardRef} reference={<ReferenceInputPanel value={cardRef} onChange={setCardRef}/>}/></div>}
   </div>;
