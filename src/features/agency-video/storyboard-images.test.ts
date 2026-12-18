@@ -129,6 +129,13 @@ describe("collectStoryboardImages", () => {
     const r = await collectStoryboardImages(d, failing.load, { maxTotalBytes: BIG });
     expect(r).toMatchObject({ ok: false, code: "LOAD_FAILED", place: { logo: "light" } });
     expect(!r.ok && r.message).not.toMatch(/secret|403/);
+    expect(!r.ok && r.message).toMatch(/^로고를 불러오지/);
+
+    const dark = deck({ scenes: [[1, 1]], logoDark: [9] });
+    const darkError = await collectStoryboardImages(dark, failing.load, { maxTotalBytes: BIG });
+    expect(darkError).toMatchObject({ code: "LOAD_FAILED", message: expect.stringMatching(/^어두운 배경용 로고를 불러오지/) });
+    const slideError = await collectStoryboardImages(d, loader({ "01v1": new Error() }).load, { maxTotalBytes: BIG });
+    expect(slideError).toMatchObject({ code: "LOAD_FAILED", message: expect.stringMatching(/슬라이드 그림을 불러오지/) });
 
     const wrongName = loader({ "01v1": { fileName: "a.jpg", bytes: good } });
     expect(await collectStoryboardImages(d, wrongName.load, { maxTotalBytes: BIG })).toMatchObject({ ok: false, code: "TYPE_MISMATCH" });

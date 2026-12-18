@@ -78,7 +78,8 @@ export async function collectStoryboardImages(deck: StoryboardSlides, load: Stor
       file = await load(ref);
       if (!file || typeof file.fileName !== "string" || !(file.bytes instanceof Uint8Array)) throw new Error("not a file");
     } catch {
-      return { ok: false, place, code: "LOAD_FAILED", message: `${placeText(place)}을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.` };
+      const object = "slide" in place ? "을" : "를";
+      return { ok: false, place, code: "LOAD_FAILED", message: `${placeText(place)}${object} 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.` };
     }
     const d = await decodeDeckImage(file.fileName, file.bytes, { allowSmall: !inBody });
     if (!d.ok) return { ok: false, place, code: d.code, message: `${placeText(place)}: ${d.message}` };
