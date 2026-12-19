@@ -19,7 +19,7 @@ export const SUBNAV_ID = "admin-tools-subbar";
 export const ACCOUNTS_HREF = "/admin?view=accounts";
 /** tone: 통(세그먼트) 배경색. 분석도구는 딥 시안·네이비, SNS/블로그는 딥 마젠타·플럼(주인님 확정) */
 type Block = { label: string; tone: "analysis" | "publish"; items: readonly Item[] };
-const AUTOMATION_BLOCKS: readonly Block[] = [
+export const AUTOMATION_BLOCKS: readonly Block[] = [
   {
     label: "분석도구",
     tone: "analysis",
@@ -30,7 +30,7 @@ const AUTOMATION_BLOCKS: readonly Block[] = [
     ],
   },
   {
-    label: "SNS/블로그",
+    label: "SNS/블로그 자동화",
     tone: "publish",
     items: [
       { href: "/admin/autokit/threads", label: "쓰레드", icon: "🧵" },

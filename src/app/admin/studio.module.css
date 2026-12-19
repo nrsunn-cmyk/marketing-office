@@ -76,7 +76,7 @@
   .tools :global(aside) :is(ul,ol) { display:flex; flex-wrap:wrap; gap:8px; }
 }
 
-/* 뉴럴 인디고: 제목의 픽셀 패턴과 6개 카테고리의 강조색 */
+/* 뉴럴 인디고: 제목의 픽셀 패턴과 카테고리별 강조색 */
 .menu section {
   --menu-card:light-dark(#fcfbff, #141425);
   --section-line:color-mix(in srgb, var(--section-accent) 24%, var(--menu-edge));
@@ -85,7 +85,8 @@
 }
 .menu .sec-start { --section-accent:light-dark(#5840a2, #baa7fe); }
 .menu .sec-make { --section-accent:light-dark(#743487, #d9a9f1); }
-.menu .sec-auto { --section-accent:light-dark(#14677a, #86d5e5); }
+.menu .sec-analysis { --section-accent:light-dark(#14677a, #86d5e5); }
+.menu .sec-publish { --section-accent:light-dark(#8a365f, #f3a8ca); }
 .menu .sec-work { --section-accent:light-dark(#316541, #a0d2ae); }
 .menu .sec-keep { --section-accent:light-dark(#6d5b23, #d0c28f); }
 .menu .sec-set { --section-accent:light-dark(#3c5780, #a6b9de); }

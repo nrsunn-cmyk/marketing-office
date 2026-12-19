@@ -62,9 +62,9 @@ describe("현재 위치 판정", () => {
 
 describe("좌측 메뉴 화면", () => {
   const html = (p: string) => { path = p; return renderToString(createElement(StudioMenu)); };
+  const automationSections = () => [...html("/admin").matchAll(/<section class="sec-(?:analysis|publish)">[\s\S]*?<\/section>/g)].map(([section]) => section);
   it.each(TOOLS)("$label 진입 시 해당 프로그램의 서브메뉴만 표시한다", (tool) => {
-    const entry = html("/admin").match(/<section class="sec-auto">[\s\S]*?<\/section>/)?.[0];
-    const href = [...(entry ?? "").matchAll(/href="([^"]+)"/g)]
+    const href = [...automationSections().join("").matchAll(/href="([^"]+)"/g)]
       .map((match) => match[1]).find((url) => toolFor(url) === tool);
     expect(href).toBeTruthy();
     const rail = html(href!).split("data-admin-rail=")[1];
@@ -127,8 +127,22 @@ describe("좌측 메뉴 화면", () => {
     expect(rail).toMatch(/aria-current="page"[^>]*\/vault"[\s\S]*class="railSeparated"/);
     expect(pages(rail)).toBe(1);
   });
-  it("섹션 6개는 색 이름을 가진다", () => {
+  it("좌측 메뉴는 두 카테고리에 도구를 지정된 순서와 진입 주소로 표시한다", () => {
+    const [analysis, publish] = automationSections();
+    const entries = (section: string) => [...section.matchAll(/href="([^"]+)"><span[^>]*>[^<]*<\/span>([^<]+)<\/a>/g)]
+      .map(([, href, label]) => [label, href]);
+    expect(analysis).toContain("<h2>분석도구</h2>");
+    expect(entries(analysis)).toEqual([
+      ["이미지 분석", `${A}/image/analyze`], ["음악 분석", `${A}/audio`], ["영상 분석", `${A}/video/analyze`],
+    ]);
+    expect(publish).toContain("<h2>SNS/블로그 자동화</h2>");
+    expect(entries(publish)).toEqual([
+      ["쓰레드", `${A}/threads/posts/new`], ["인스타", `${A}/insta/posts/new`], ["네이버 블로그", `${A}/blog/write/ai-form`],
+      ["티스토리", `${A}/tistory/write/ai-form`], ["워드프레스", `${A}/wordpress/write`],
+    ]);
+  });
+  it("섹션 7개는 색 이름을 가진다", () => {
     const h = html("/admin");
-    for (const t of ["start", "make", "auto", "work", "keep", "set"]) expect(h).toContain(`sec-${t}`);
+    for (const t of ["start", "make", "analysis", "publish", "work", "keep", "set"]) expect(h).toContain(`sec-${t}`);
   });
 });

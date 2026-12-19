@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SUBNAV_GROUPS, ACCOUNTS_HREF } from "./admin-subnav";
+import { ACCOUNTS_HREF, AUTOMATION_BLOCKS, SUBNAV_GROUPS } from "./admin-subnav";
 import { activeLink, toolFor } from "./autokit/tool-links";
 import { AUDIO_API_KEY_SLOT, AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
 import ApiKeyModal from "@/features/autokit/audio/components/settings/ApiKeyModal";
@@ -16,16 +16,18 @@ const writing: Record<string, string> = {
   threads: "/posts/new", insta: "/posts/new", blog: "/write/ai-form",
   tistory: "/write/ai-form", wordpress: "/write", video: "/analyze",
 };
-const tools = SUBNAV_GROUPS.automation.items.map(item => ({
-  ...item, base: item.base ?? item.href,
-  href: item.href + (writing[item.href.split("/").pop()!] ?? ""),
-}));
+const automationGroups = AUTOMATION_BLOCKS.map(({ tone, label, items }) => [
+  tone,
+  label,
+  items.map(item => ({
+    ...item, base: item.base ?? item.href,
+    href: item.href + (writing[item.href.split("/").pop()!] ?? ""),
+  })),
+] as const);
 const work = SUBNAV_GROUPS.work.items;
-/** 섹션별 배경·입체 제목 색(studio.module.css .sec-*) */
-const tones = ["start", "make", "auto", "work", "keep", "set"] as const;
-const groups: [string, Entry[]][] = [
-  ["시작", [{ href: "/admin", icon: "⌂", label: "대시보드" }]],
-  ["제작", [
+const groups: (readonly [tone: string, label: string, items: readonly Entry[]])[] = [
+  ["start", "시작", [{ href: "/admin", icon: "⌂", label: "대시보드" }]],
+  ["make", "제작", [
     { href: "/admin/studio/home", icon: "▤", label: "홈페이지 제작" },
     { href: "/admin/studio/content", icon: "✎", label: "콘텐츠 제작" },
     { href: "/admin/studio/detail", icon: "▧", label: "상세페이지 제작" },
@@ -34,19 +36,19 @@ const groups: [string, Entry[]][] = [
     { href: "/admin/autokit/insta/cardnews", icon: "◫", label: "카드뉴스" },
     { href: "/admin/studio/brand", icon: "◇", label: "로고 및 명함 제작" },
   ]],
-  ["자동화 · 분석 및 SNS", tools],
-  ["업무 관리", [
+  ...automationGroups,
+  ["work", "업무 관리", [
     ...work.filter(i => ["/admin/inquiries", "/clients", "/projects", "/quotes"].includes(i.href)),
     { href: "/admin/projects", icon: "▣", label: "신청 프로젝트" },
     { href: "/admin/works", icon: "◇", label: "공개 사례" },
   ]],
-  ["보관 · 운영", [
+  ["keep", "보관 · 운영", [
     ...work.filter(i => ["/assets", "/results"].includes(i.href)),
     { href: "/admin/studio/execution", icon: "↗", label: "게시·성과" },
     { href: "/admin/p3", icon: "◷", label: "제작 현황" },
     { href: "/admin/p4", icon: "▦", label: "게시 현황" },
   ]],
-  ["설정", [...SUBNAV_GROUPS.settings.items, { href: "/admin/usage", icon: "◴", label: "AI 사용량·비용" },
+  ["set", "설정", [...SUBNAV_GROUPS.settings.items, { href: "/admin/usage", icon: "◴", label: "AI 사용량·비용" },
     { href: "/settings", icon: "⚙", label: "내 설정" }]],
 ];
 
@@ -78,7 +80,7 @@ export function StudioMenu() {
     : path.startsWith("/tasks/") ? "/projects"
     : path.endsWith("/detail-page") ? "/admin/studio/detail"
     : path.endsWith("/execution") ? "/admin/studio/execution"
-    : groups.flatMap(([,items]) => items).filter(({href,base = href}) =>
+    : groups.flatMap(([, , items]) => items).filter(({href,base = href}) =>
       path === base || (base !== "/admin" && path.startsWith(base + "/")))
       .sort((a,b) => (b.base ?? b.href).length - (a.base ?? a.href).length)[0]?.href;
   useEffect(() => {
@@ -115,8 +117,8 @@ export function StudioMenu() {
     <details ref={menu} className={s.menu} open>
       <summary>☰ 전체 메뉴</summary>
       <nav aria-label="전체 메뉴">
-        {groups.map(([label,items], k) => <section key={label} className={s[`sec-${tones[k]}`]}>
-          {tones[k] === "start"
+        {groups.map(([tone, label, items]) => <section key={tone} className={s[`sec-${tone}`]}>
+          {tone === "start"
             ? <h2 className={s.brandTitle}><Image src="/brand/nadaum/nadaum-logo.svg" alt="나다움" width={116} height={22} unoptimized /></h2>
             : <h2>{label}</h2>}
           {items.map(i => <Link key={i.href} prefetch={false}

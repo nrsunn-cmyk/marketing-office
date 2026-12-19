@@ -49,10 +49,10 @@ describe("관리자 상단 4메뉴와 2줄째 서브 바", () => {
     expect(all.join()).not.toMatch(/usage|AI 사용량/);
   });
 
-  it("ADMIN-SUBNAV-3D-BLOCK-01: 자동화 2줄째는 「분석도구」(시안 통) | 「SNS/블로그」(마젠타 통) 두 블럭, 업무·설정은 블럭 없음", () => {
+  it("자동화 하위 메뉴는 분석도구와 SNS/블로그 자동화로 나뉜다", () => {
     const html = renderToString(createElement(AdminSubnav, { pathname: "/admin/autokit/audio", accounts: false }));
     const groups = [...html.matchAll(/<div role="group" aria-label="([^"]+)"[^>]*>.*?<\/ul><\/div>/g)];
-    expect(groups.map((g) => g[1])).toEqual(["분석도구", "SNS/블로그"]);
+    expect(groups.map((g) => g[1])).toEqual(["분석도구", "SNS/블로그 자동화"]);
     expect(groups[0][0]).toMatch(/class="tabs segment segmentAnalysis"/);
     expect([...groups[0][0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/admin/autokit/image/analyze", "/admin/autokit/audio", "/admin/autokit/video"]);
     expect(groups[1][0]).toMatch(/class="tabs segment segmentPublish"/);
