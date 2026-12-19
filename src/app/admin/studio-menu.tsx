@@ -122,7 +122,8 @@ export function StudioMenu() {
         {tool.label} <span className={s.railVersion}>{tool.version}</span>
       </h2>}
       <div ref={railItems} className={s.railItems}>
-        {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}>
+        {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}
+          className={g.separated ? s.railSeparated : undefined}>
           {g.label && <p aria-hidden="true">{g.label}</p>}
           {g.links.map(l => l.download
             ? <a key={l.href} href={l.href} download className={s.download}><span aria-hidden="true">{l.icon}</span>{l.label}</a>

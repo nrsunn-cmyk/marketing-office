@@ -119,6 +119,7 @@
 .railVersion { color:var(--menu-accent); font-size:12px; font-weight:650; white-space:nowrap; }
 .railItems { position:relative; display:grid; gap:10px; }
 .railItems > div { display:grid; gap:2px; }
+.railSeparated { border-block-start:1px solid var(--menu-edge); padding-block-start:8px; }
 .rail p { margin:4px 8px 2px; font-size:12px; font-weight:750; color:var(--menu-muted); }
 .rail ol { margin:0 0 0 26px; padding:0; font-size:13px; color:var(--menu-muted); }
 :root .bar .rail :is(a, button) {
@@ -146,6 +147,7 @@
   .rail { order:99; flex:1 1 100%; min-width:0; gap:6px; padding:8px; border-radius:12px; }
   .railItems { display:flex; gap:6px; align-items:center; overflow-x:auto; }
   .railItems div { display:flex; gap:6px; align-items:center; flex:none; }
+  .railSeparated { border-block-start:0; padding-block-start:0; border-inline-start:1px solid var(--menu-edge); padding-inline-start:8px; }
   .rail ol { display:none; }
   :root .bar .rail :is(a, button) { width:auto; white-space:nowrap; border-color:var(--menu-edge); background-color:light-dark(#f4f5ff, #1b2039); }
 }

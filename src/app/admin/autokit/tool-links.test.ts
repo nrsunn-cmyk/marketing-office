@@ -73,6 +73,16 @@ describe("좌측 메뉴 화면", () => {
       .toEqual(tool.groups.flatMap((group) => group.links.map((link) => link.href)));
   });
   const pages = (h: string) => h.match(/aria-current="page"/g)?.length ?? 0;
+  it("이미지 분석은 3단계 다음에 보관함을 두고 구분선 아래에 키 등록과 매뉴얼을 둔다", () => {
+    const base = `${A}/image`;
+    const rail = html(base).split("data-admin-rail=")[1];
+    expect([...rail.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
+      `${base}/analyze`, `${base}/refine`, `${base}/test`, base, `${base}/settings`, `${base}/guide`,
+    ]);
+    expect(rail).toMatch(/aria-current="page"[^>]*>보관함<\/a><\/div><div[^>]*class="railSeparated"/);
+    expect(rail.match(/class="railSeparated"/g)).toHaveLength(1);
+    expect(pages(rail)).toBe(1);
+  });
   it("분석 프로그램 3종은 서브메뉴 첫 줄에 이름과 원본 버전을 표시한다", () => {
     for (const name of ["image", "audio", "video"]) {
       const tool = toolFor(`${A}/${name}`)!;

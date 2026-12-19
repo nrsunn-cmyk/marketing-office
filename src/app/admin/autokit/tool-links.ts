@@ -1,5 +1,5 @@
 // ADMIN-LEFTNAV-SECTIONS-01(2안): 자동화 도구 8종의 기존 왼쪽 메뉴를 관리자 좌측 메뉴의 둘째 칸(서브)으로 올린다.
-// 링크는 각 원본 Sidebar 의 상수를 그대로 다시 쓴다(주소·순서·문구 동일). 현재 위치 판정은 순수 함수로 둔다.
+// 링크의 주소·문구는 각 원본 Sidebar의 상수를 다시 쓴다. 현재 위치 판정은 순수 함수로 둔다.
 import * as image from "@/features/autokit/image/components/layout/Sidebar";
 import * as video from "@/features/autokit/video/components/layout/Sidebar";
 import * as threads from "@/features/autokit/threads/components/layout/Sidebar";
@@ -22,7 +22,7 @@ export type ToolLink = {
   /** 파일 내려받기(현재 위치 후보가 아니다) */
   download?: boolean;
 };
-export type ToolGroup = { label?: string; links: ToolLink[] };
+export type ToolGroup = { label?: string; separated?: true; links: ToolLink[] };
 export type Tool = { base: string; label: string; version: string; showVersionInSubnav?: true; groups: ToolGroup[] };
 
 type Raw = { href: string; label: string; icon?: unknown; step?: number; exact?: boolean };
@@ -36,9 +36,8 @@ const UTIL = "설정·안내";
 const A = "/admin/autokit";
 export const TOOLS: Tool[] = [
   { base: `${A}/image`, label: "이미지 분석", version: image.APP_VERSION, showVersionInSubnav: true, groups: [
-    { links: [link(image.OVERVIEW_ITEM, { exact: true })] },
-    { label: FLOW, links: all(image.FLOW_STEPS) },
-    { label: UTIL, links: all(image.UTILITY_ITEMS) },
+    { label: FLOW, links: [...all(image.FLOW_STEPS), link(image.OVERVIEW_ITEM, { exact: true })] },
+    { label: UTIL, separated: true, links: all([...image.UTILITY_ITEMS].sort((a, b) => Number(a.isGuide) - Number(b.isGuide))) },
   ] },
   // 음악 분석: 화면이 한 페이지라 링크는 두 개뿐. 분석 모드·API 키 단추는 화면이 이 칸 아래 자리로 옮겨 그린다(ToolSubnavPortal)
   { base: `${A}/audio`, label: "음악 분석", version: AUDIO_VERSION, showVersionInSubnav: true, groups: [
