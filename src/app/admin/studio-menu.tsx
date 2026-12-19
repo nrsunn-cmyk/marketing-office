@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -87,16 +88,22 @@ export function StudioMenu() {
     if (el && cur) el.scrollLeft = Math.max(0, cur.offsetLeft - el.offsetLeft - 24);
   }, [path]);
   const current = (i: Entry) => tool && i.base === tool.base ? (sub ? "true" : "page") : active === i.href ? "page" : undefined;
+  const closeMobileMenu = () => {
+    if (menu.current && !matchMedia("(min-width: 961px)").matches) menu.current.open = false;
+  };
   return <>
     <details ref={menu} className={s.menu} open>
       <summary>☰ 전체 메뉴</summary>
       <nav aria-label="전체 메뉴">
+        <Link href="/admin" prefetch={false} className={s.menuBrand} aria-label="나다움 관리자 대시보드" onClick={closeMobileMenu}>
+          <Image src="/brand/nadaum/nadaum-logo.svg" alt="" width={116} height={22} unoptimized />
+        </Link>
         {groups.map(([label,items], k) => <section key={label} className={s[`sec-${tones[k]}`]}>
           <h2>{label}</h2>
           {items.map(i => <Link key={i.href} prefetch={false}
             href={i.href.startsWith("/admin/studio/") && params.size ? i.href + "?" + params : i.href}
             aria-current={current(i)}
-            onClick={() => { if (menu.current && !matchMedia("(min-width: 961px)").matches) menu.current.open = false; }}>
+            onClick={closeMobileMenu}>
             <span aria-hidden="true">{i.icon}</span>{i.label}
           </Link>)}
         </section>)}

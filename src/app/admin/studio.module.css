@@ -14,6 +14,10 @@
 }
 .menu a span { width:21px; text-align:center; }
 .menu a:hover { background:var(--bg-subtle); }
+:root .bar .menu .menuBrand {
+  justify-content:center; min-height:48px; background:#171427;
+}
+:root .bar .menu .menuBrand:hover { background:#28233d; }
 :root .bar .menu a[aria-current] {
   background:#eee7ff; color:#502390; font-weight:750; box-shadow:inset 4px 0 #7740ca;
 }
@@ -45,6 +49,7 @@
     z-index:35; background:var(--bg-surface); border-right:1px solid var(--border-subtle);
   }
   .menu summary { display:none; }
+  .menuBrand { position:sticky; top:8px; z-index:1; }
 }
 @media(max-width:960px) {
   .menu { width:100%; }
