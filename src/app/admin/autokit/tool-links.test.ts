@@ -109,13 +109,16 @@ describe("좌측 메뉴 화면", () => {
       expect(pages(h), p).toBe(1);
     }
   });
-  it("음악 분석은 작업 모드와 키 단추를 구분하고 매뉴얼을 마지막에 둔다", () => {
+  it("음악 분석은 설정 페이지 링크를 구분선 뒤에 두고 매뉴얼을 마지막에 둔다", () => {
     const rail = html(`${A}/audio`).split("data-admin-rail=")[1];
-    expect(rail).toMatch(/id="admin-audio-subnav"[\s\S]*class="railSeparated"[\s\S]*id="admin-audio-api-key"[\s\S]*href="[^"]+\/guide"/);
+    expect(rail).toMatch(/id="admin-audio-subnav"[\s\S]*class="railSeparated"[\s\S]*href="[^"]+\/settings"[\s\S]*href="[^"]+\/guide"/);
     const guide = html(`${A}/audio/guide`).split("data-admin-rail=")[1];
     expect(guide).not.toContain('id="admin-audio-subnav"');
-    expect(guide).not.toContain('id="admin-audio-api-key"');
-    expect(guide).toMatch(/class="railSeparated"[\s\S]*aria-haspopup="dialog"[\s\S]*href="[^"]+\/guide"/);
+    expect(guide).toMatch(/class="railSeparated"[\s\S]*href="[^"]+\/settings"[\s\S]*href="[^"]+\/guide"/);
+    expect(guide).not.toContain('aria-haspopup="dialog"');
+    const settings = html(`${A}/audio/settings`).split("data-admin-rail=")[1];
+    expect(settings).toMatch(/<a(?=[^>]*href="[^"]+\/settings")(?=[^>]*aria-current="page")/);
+    expect(pages(settings)).toBe(1);
     expect(pages(rail)).toBe(1);
     expect(pages(guide)).toBe(1);
   });

@@ -28,7 +28,6 @@ interface SidebarProps {
   userEmail?: string | null;
   selectedMode: AnalysisMode;
   onSelectMode: (mode: AnalysisMode) => void;
-  onOpenApiKey: () => void;
   onOpenGuide?: () => void;
   hasResult?: boolean;
   /** subnav: 관리자 좌측 메뉴의 분석 모드와 진행 단계 */
@@ -63,7 +62,6 @@ export default function Sidebar({
   userEmail,
   selectedMode,
   onSelectMode,
-  onOpenApiKey,
   onOpenGuide,
   hasResult = false,
   variant,
@@ -250,17 +248,12 @@ export default function Sidebar({
             </span>
           </Link>
 
-          <button
-            type="button"
-            onClick={() => {
-              onOpenApiKey();
-              setMobileOpen(false);
-            }}
+          <Link href="/admin/autokit/audio/settings" onClick={() => setMobileOpen(false)}
             className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all border border-transparent"
           >
             <KeyRound size={14} className="text-cyan-400" />
             <span>🔑 API키등록·플랫폼연동</span>
-          </button>
+          </Link>
         </div>
       </div>
 

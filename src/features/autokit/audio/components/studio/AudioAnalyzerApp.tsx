@@ -7,7 +7,6 @@ import { SubnavPortal } from "@/features/autokit/audio/components/layout/SubnavP
 import AudioUploader from "./AudioUploader";
 import SpeechReportView from "./SpeechReportView";
 import MusicReportView from "./MusicReportView";
-import ApiKeyModal from "@/features/autokit/audio/components/settings/ApiKeyModal";
 import GuideModal from "@/features/autokit/audio/components/guide/GuideModal";
 import { AnalysisMode, AnalysisResult } from "@/features/autokit/audio/lib/types";
 
@@ -69,10 +68,9 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
   const [loading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // 모달 상태
-  const [isApiKeyOpen, setIsApiKeyOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   const handleAnalyze = async (
@@ -95,7 +93,6 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
       });
       const startData = await readJson(startRes);
       if (!startRes.ok) {
-        if (startData.needKey) setIsApiKeyOpen(true);
         throw new Error(startData.error || "파일 올리기를 시작하지 못했습니다.");
       }
 
@@ -128,9 +125,6 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
       const data = await readJson(res);
 
       if (!res.ok) {
-        if (data.needKey) {
-          setIsApiKeyOpen(true);
-        }
         throw new Error(data.error || "오디오 분석에 실패했습니다.");
       }
 
@@ -141,7 +135,6 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "오류가 발생했습니다.";
       setError(msg);
-      alert(msg);
     } finally {
       setLoading(false);
       setLoadingText("");
@@ -157,21 +150,23 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
     <div className="bg-[#060911] text-slate-100 font-sans">
       {/* 1. 좌측 사이드바: 관리자 좌측 메뉴 서브 자리로 옮겨 그린다(ADMIN-LEFTNAV-SECTIONS-01). 자리가 없을 때만 원본을 본문에 */}
       <SubnavPortal
-        apiKeyButton={<button type="button" aria-haspopup="dialog" onClick={() => setIsApiKeyOpen(true)}>🔑 API키등록·플랫폼연동</button>}
         fallback={
           <Sidebar
             userEmail={initialUserEmail ?? null}
             selectedMode={selectedMode}
             onSelectMode={setSelectedMode}
-            onOpenApiKey={() => setIsApiKeyOpen(true)}
             onOpenGuide={() => setIsGuideOpen(true)}
             hasResult={!!result}
           />
         }
       >
-        <Sidebar variant="subnav" selectedMode={selectedMode} onSelectMode={setSelectedMode} onOpenApiKey={() => setIsApiKeyOpen(true)} />
+        <Sidebar variant="subnav" selectedMode={selectedMode} onSelectMode={setSelectedMode} />
       </SubnavPortal>
 
+      {error && <div role="alert" className="mx-4 rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">
+        <p>{error}</p>
+        <Link href="/admin/autokit/audio/settings" className="mt-2 inline-block underline">API 키 설정 열기</Link>
+      </div>}
       {/* 2. 중앙 메인 작업 영역 */}
       <div data-audio-workspace="" className="flex min-w-0 flex-col">
         {/* 상단 다크 콘솔 상태 바 */}
@@ -201,14 +196,13 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
               <span>사용 매뉴얼</span>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => setIsApiKeyOpen(true)}
+            <Link
+              href="/admin/autokit/audio/settings"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#00f0ff]/40 bg-[#00f0ff]/10 px-3 py-1.5 text-xs font-semibold text-[#00f0ff] hover:bg-[#00f0ff]/20 transition"
             >
               <span>🔑</span>
               <span>API 키 설정</span>
-            </button>
+            </Link>
 
             {result && (
               <button
@@ -255,13 +249,12 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
                       >
                         <span>📖</span> 사용 매뉴얼 보기
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => setIsApiKeyOpen(true)}
+                      <Link
+                        href="/admin/autokit/audio/settings"
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#00f0ff]/40 bg-[#00f0ff]/15 px-4 py-2.5 text-xs font-bold text-[#00f0ff] hover:bg-[#00f0ff]/25 transition shadow-[0_0_12px_rgba(0,240,255,0.2)]"
                       >
                         <span>🔑</span> Gemini API 설정
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -332,12 +325,6 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
           </div>
         </div>
       </div>
-
-      {/* 3. 모달 팝업들 */}
-      <ApiKeyModal
-        isOpen={isApiKeyOpen}
-        onClose={() => setIsApiKeyOpen(false)}
-      />
 
       <GuideModal
         isOpen={isGuideOpen}
