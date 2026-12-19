@@ -155,5 +155,6 @@ export function buildStoryboardPptx(input: StoryboardPptxInput): Uint8Array {
     masterBg: "FFFFFF",
     mediaTypes: media.contentTypes.map((c) => c.contentType),
     slides: out,
+    compressMedia: true,
   });
 }

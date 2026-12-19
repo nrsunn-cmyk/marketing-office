@@ -215,6 +215,7 @@ export function pptxPackage(p: {
   masterBg: string;
   mediaTypes: ReadonlyArray<PptxImage["mime"]>;
   slides: readonly PackageSlide[];
+  compressMedia?: boolean;
 }): Uint8Array {
   const n = p.slides.length;
   const withNotes = p.slides.map((s, i) => (s.notes !== null ? i : -1)).filter((i) => i >= 0);
@@ -307,7 +308,7 @@ export function pptxPackage(p: {
     r.push(...s.rels);
     files.push({ name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: rels(r) });
   });
-  return zip(files);
+  return zip(files, p.compressMedia);
 }
 
 /** .pptx 바이트. 템플릿 키가 3종이 아니면 오류(경로로 쓰지 않는다) */

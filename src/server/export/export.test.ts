@@ -39,7 +39,7 @@ function unzip(buf: Uint8Array): Array<{ name: string; text: string; bytes: Uint
     expect(data.length, name).toBe(usize);
     expect(crc32(data) >>> 0, name).toBe(crc);
     const media = name.startsWith("ppt/media/");
-    expect(method, name).toBe(media ? 0 : 8);
+    expect(media ? [0, 8] : [8], name).toContain(method);
     out.push({ name, text: media ? "" : new TextDecoder("utf-8", { fatal: true }).decode(data), bytes: new Uint8Array(data), method });
     p += 46 + nlen;
   }
@@ -102,6 +102,21 @@ describe("zip 작성기", () => {
       expect(() => zip([{ name: bad, data: png }]), bad).toThrow();
     }
   });
+});
+
+it("제안서용 빠른 압축은 그림 바이트를 보존하고 더 작은 경우에만 적용한다", () => {
+  const repeated = new Uint8Array(4096).fill(7);
+  const tiny = new Uint8Array([1, 2, 3, 4]);
+  const entries = [
+    { name: "ppt/media/image1.png", data: repeated },
+    { name: "ppt/media/image2.jpeg", data: tiny },
+  ];
+  const original = zip(entries);
+  const optimized = zip(entries, true);
+  expect(optimized.length).toBeLessThan(original.length);
+  const files = unzip(optimized);
+  expect(files.map(({ method }) => method)).toEqual([8, 0]);
+  expect(files.map(({ bytes }) => bytes)).toEqual([repeated, tiny]);
 });
 
 describe(".pptx(E4·ES1·ES3·ES7)", () => {

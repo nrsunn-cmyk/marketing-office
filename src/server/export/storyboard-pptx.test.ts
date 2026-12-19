@@ -111,7 +111,7 @@ function wellFormed(name: string, xml: string) {
   expect(stack, name).toEqual([]);
 }
 
-/** 패키지 전체 점검: 장 수 셋이 같음, 모든 관계 대상 존재, 콘텐츠 형식, 그림은 무압축·모두 쓰임 */
+/** 패키지 전체 점검: 장 수 셋이 같음, 모든 관계 대상 존재, 콘텐츠 형식, 그림은 모두 쓰임 */
 function inspect(bytes: Uint8Array, n: number) {
   const { files, names } = unzip(bytes);
   expect(names[0]).toBe("[Content_Types].xml");
@@ -141,7 +141,6 @@ function inspect(bytes: Uint8Array, n: number) {
   }
   const media = names.filter((x) => x.startsWith("ppt/media/"));
   for (const m of media) {
-    expect(files.get(m)!.method, m).toBe(0);
     expect(used.has(m), `${m} 안 쓰임`).toBe(true);
   }
   // 쓰인 확장자만 Default, 각 장 도형의 r:embed 는 그 장 관계에 있음
