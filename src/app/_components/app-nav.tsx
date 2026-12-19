@@ -44,7 +44,6 @@ function Header({ admin }: { admin: boolean }) {
           <span className={styles.brandText}>마케팅 업무실</span>
         </Link>
         <Link href="/admin" className={`${styles.brand} ${styles.adminBrand}`}>
-          <Image src="/brand/nadaum/nadaum-logo.svg" alt="NADAUM" width={116} height={22} unoptimized />
           <span className={styles.adminBrandPill}>관리자 콘솔</span>
         </Link>
         {admin ? (

@@ -1,0 +1,110 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+let path = "/admin";
+vi.mock("../studio.module.css", () => ({ default: new Proxy({}, { get: (_t, k) => String(k) }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => path, useSearchParams: () => new URLSearchParams() }));
+
+const { TOOLS, toolFor, activeLink } = await import("./tool-links");
+const { StudioMenu } = await import("../studio-menu");
+
+const A = "/admin/autokit";
+const links = (base: string) => toolFor(base)!.groups.flatMap((g) => g.links);
+const cur = (p: string) => activeLink(toolFor(p)!, p);
+
+/** ADMIN-LEFTNAV-SECTIONS-01: 원본 사이드바 링크가 좌측 메뉴 서브로 빠짐없이 옮겨졌는지 */
+describe("자동화 도구 서브 메뉴 링크", () => {
+  it("8종 모두 있고 버전이 있다", () => {
+    expect(TOOLS.map((t) => t.base.split("/").pop())).toEqual(["image", "audio", "video", "threads", "insta", "blog", "tistory", "wordpress"]);
+    for (const t of TOOLS) expect(t.version, t.base).toMatch(/^v\d/);
+  });
+  it("인스타는 11개(대시보드·후보·포스팅·카드뉴스 6·설정·매뉴얼)", () => {
+    expect(links(`${A}/insta`).map((l) => l.href.replace(`${A}/insta`, ""))).toEqual([
+      "/dashboard", "/candidates", "/posts", "/cardnews", "/cardnews/plan", "/cardnews/copy", "/cardnews/design",
+      "/cardnews/background", "/cardnews/export", "/settings", "/guide",
+    ]);
+  });
+  it("블로그·티스토리는 확장 프로그램 받기 링크를 내려받기로 둔다", () => {
+    for (const t of ["blog", "tistory"]) {
+      const dl = links(`${A}/${t}`).filter((l) => l.download);
+      expect(dl.map((l) => l.href)).toEqual([`${A}/${t}/api/extension-zip`]);
+    }
+  });
+  it("모든 링크는 자기 도구 주소 아래이고 도구 안에서 겹치지 않는다", () => {
+    for (const t of TOOLS) {
+      const hrefs = t.groups.flatMap((g) => g.links.map((l) => l.href));
+      expect(new Set(hrefs).size, t.base).toBe(hrefs.length);
+      for (const h of hrefs) expect(h === t.base || h.startsWith(`${t.base}/`), h).toBe(true);
+    }
+  });
+});
+
+describe("현재 위치 판정", () => {
+  it("정확히 일치 먼저, 그다음 가장 긴 앞부분", () => {
+    expect(cur(`${A}/insta/cardnews`)).toBe(`${A}/insta/cardnews`);
+    expect(cur(`${A}/insta/cardnews/plan`)).toBe(`${A}/insta/cardnews/plan`);
+    expect(cur(`${A}/insta/cardnews/export`)).toBe(`${A}/insta/cardnews/export`);
+    expect(cur(`${A}/insta/dashboard`)).toBe(`${A}/insta/dashboard`);
+    expect(cur(`${A}/threads/posts/new`)).toBe(`${A}/threads/posts`);
+    expect(cur(`${A}/image/refine`)).toBe(`${A}/image/refine`);
+  });
+  it("도구 첫 화면 링크(exact)는 하위 주소에서 켜지지 않는다", () => {
+    expect(cur(`${A}/image`)).toBe(`${A}/image`);
+    expect(cur(`${A}/image/unknown`)).toBeUndefined();
+    expect(cur(`${A}/audio/guide`)).toBe(`${A}/audio/guide`);
+  });
+  it("도구 밖은 도구 없음, 이름이 비슷한 주소도 아님", () => {
+    expect(toolFor("/admin/studio/content")).toBeUndefined();
+    expect(toolFor(`${A}/imagex`)).toBeUndefined();
+  });
+});
+
+describe("좌측 메뉴 화면", () => {
+  const html = (p: string) => { path = p; return renderToString(createElement(StudioMenu)); };
+  it.each(TOOLS)("$label 진입 시 해당 프로그램의 서브메뉴만 표시한다", (tool) => {
+    const entry = html("/admin").match(/<section class="sec-auto">[\s\S]*?<\/section>/)?.[0];
+    const href = [...(entry ?? "").matchAll(/href="([^"]+)"/g)]
+      .map((match) => match[1]).find((url) => toolFor(url) === tool);
+    expect(href).toBeTruthy();
+    const rail = html(href!).split("data-admin-rail=")[1];
+    expect(rail).toContain(`aria-label="${tool.label} 메뉴"`);
+    expect([...rail.matchAll(/href="([^"]+)"/g)].map((match) => match[1]))
+      .toEqual(tool.groups.flatMap((group) => group.links.map((link) => link.href)));
+  });
+  const pages = (h: string) => h.match(/aria-current="page"/g)?.length ?? 0;
+  it("분석 프로그램 3종은 서브메뉴 첫 줄에 이름과 원본 버전을 표시한다", () => {
+    for (const name of ["image", "audio", "video"]) {
+      const tool = toolFor(`${A}/${name}`)!;
+      const rail = html(tool.base).replaceAll("<!-- -->", "").split("data-admin-rail=")[1];
+      expect(rail).toMatch(/^"" aria-label="[^"]+"><h2 class="railTitle">/);
+      expect(rail).toContain(`${tool.label} <span class="railVersion">${tool.version}</span></h2>`);
+    }
+    for (const name of ["threads", "insta", "blog", "tistory", "wordpress"]) {
+      expect(html(`${A}/${name}`).split("data-admin-rail=")[1]).not.toContain("railTitle");
+    }
+  });
+  it("도구 화면: 현재 페이지 1곳(서브), 부모 도구는 true, 둘째 칸 있음", () => {
+    for (const p of [`${A}/insta/cardnews/plan`, `${A}/insta/cardnews`, `${A}/threads/dashboard`, `${A}/image/refine`, `${A}/audio`]) {
+      const h = html(p);
+      expect(pages(h), p).toBe(1);
+      expect(h, p).toContain('aria-current="true"');
+      expect(h, p).toContain("rail");
+    }
+  });
+  it("도구 밖: 둘째 칸 없음(빈 칸 없음), 현재 페이지 1곳", () => {
+    for (const p of ["/admin", "/admin/studio/content", "/tasks/1"]) {
+      const h = html(p);
+      expect(h, p).not.toContain("rail");
+      expect(pages(h), p).toBe(1);
+    }
+  });
+  it("음악 분석 화면에만 모드 단추 자리를 둔다", () => {
+    expect(html(`${A}/audio`)).toContain('id="admin-audio-subnav"');
+    expect(html(`${A}/audio/guide`)).not.toContain('id="admin-audio-subnav"');
+  });
+  it("섹션 6개는 색 이름을 가진다", () => {
+    const h = html("/admin");
+    for (const t of ["start", "make", "auto", "work", "keep", "set"]) expect(h).toContain(`sec-${t}`);
+  });
+});

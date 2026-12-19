@@ -8,8 +8,6 @@ import { useStudio } from "@/features/autokit/video/components/studio/StudioProv
 import { Card, GhostButton, PrimaryButton } from "@/features/autokit/video/components/studio/ui";
 import type { ProjectData, ProjectSummary } from "@/features/autokit/video/types/svs";
 
-const RETENTION_DAYS = 30;
-
 function nextStepOf(d: ProjectData): string {
   if (d.promptsResult) return "/admin/autokit/video/prompts";
   if (d.scenes.length) return "/admin/autokit/video/script";
@@ -19,11 +17,6 @@ function nextStepOf(d: ProjectData): string {
   return "/admin/autokit/video/search";
 }
 
-function daysLeft(createdAt: string): number {
-  const ms = new Date(createdAt).getTime() + RETENTION_DAYS * 86400000 - Date.now();
-  return Math.max(Math.ceil(ms / 86400000), 0);
-}
-
 export function HomePanel() {
   const router = useRouter();
   const { hydrated, data, title, newProject, loadProject, projectId } = useStudio();
@@ -31,13 +24,20 @@ export function HomePanel() {
   const [error, setError] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
 
-  async function refresh() {
-    const res = await listProjectsAction();
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  async function refresh(offset = 0) {
+    setLoading(true);
+    const res = await listProjectsAction(offset);
+    setLoading(false);
     if (res.success && res.data) {
-      setProjects(res.data);
+      const page = res.data.slice(0, 100);
+      setHasMore(res.data.length > 100);
+      setProjects((prev) => offset ? [...(prev ?? []), ...page.filter(p => !prev?.some(item => item.id === p.id))] : page);
       setError(null);
     } else {
-      setProjects([]);
+      if (!offset) setProjects([]);
       setError(res.error ?? "프로젝트 목록을 불러오지 못했습니다.");
     }
   }
@@ -59,9 +59,14 @@ export function HomePanel() {
 
   async function remove(id: string) {
     if (!window.confirm("이 프로젝트를 삭제할까요? 되돌릴 수 없습니다.")) return;
-    await deleteProjectAction(id);
+    const result = await deleteProjectAction(id);
+    if (!result.success) {
+      setError(result.error ?? "프로젝트를 삭제하지 못했습니다.");
+      return;
+    }
     if (id === projectId) newProject();
-    await refresh();
+    setProjects((prev) => prev?.filter(p => p.id !== id) ?? null);
+    setError(null);
   }
 
   const hasWork = hydrated && (data.videos.length > 0 || data.analysis || data.selectedIdea);
@@ -108,7 +113,6 @@ export function HomePanel() {
           <Card>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-black text-slate-900">🚀 6단계 올인원 제작 워크플로우</h2>
-              <span className="text-xs font-bold text-red-600">30일 안전 자동보관</span>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -164,7 +168,6 @@ export function HomePanel() {
           <Card>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-black text-slate-900">📂 최근 작업 프로젝트 보관함</h2>
-              <span className="text-xs text-slate-500 font-medium">30일 보관 정책 적용</span>
             </div>
 
             {error && (
@@ -182,7 +185,6 @@ export function HomePanel() {
             ) : (
               <ul className="mt-3 divide-y divide-slate-100">
                 {projects.map((p) => {
-                  const days = daysLeft(p.created_at);
                   const isCur = p.id === projectId;
                   return (
                     <li key={p.id} className="flex items-center justify-between py-3">
@@ -198,10 +200,7 @@ export function HomePanel() {
                           )}
                         </div>
                         <div className="mt-0.5 text-xs text-slate-500">
-                          {p.keyword ? `키워드: ${p.keyword} · ` : ""}{p.updated_at.slice(0, 10)} 갱신 ·
-                          <span className={days <= 3 ? "ml-1 font-bold text-red-600" : "ml-1 text-slate-500"}>
-                            {days}일 후 만료
-                          </span>
+                          {p.keyword ? `키워드: ${p.keyword} · ` : ""}{p.updated_at.slice(0, 10)} 갱신
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -216,6 +215,7 @@ export function HomePanel() {
                         <button
                           type="button"
                           onClick={() => remove(p.id)}
+                          disabled={loading}
                           className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
                         >
                           삭제
@@ -225,6 +225,12 @@ export function HomePanel() {
                   );
                 })}
               </ul>
+            )}
+            {hasMore && projects && (
+              <button type="button" disabled={loading} onClick={() => refresh(projects.length)}
+                className="mt-3 w-full rounded-lg border border-slate-200 p-2 text-sm font-bold">
+                {loading ? "불러오는 중…" : "이전 프로젝트 더 보기"}
+              </button>
             )}
           </Card>
         </div>

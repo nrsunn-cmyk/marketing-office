@@ -8,11 +8,11 @@ import { usePathname } from "next/navigation";
 const BASE = "/admin/autokit/threads";
 // 원본 키트 배포판(독립 모드) 그대로 둔다: AIMaster 링크·운영판 전용 메뉴는 숨김. 버전·이름은 원본 값
 const IS_STANDALONE = true;
-const APP_VERSION = "v1.34";
+export const APP_VERSION = "v1.34";
 
-const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "대시보드" };
+export const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "대시보드" };
 
-const FLOW_STEPS = [
+export const FLOW_STEPS = [
   {
     step: 1,
     href: `${BASE}/candidates`,
@@ -29,7 +29,7 @@ const FLOW_STEPS = [
   },
 ];
 
-const UTILITY_ITEMS = [
+export const UTILITY_ITEMS = [
   { href: `${BASE}/guide`, icon: "📖", label: "연동 & 사용 매뉴얼" },
   { href: `${BASE}/settings`, icon: "🔑", label: "API키등록·플랫폼연동" },
 ];

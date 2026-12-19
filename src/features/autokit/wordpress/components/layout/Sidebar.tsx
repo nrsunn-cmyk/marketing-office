@@ -11,13 +11,13 @@ import { PROGRAMS_URL } from "@/features/autokit/wordpress/lib/deployment";
 
 const BASE = "/admin/autokit/wordpress";
 
-const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "오늘의 발행" };
-const FLOW_STEPS = [
+export const OVERVIEW_ITEM = { href: `${BASE}/dashboard`, icon: "🏠", label: "오늘의 발행" };
+export const FLOW_STEPS = [
   { step: 0, href: `${BASE}/collector`, icon: "🧲", label: "글 수집", description: "뉴스·웹·RSS·쇼츠·메모 → 글감" },
   { step: 1, href: `${BASE}/write`, icon: "✍️", label: "원고 만들기", description: "주제 → AI 글·이미지 완성" },
   { step: 2, href: `${BASE}/posts`, icon: "🚀", label: "보관함·발행", description: "초안 · 바로 발행 · 예약" },
 ];
-const UTILITY_ITEMS = [
+export const UTILITY_ITEMS = [
   { href: `${BASE}/connect`, icon: "🔑", label: "API키등록·플랫폼연동", description: "워드프레스·구글 블로그 연결" },
   { href: `${BASE}/settings`, icon: "⚙️", label: "AI 키·모델", description: "등록 상태·모델별 비용" },
   { href: `${BASE}/guide`, icon: "📖", label: "연동 & 사용 매뉴얼" },

@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       const srcPath = (src?.image_path as string | undefined) ?? "";
       if (!srcPath.startsWith(`${userId}/`)) return NextResponse.json({ error: "다시 분석할 원본 이미지를 찾을 수 없습니다. 이미지를 다시 올려 주세요." }, { status: 404 });
       const dl = await (await createAdminClient()).storage.from(BUCKET).download(srcPath);
-      if (dl.error || !dl.data) return NextResponse.json({ error: "저장된 원본 이미지를 불러오지 못했습니다(30일이 지나 삭제됐을 수 있습니다). 이미지를 다시 올려 주세요." }, { status: 404 });
+      if (dl.error || !dl.data) return NextResponse.json({ error: "저장된 원본 이미지를 불러오지 못했습니다. 이미지를 다시 올려 주세요." }, { status: 404 });
       mime = "image/webp";
       bytes = Buffer.from(await dl.data.arrayBuffer());
     } else {

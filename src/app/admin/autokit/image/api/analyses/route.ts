@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorize } from "@/features/autokit/image/lib/dna/apiGuard";
-import { MAX_ANALYSES, signImagePaths, sweepOld, toSummary } from "@/features/autokit/image/lib/dna/records";
+import { MAX_ANALYSES, signImagePaths, toSummary } from "@/features/autokit/image/lib/dna/records";
 import { createClient } from "@/features/autokit/shared/supabase";
 
 
@@ -8,7 +8,6 @@ import { createClient } from "@/features/autokit/shared/supabase";
 export async function GET() {
   const gate = await authorize();
   if (!gate.ok) return gate.response;
-  await sweepOld(gate.auth.user.id);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("autokit_sda_analyses")
