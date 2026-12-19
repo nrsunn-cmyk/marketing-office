@@ -109,9 +109,23 @@ describe("좌측 메뉴 화면", () => {
       expect(pages(h), p).toBe(1);
     }
   });
-  it("음악 분석 화면에만 모드 단추 자리를 둔다", () => {
-    expect(html(`${A}/audio`)).toContain('id="admin-audio-subnav"');
-    expect(html(`${A}/audio/guide`)).not.toContain('id="admin-audio-subnav"');
+  it("음악 분석은 작업 모드와 키 단추를 구분하고 매뉴얼을 마지막에 둔다", () => {
+    const rail = html(`${A}/audio`).split("data-admin-rail=")[1];
+    expect(rail).toMatch(/id="admin-audio-subnav"[\s\S]*class="railSeparated"[\s\S]*id="admin-audio-api-key"[\s\S]*href="[^"]+\/guide"/);
+    const guide = html(`${A}/audio/guide`).split("data-admin-rail=")[1];
+    expect(guide).not.toContain('id="admin-audio-subnav"');
+    expect(guide).not.toContain('id="admin-audio-api-key"');
+    expect(guide).toMatch(/class="railSeparated"[\s\S]*aria-haspopup="dialog"[\s\S]*href="[^"]+\/guide"/);
+    expect(pages(rail)).toBe(1);
+    expect(pages(guide)).toBe(1);
+  });
+  it("영상 분석은 6단계 뒤에 보관함, 구분선 뒤에 키 등록과 매뉴얼을 둔다", () => {
+    const base = `${A}/video`;
+    const rail = html(`${base}/vault`).split("data-admin-rail=")[1];
+    const order = [...rail.matchAll(/href="([^"]+)"/g)].map(([, href]) => href.slice(base.length));
+    expect(order).toEqual(["", "/search", "/analyze", "/ideate", "/select", "/script", "/prompts", "/vault", "/settings", "/guide"]);
+    expect(rail).toMatch(/aria-current="page"[^>]*\/vault"[\s\S]*class="railSeparated"/);
+    expect(pages(rail)).toBe(1);
   });
   it("섹션 6개는 색 이름을 가진다", () => {
     const h = html("/admin");

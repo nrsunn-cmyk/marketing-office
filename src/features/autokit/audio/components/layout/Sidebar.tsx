@@ -31,7 +31,7 @@ interface SidebarProps {
   onOpenApiKey: () => void;
   onOpenGuide?: () => void;
   hasResult?: boolean;
-  /** subnav: 관리자 좌측 메뉴 둘째 칸 안에 넣을 모양(모드·단계·API 키만, 브랜드·계정·서랍 없음) */
+  /** subnav: 관리자 좌측 메뉴의 분석 모드와 진행 단계 */
   variant?: "subnav";
 }
 
@@ -87,7 +87,6 @@ export default function Sidebar({
           <p aria-hidden="true">진행 단계</p>
           <ol>{FLOW_STEPS.map((s) => <li key={s.step}>{s.label}</li>)}</ol>
         </div>
-        <button type="button" onClick={onOpenApiKey}>🔑 API키등록·플랫폼연동</button>
       </>
     );
   }

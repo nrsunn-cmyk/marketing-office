@@ -34,20 +34,22 @@ const FLOW = "작업 순서";
 const UTIL = "설정·안내";
 
 const A = "/admin/autokit";
+const videoVaultUrl = `${A}/video/vault`;
+const videoUtilityLinks = video.UTILITY_ITEMS.map((item) => link({ ...item, icon: undefined }));
 export const TOOLS: Tool[] = [
   { base: `${A}/image`, label: "이미지 분석", version: image.APP_VERSION, showVersionInSubnav: true, groups: [
     { label: FLOW, links: [...all(image.FLOW_STEPS), link(image.OVERVIEW_ITEM, { exact: true })] },
     { label: UTIL, separated: true, links: all([...image.UTILITY_ITEMS].sort((a, b) => Number(a.isGuide) - Number(b.isGuide))) },
   ] },
-  // 음악 분석: 화면이 한 페이지라 링크는 두 개뿐. 분석 모드·API 키 단추는 화면이 이 칸 아래 자리로 옮겨 그린다(ToolSubnavPortal)
+  // 음악 분석의 모드와 API 키 단추는 분석 화면에서 해당 메뉴 묶음으로 옮겨 그린다.
   { base: `${A}/audio`, label: "음악 분석", version: AUDIO_VERSION, showVersionInSubnav: true, groups: [
-    { links: [{ href: `${A}/audio`, label: "분석 화면", icon: "🎚️", exact: true }] },
-    { label: UTIL, links: [{ href: `${A}/audio/guide`, label: "📖 연동 & 사용 매뉴얼" }] },
+    { label: FLOW, links: [{ href: `${A}/audio`, label: "분석 화면", icon: "🎚️", exact: true }] },
+    { label: UTIL, separated: true, links: [{ href: `${A}/audio/guide`, label: "📖 연동 & 사용 매뉴얼" }] },
   ] },
   { base: `${A}/video`, label: "영상 분석", version: video.APP_VERSION, showVersionInSubnav: true, groups: [
     { links: [link(video.OVERVIEW_ITEM, { exact: true })] },
-    { label: FLOW, links: all(video.FLOW_STEPS) },
-    { label: UTIL, links: video.UTILITY_ITEMS.map((i) => link({ ...i, icon: undefined })) },
+    { label: FLOW, links: [...all(video.FLOW_STEPS), ...videoUtilityLinks.filter((item) => item.href === videoVaultUrl)] },
+    { label: UTIL, separated: true, links: videoUtilityLinks.filter((item) => item.href !== videoVaultUrl) },
   ] },
   { base: `${A}/threads`, label: "쓰레드", version: threads.APP_VERSION, groups: [
     { links: [link(threads.OVERVIEW_ITEM)] },

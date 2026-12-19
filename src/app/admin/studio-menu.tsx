@@ -3,10 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { SUBNAV_GROUPS, ACCOUNTS_HREF } from "./admin-subnav";
 import { activeLink, toolFor } from "./autokit/tool-links";
-import { AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
+import { AUDIO_API_KEY_SLOT, AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
+import ApiKeyModal from "@/features/autokit/audio/components/settings/ApiKeyModal";
 import s from "./studio.module.css";
 
 type Entry = { href: string; icon: string; label: string; base?: string };
@@ -48,6 +50,14 @@ const groups: [string, Entry[]][] = [
     { href: "/settings", icon: "⚙", label: "내 설정" }]],
 ];
 
+function AudioGuideApiKey() {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>🔑 API키등록·플랫폼연동</button>
+    {open && createPortal(<ApiKeyModal isOpen onClose={() => setOpen(false)} />, document.body)}
+  </>;
+}
+
 export function StudioMenu() {
   const path = usePathname();
   const query = useSearchParams();
@@ -60,6 +70,8 @@ export function StudioMenu() {
   // 자동화 도구 아래에서는 그 도구의 서브 링크 하나만 현재 위치다(제작 › 카드뉴스 같은 같은 주소 바로가기는 켜지 않는다)
   const tool = toolFor(path);
   const sub = tool && activeLink(tool, path);
+  const audioWorkspace = tool?.base === "/admin/autokit/audio" && sub === tool.base;
+  const audioGuide = sub === "/admin/autokit/audio/guide";
   const active = tool ? undefined
     : path === "/admin" && (query.get("view") === "accounts" || query.has("before")) || path.startsWith("/admin/accounts/") ? ACCOUNTS_HREF
     : path === "/admin" || path === "/workspace" ? "/admin"
@@ -125,14 +137,15 @@ export function StudioMenu() {
         {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}
           className={g.separated ? s.railSeparated : undefined}>
           {g.label && <p aria-hidden="true">{g.label}</p>}
+          {audioWorkspace && g.separated && <div id={AUDIO_API_KEY_SLOT} />}
+          {audioGuide && g.separated && <AudioGuideApiKey />}
           {g.links.map(l => l.download
             ? <a key={l.href} href={l.href} download className={s.download}><span aria-hidden="true">{l.icon}</span>{l.label}</a>
             : <Link key={l.href} href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
               {l.icon && <span aria-hidden="true">{l.icon}</span>}{l.label}
             </Link>)}
+          {audioWorkspace && !g.separated && <div id={AUDIO_SUBNAV_SLOT} />}
         </div>)}
-        {/* 음악 분석의 모드·API 키 단추는 이 자리에 표시하고 분석 상태는 화면에서 유지한다. */}
-        {tool.base.endsWith("/audio") && sub === tool.base && <div id={AUDIO_SUBNAV_SLOT} />}
       </div>
     </nav>}
   </>;

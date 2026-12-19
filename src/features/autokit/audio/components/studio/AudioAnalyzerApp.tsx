@@ -157,6 +157,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
     <div className="bg-[#060911] text-slate-100 font-sans">
       {/* 1. 좌측 사이드바: 관리자 좌측 메뉴 서브 자리로 옮겨 그린다(ADMIN-LEFTNAV-SECTIONS-01). 자리가 없을 때만 원본을 본문에 */}
       <SubnavPortal
+        apiKeyButton={<button type="button" aria-haspopup="dialog" onClick={() => setIsApiKeyOpen(true)}>🔑 API키등록·플랫폼연동</button>}
         fallback={
           <Sidebar
             userEmail={initialUserEmail ?? null}
