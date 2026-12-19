@@ -1,14 +1,12 @@
 "use server";
 
-import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { ensureSchedulerRunning, scheduleBlockReason } from "@/features/autokit/shared/scheduler";
 import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
 import { createClient } from "@/features/autokit/shared/supabase";
-import { cleanupPostImages } from "@/features/autokit/threads/lib/postImageCleanup";
-import { publishPost } from "@/features/autokit/threads/lib/posts/publish-core";
+import { publishClaimedPost, publishPost } from "@/features/autokit/threads/lib/posts/publish-core";
 import { postFormSchema } from "@/features/autokit/threads/lib/validation";
 
 const BASE = "/admin/autokit/threads";
@@ -54,7 +52,8 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
     scheduled_at: scheduling ? scheduledAt : null,
   };
   const q = postId ? supabase.from(TABLE).update(values).eq("id", postId).eq("user_id", user.id) : supabase.from(TABLE).insert({ ...values, user_id: user.id });
-  const { data: saved, error } = await q.select("id").single();
+  const { data: saved, error } = await q.select("id, status, updated_at").single();
+  if (error?.message === "threads_image_unavailable") return { error: "이미지가 삭제 중이거나 사용할 수 없습니다. 해당 이미지를 빼고 다시 저장해 주세요." };
   if (error || !saved) return { error: "게시글 저장에 실패했습니다." };
   const id = saved.id as string;
 
@@ -66,10 +65,8 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
       return { error: `예약 실행 작업을 켜지 못해 예약을 취소하고 임시저장했습니다(게시글 관리에 있습니다). ${e instanceof Error ? e.message : ""}`.trim() };
     }
   }
-  if (publishMode === "now") await publishPost(user.id, id, { content, image_url: imageUrl || null });
+  if (publishMode === "now") await publishPost(user.id, id, saved);
 
-  // 30일 지난 안 쓰는 이미지 정리(원본은 하루 1회 자동 실행)
-  after(() => cleanupPostImages(supabase, user.id).catch((e) => console.error("[autokit threads cleanup]", e instanceof Error ? e.message : e)));
   revalidatePath(`${BASE}/posts`);
   redirect(`${BASE}/posts/${id}`);
 }
@@ -107,7 +104,7 @@ export async function dispatchScheduledPostsAction() {
   for (const { id } of due ?? []) {
     // 자동 실행과 겹쳐도 먼저 가져간 쪽만 올린다
     const { data: post } = await supabase.from(TABLE).update({ status: "publishing" }).eq("id", id).eq("status", "scheduled").select("content, image_url").maybeSingle();
-    if (post) await publishPost(user.id, id, post);
+    if (post) await publishClaimedPost(user.id, id, post);
   }
   revalidatePath(`${BASE}/posts`);
   redirect(`${BASE}/posts`);

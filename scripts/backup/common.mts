@@ -97,6 +97,8 @@ export function dbContainer(kind: BackupTarget["kind"], env: EnvMap = process.en
  * - LATER_TABLES 는 뒤 migration(21 퍼널·22 브리프·24 AI 문구 생성 기록·25 관리자 열람 기록·26 리드마그넷·27 채널 초안·28 제작 브리프·29 홈페이지 문서·31 디자인 자산·P3-d 영상 구성·P3-e PPT 구성·P3-f 검수·P3-g 납품·P4A 실행)이 만드는 표다. 아직 그 migration 이 없는 DB 에서는 없어도 된다.
  */
 export const LATER_TABLES = [
+  // 20261220091000_autokit_threads_image_manual
+  "autokit_threads_images",
   // 20261118001000_p2d_funnel_board
   "funnels",
   "funnel_stages",

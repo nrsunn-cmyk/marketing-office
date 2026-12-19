@@ -9,6 +9,7 @@ import {
 } from "@/features/autokit/threads/lib/ai/generator";
 import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { getUserApiKey } from "@/features/autokit/shared/api-keys";
+import { registerThreadsImage } from "@/features/autokit/threads/lib/managedImages";
 
 export interface GenerateContentState {
   content?: string;
@@ -63,8 +64,10 @@ export async function generateImageAction(input: {
     }
 
     const result = await generatePostImage({ prompt: input.prompt, model: input.model }, apiKey);
-    const ext = result.mimeType.split("/")[1] ?? "png";
-    const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+    if (result.mimeType !== "image/jpeg" && result.mimeType !== "image/png") {
+      return { error: "Threads에는 JPG·PNG 이미지만 올릴 수 있습니다." };
+    }
+    const path = await registerThreadsImage(supabase, user.id, result.mimeType === "image/jpeg" ? "jpg" : "png");
 
     const { error: uploadError } = await supabase.storage
       .from("autokit-post-images")

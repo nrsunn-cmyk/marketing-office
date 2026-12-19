@@ -3,6 +3,7 @@ import { checkProgramAccessApi } from "@/features/autokit/shared/access";
 import { getUserApiKey } from "@/features/autokit/shared/api-keys";
 import { downloadPhoto, isPhotoProvider, PhotoError, providerLabel, searchPhotos } from "@/features/autokit/threads/lib/photoSearch";
 import { createClient } from "@/features/autokit/shared/supabase";
+import { registerThreadsImage } from "@/features/autokit/threads/lib/managedImages";
 
 export const maxDuration = 60;
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       const photo = await downloadPhoto(body.url);
       const ext = photo.mime === "image/jpeg" ? "jpg" : photo.mime === "image/png" ? "png" : null;
       if (!ext) return NextResponse.json({ error: "Threads에 올릴 수 없는 형식의 사진입니다. 다른 사진을 골라주세요." }, { status: 400 });
-      const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+      const path = await registerThreadsImage(supabase, userId, ext);
       const { error } = await supabase.storage.from("autokit-post-images").upload(path, photo.bytes, { contentType: photo.mime, upsert: false });
       if (error) {
         console.error("threads photo upload error:", error.message.slice(0, 200));
