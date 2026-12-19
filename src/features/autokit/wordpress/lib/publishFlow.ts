@@ -9,6 +9,7 @@ import { uploadMedia, resolveTagIds, createPost as wpCreate, cancelSchedule as w
 import { createPost as blCreate, revertToDraft as blRevert, publishExisting as blPublishExisting } from "./publish/blogger";
 import { PublishError, type PublishMode, type PublishResult } from "./publish/types";
 import { figureHtml } from "./image/html";
+import { scheduleRetentionLimit } from "./scheduleRetention";
 import { BUCKET, type ImageEntry } from "./image/service";
 
  
@@ -17,8 +18,7 @@ type Deps = { wp?: WpDeps; blogger?: { fetchImpl?: WpDeps["fetchImpl"]; now?: ()
 
 export type PublishRequest = { mode: PublishMode; scheduledAt?: string; categoryIds?: number[] };
 
-/** 1년 보관할 글: 「실제 발행된」 글이면 플랫폼·이미지 수와 상관없이 원고·이미지·발행 기록 모두 발행일+1년
- *  예약 대기·초안·실패·확인 필요는 미발행이라 만든 날+30일. platform·imageCount 인자는 호출부 호환용으로 남김 */
+/** 기존 만료 메타데이터를 기록한다. 자동 정리 RPC는 구글 블로그 원고에만 이 값을 적용한다. */
 export function keepPublishedImages(_platform: string, status: string, _imageCount: number) {
   return status === "published";
 }
@@ -35,11 +35,11 @@ export function retentionPatch(platform: string, status: string, imageCount: num
   return { keep_images: keep, image_expires_at: keep ? imageExpiresAt(publishedAtIso!) : null };
 }
 
-export const SCHEDULE_MARGIN_MS = 24 * 3600_000;
-/** 예약 시각 제한: 발행 전 원고는 expires_at(만든 날+30일)에 이미지와 함께 지워지므로 그 하루 전까지만 */
-export function checkScheduleWithinRetention(scheduledAtIso: string | undefined, expiresAtIso: string | null) {
-  if (!scheduledAtIso || !expiresAtIso) return;
-  const limit = Date.parse(expiresAtIso) - SCHEDULE_MARGIN_MS;
+/** 구글 블로그 예약 시각 제한: 발행 전 원고는 expires_at(만든 날+30일)에 이미지와 함께 지워지므로 그 하루 전까지만 */
+export function checkScheduleWithinRetention(platform: Row["platform"], scheduledAtIso: string | undefined, expiresAtIso: string | null) {
+  if (!scheduledAtIso) return;
+  const limit = scheduleRetentionLimit(platform, expiresAtIso);
+  if (limit === undefined) return;
   if (Date.parse(scheduledAtIso) > limit) {
     const kst = new Date(limit + 9 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
     throw new InputError(`예약은 ${kst}(한국 시간)까지만 할 수 있습니다. 발행 전 원고는 만든 날부터 30일 뒤 이미지와 함께 지워져, 그보다 늦게 공개되면 이미지가 깨집니다.`, 400, "schedule_too_late");
@@ -70,7 +70,7 @@ export async function publishPost(admin: AdminDb, userId: string, postId: string
   const { data } = await admin.from("autokit_wp_posts").select("id, platform, status, title, html, excerpt, slug, tags, images, remote_id, expires_at").eq("id", postId).eq("user_id", userId).maybeSingle();
   const post = data as Row | null;
   if (!post) throw new InputError("원고를 찾지 못했습니다.", 404, "not_found");
-  if (req.mode === "schedule") checkScheduleWithinRetention(req.scheduledAt, post.expires_at);
+  if (req.mode === "schedule") checkScheduleWithinRetention(post.platform, req.scheduledAt, post.expires_at);
   // 블로그에 초안으로 올라가 있는 원고 → 새 글을 만들지 않고 같은 글을 발행·예약으로 전환(중복 방지)
   if (post.remote_id && post.status === "draft" && req.mode !== "draft") return switchDraft(admin, userId, post, req, deps);
   if (post.remote_id) throw new InputError("이미 블로그에 올라간 원고입니다. 중복을 막기 위해 다시 보내지 않습니다 — 블로그 관리 화면에서 이어서 처리해 주세요.", 409, "already_sent");

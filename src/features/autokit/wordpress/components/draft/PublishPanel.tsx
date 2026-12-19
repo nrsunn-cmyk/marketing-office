@@ -1,5 +1,7 @@
 "use client";
 
+import { scheduleRetentionLimit } from "@/features/autokit/wordpress/lib/scheduleRetention";
+
 // 발행 패널 — 블로그 핵심 지침: 회원이 고른 방식(발행 전까지·바로 발행·예약)으로만, 결과 기록, 불확실하면 다시 보내지 않음.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -40,8 +42,8 @@ export function PublishPanel({ post, canPublish, connected }: { post: PublishSta
   const [catState, setCatState] = useState<"idle" | "loading" | "error">("idle");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  // 예약 상한: 원고 보관 만료 하루 전(발행 전 원고는 30일 뒤 이미지와 함께 지워짐)
-  const maxWhen = post.expiresAt ? isoToKstInput(Date.parse(post.expiresAt) - 24 * 3600_000) : undefined;
+  const limit = scheduleRetentionLimit(post.platform, post.expiresAt);
+  const maxWhen = limit === undefined ? undefined : isoToKstInput(limit);
   // eslint-disable-next-line react-hooks/purity -- 원본 그대로: 현재 시각 기준(요청·화면 그릴 때마다 새로 계산)
   const minWhen = isoToKstInput(Date.now() + 5 * 60_000);
   const connectionNotice = !connected && (
@@ -165,9 +167,9 @@ export function PublishPanel({ post, canPublish, connected }: { post: PublishSta
         ))}
       </div>
       {mode === "schedule" && (
-        <label className="block text-xs font-extrabold text-[color:var(--muted)]">예약 시각(한국 시간, 5분 뒤 ~ 원고 보관 만료 하루 전까지)
+        <label className="block text-xs font-extrabold text-[color:var(--muted)]">예약 시각(한국 시간, {maxWhen ? "5분 뒤 ~ 원고 보관 만료 하루 전" : "5분 뒤부터"})
           <input type="datetime-local" value={when} min={minWhen} max={maxWhen} onChange={(e) => setWhen(e.target.value)} className="mt-1 w-full rounded-xl border-2 border-[color:var(--border)] px-3 py-2 text-sm" />
-          <span className="mt-1 block font-medium">{maxWhen ? `${maxWhen.replace("T", " ")}까지 고를 수 있습니다. ` : ""}발행 전 원고는 만든 날부터 30일 뒤 이미지와 함께 지워져, 그보다 늦은 예약은 이미지가 깨집니다.</span>
+          {maxWhen && <span className="mt-1 block font-medium">{maxWhen.replace("T", " ")}까지 고를 수 있습니다. 발행 전 원고는 만든 날부터 30일 뒤 이미지와 함께 지워져, 그보다 늦은 예약은 이미지가 깨집니다.</span>}
         </label>
       )}
       {post.platform === "wordpress" && connected && catState === "loading" && <p className="text-xs text-[color:var(--muted)]">카테고리 불러오는 중…</p>}

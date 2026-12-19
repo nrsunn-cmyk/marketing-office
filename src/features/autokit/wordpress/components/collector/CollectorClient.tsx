@@ -329,7 +329,7 @@ export function CollectorClient() {
         ))}
       </section>
 
-      <p className="rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">🗓 글감은 회원님 서버 보관함에 저장되며 <b>수집일부터 30일 뒤 자동 정리</b>됩니다. 보관·편집·원고 만들기는 기간을 늘리지 않습니다(보관은 일괄 삭제에서만 보호). 최근 최대 500건을 표시합니다. 이 글감으로 만든 원고는 원고 보관 규칙(발행 전 30일·발행 후 1년)을 따릅니다.</p>
+      <p className="rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">🗓 글감은 회원님 서버 보관함에 저장되며 <b>수집일부터 30일 뒤 자동 정리</b>됩니다. 보관·편집·원고 만들기는 기간을 늘리지 않습니다(보관은 일괄 삭제에서만 보호). 최근 최대 500건을 표시합니다. 이 글감으로 만든 원고는 선택한 블로그의 원고 보관 규칙을 따릅니다.</p>
 
       {message && (
         <div role="status" className={`flex items-start gap-2.5 rounded-2xl border-2 p-4 text-sm ${message.type === "success" ? "border-green-200 bg-green-50 text-green-900" : "border-red-200 bg-red-50 text-red-900"}`}>

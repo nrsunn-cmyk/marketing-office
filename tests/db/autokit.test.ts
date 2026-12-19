@@ -283,13 +283,33 @@ describe("워드프레스·구글 블로그(AUTOKIT-WP-01)", () => {
     await expect(q(member, "select public.autokit_wp_edit_materials($1, '[]')", [member])).resolves.toBeDefined(); // 빈 목록은 할 일 없음(표는 RLS 가 막는다)
   });
 
-  it("30일 정리는 부른 관리자 본인의 만료 원고만 지우고 이미지 경로를 돌려준다(시각이 안 온 예약은 남김)", async () => {
-    const gone = await addPost(admin, ", expires_at, images", `, now() - interval '1 day', '[{"path":"p/1.png"},{"slot":"x"}]'`);
-    const waiting = await addPost(admin, ", expires_at, status, scheduled_at", ", now() - interval '1 day', 'scheduled', now() + interval '1 day'");
-    const others = await addPost(admin2, ", expires_at", ", now() - interval '1 day'");
-    expect(await q(admin, "select image_path from public.autokit_wp_cleanup()")).toEqual([{ image_path: "p/1.png" }]);
-    const left = (await db.query<{ id: string }>("select id from public.autokit_wp_posts where id = any($1)", [[gone, waiting, others]])).rows.map((r) => r.id);
-    expect(left.sort()).toEqual([waiting, others].sort());
+  it("자동 정리는 본인의 만료된 Blogger 원고·공용 글감만 지우고 워드프레스 원고는 보존한다", async () => {
+    const expiredPost = async (owner: string, platform: "wordpress" | "blogger", status: "draft" | "published" | "scheduled", path: string) =>
+      (await q(owner, `insert into public.autokit_wp_posts
+        (user_id, platform, status, expires_at, keep_images, image_expires_at, scheduled_at, images)
+        values ($1, $2, $3, now() - interval '1 day', $3 = 'published', now() - interval '1 day',
+          case when $3 = 'scheduled' then now() + interval '1 day' end, $4::jsonb) returning id`,
+      [owner, platform, status, JSON.stringify([{ path }])]))[0]!.id;
+    const bloggerDraft = await expiredPost(admin, "blogger", "draft", "blogger/draft.png");
+    const bloggerPublished = await expiredPost(admin, "blogger", "published", "blogger/published.png");
+    const kept = [
+      await expiredPost(admin, "wordpress", "draft", "wp/draft.png"),
+      await expiredPost(admin, "wordpress", "published", "wp/published.png"),
+      await expiredPost(admin, "blogger", "scheduled", "blogger/scheduled.png"),
+      await expiredPost(admin2, "blogger", "draft", "other/draft.png"),
+    ];
+    const material = async (uid: string) => (await q(uid, `insert into public.autokit_wp_materials
+      (user_id, source_slug, candidate, created_at, expires_at)
+      values ($1, 'wp-blogger-auto', '{}', now() - interval '30 days', now() - interval '1 day') returning id`, [uid]))[0]!.id;
+    const expiredMaterial = await material(admin);
+    const othersMaterial = await material(admin2);
+    expect(await q(admin, "select image_path from public.autokit_wp_cleanup() order by image_path")).toEqual([
+      { image_path: "blogger/draft.png" }, { image_path: "blogger/published.png" },
+    ]);
+    const left = (await db.query<{ id: string }>("select id from public.autokit_wp_posts where id = any($1)", [[...kept, bloggerDraft, bloggerPublished]])).rows.map((r) => r.id);
+    expect(left.sort()).toEqual(kept.sort());
+    const materialLeft = await db.query<{ id: string }>("select id from public.autokit_wp_materials where id = any($1)", [[expiredMaterial, othersMaterial]]);
+    expect(materialLeft.rows).toEqual([{ id: othersMaterial }]);
     expect(await q(member, "select image_path from public.autokit_wp_cleanup()")).toEqual([]);
     await expect(q(null, "select public.autokit_wp_cleanup()")).rejects.toThrow();
   });
