@@ -47,6 +47,24 @@ async function Workspace({params,searchParams}: Props) {
   if ((sp.project && !z.uuid().safeParse(sp.project).success) || (sp.task && !z.uuid().safeParse(sp.task).success)) notFound();
   const {workspace} = await requireWorkspace();
   const projects = (await listProjects()).filter(p => p.status !== "archived");
+  if (mode === "ad") {
+    if (sp.project) {
+      const selected = projects.find(project => project.id === sp.project);
+      if (!selected) notFound();
+      redirect(`/projects/${selected.id}/ad-video`);
+    }
+    return <div className={s.context}>
+      <h1 className={ui.title}>{title}</h1>
+      {projects.length ? <form action="/admin/studio/ad" className={ui.row}>
+        <label htmlFor="ad-video-project">프로젝트</label>
+        <select id="ad-video-project" name="project" required defaultValue="">
+          <option value="" disabled>프로젝트 선택</option>
+          {projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
+        </select>
+        <button className={ui.secondaryButton}>열기</button>
+      </form> : <p>진행 중인 프로젝트가 없습니다.</p>}
+    </div>;
+  }
   const db = await createSupabaseServerClient();
   const {data, error} = await db.from("tasks").select("id,project_id,status,created_at")
     .eq("workspace_id", workspace.id).eq("type","strategy").order("created_at", {ascending:false});
@@ -58,7 +76,7 @@ async function Workspace({params,searchParams}: Props) {
     if (!source || (sp.project && source.project.id !== sp.project)) notFound();
     redirect(`/admin/studio/${mode}?project=${source.project.id}`);
   }
-  const projectRoute = mode === "ad" ? "ad-video" : mode === "detail" ? "detail-page" : mode === "execution" ? "execution" : null;
+  const projectRoute = mode === "detail" ? "detail-page" : mode === "execution" ? "execution" : null;
   const projectOnly = projectRoute !== null;
   const id = sp.project ?? requested?.project_id ?? (!projectOnly && tasks.find(t => t.status !== "cancelled")?.project_id || projects[0]?.id);
   const project = projects.find(p => p.id === id);

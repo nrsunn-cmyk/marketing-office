@@ -9,6 +9,7 @@ import { AssetsPanel } from "../../../_components/assets-panel";
 import ui from "../../../ui.module.css";
 import { adVideoDatabase } from "./database";
 import { CreateForm, StageForm } from "./stage-form";
+import { PptxForm } from "./pptx-form";
 import { isComplete, stages, stateNames } from "./model";
 import styles from "./video.module.css";
 
@@ -91,6 +92,9 @@ async function VideoStages({ projectId, path, videoId, query }: {
       {versions.data.length > 0 && <details><summary>저장판 기록</summary><ul>
         {versions.data.map(v => <li key={v.id}><Link href={`${stageLink(stage)}&version=${v.version_no}`}>{v.version_no}판{v.id === latest.id ? " · 최신" : ""}</Link></li>)}
       </ul></details>}
+      {stage === 5 && !locked && <PptxForm projectId={projectId} videoId={videoId}
+        images={assets.filter(asset => asset.upload_status === "stored" && asset.mime?.startsWith("image/"))
+          .map(asset => ({ id: asset.id, name: asset.file_name ?? "이미지" }))} />}
       <StageForm key={`${videoId}-${stage}-${selected?.id}-${current?.state}`} projectId={projectId} videoId={videoId}
         stage={stage} latest={latest} selected={selected} plan={plan.data?.payload} locked={locked} assets={assets}
         reviewed={isComplete(current?.state) || current?.state === "stale" || current?.state === "needs_attention"} />
