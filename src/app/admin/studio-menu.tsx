@@ -95,11 +95,10 @@ export function StudioMenu() {
     <details ref={menu} className={s.menu} open>
       <summary>☰ 전체 메뉴</summary>
       <nav aria-label="전체 메뉴">
-        <Link href="/admin" prefetch={false} className={s.menuBrand} aria-label="나다움 관리자 대시보드" onClick={closeMobileMenu}>
-          <Image src="/brand/nadaum/nadaum-logo.svg" alt="" width={116} height={22} unoptimized />
-        </Link>
         {groups.map(([label,items], k) => <section key={label} className={s[`sec-${tones[k]}`]}>
-          <h2>{label}</h2>
+          {tones[k] === "start"
+            ? <h2 className={s.brandTitle}><Image src="/brand/nadaum/nadaum-logo.svg" alt="나다움" width={116} height={22} unoptimized /></h2>
+            : <h2>{label}</h2>}
           {items.map(i => <Link key={i.href} prefetch={false}
             href={i.href.startsWith("/admin/studio/") && params.size ? i.href + "?" + params : i.href}
             aria-current={current(i)}

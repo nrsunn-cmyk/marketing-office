@@ -59,11 +59,12 @@ it("ADMIN-NAV-IDENTITY-01: 관리자에게만 「설정」 왼쪽에 「관리�
   expect(html.indexOf("<strong>관리자</strong>")).toBeLessThan(html.lastIndexOf('href="/settings"'));
 });
 
-it("관리자 로고는 좌측 메뉴 첫 카테고리 위에서 대시보드로 연결한다", async () => {
+it("관리자 로고는 좌측 첫 카테고리의 제목 칸을 채우고 대시보드 링크는 아래에 둔다", async () => {
   vi.mocked(isAdmin).mockResolvedValue(true);
   const html = await renderNav();
   expect(html.match(/src="\/brand\/nadaum\/nadaum-logo\.svg"/g)).toHaveLength(1);
-  expect(html).toMatch(/<nav aria-label="전체 메뉴"><a(?=[^>]*href="\/admin")(?=[^>]*aria-label="나다움 관리자 대시보드")[^>]*><img[^>]*src="\/brand\/nadaum\/nadaum-logo\.svg"[^>]*\/><\/a><section/);
+  const firstSection = html.match(/<nav aria-label="전체 메뉴">(<section[^>]*>[\s\S]*?<\/section>)/)?.[1];
+  expect(firstSection).toMatch(/<h2[^>]*><img(?=[^>]*alt="나다움")[^>]*src="\/brand\/nadaum\/nadaum-logo\.svg"[^>]*\/><\/h2><a[^>]*href="\/admin"[^>]*>.*대시보드<\/a>/);
   expect(html).toMatch(/href="\/admin"[^>]*><span[^>]*>관리자 콘솔<\/span><\/a>/);
   expect(html).toContain("마케팅 업무실");
 });
