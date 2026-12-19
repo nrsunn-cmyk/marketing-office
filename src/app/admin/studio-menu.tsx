@@ -82,10 +82,18 @@ export function StudioMenu() {
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, [path, active]);
-  const rail = useRef<HTMLElement>(null);
+  const railItems = useRef<HTMLDivElement>(null);
   useEffect(() => { // 좁은 화면 가로 줄: 현재 링크가 보이게
-    const el = rail.current, cur = el?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (el && cur) el.scrollLeft = Math.max(0, cur.offsetLeft - el.offsetLeft - 24);
+    const el = railItems.current;
+    const cur = el?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!el || !cur) return;
+    const media = matchMedia("(max-width: 960px)");
+    const sync = () => {
+      if (media.matches) el.scrollLeft = Math.max(0, cur.offsetLeft - 24);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, [path]);
   const current = (i: Entry) => tool && i.base === tool.base ? (sub ? "true" : "page") : active === i.href ? "page" : undefined;
   const closeMobileMenu = () => {
@@ -109,17 +117,22 @@ export function StudioMenu() {
       </nav>
     </details>
     {/* 2안: 도구 화면에서만 둘째 칸(961px 이상 216px 옆 200px, 그 아래는 가로 줄). 도구 밖에서는 빈 칸을 두지 않는다 */}
-    {tool && <nav ref={rail} className={s.rail} data-admin-rail="" aria-label={`${tool.label} 메뉴`}>
-      {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}>
-        {g.label && <p aria-hidden="true">{g.label}</p>}
-        {g.links.map(l => l.download
-          ? <a key={l.href} href={l.href} download className={s.download}><span aria-hidden="true">{l.icon}</span>{l.label}</a>
-          : <Link key={l.href} href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
-            {l.icon && <span aria-hidden="true">{l.icon}</span>}{l.label}
-          </Link>)}
-      </div>)}
-      {/* 음악 분석 화면: 분석 모드·API 키 단추를 화면(AudioAnalyzerApp)이 이 자리로 옮겨 그린다. 상태는 화면에 그대로 */}
-      {tool.base.endsWith("/audio") && sub === tool.base && <div id={AUDIO_SUBNAV_SLOT} />}
+    {tool && <nav className={s.rail} data-admin-rail="" aria-label={`${tool.label} 메뉴`}>
+      {tool.showVersionInSubnav && <h2 className={s.railTitle}>
+        {tool.label} <span className={s.railVersion}>{tool.version}</span>
+      </h2>}
+      <div ref={railItems} className={s.railItems}>
+        {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}>
+          {g.label && <p aria-hidden="true">{g.label}</p>}
+          {g.links.map(l => l.download
+            ? <a key={l.href} href={l.href} download className={s.download}><span aria-hidden="true">{l.icon}</span>{l.label}</a>
+            : <Link key={l.href} href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
+              {l.icon && <span aria-hidden="true">{l.icon}</span>}{l.label}
+            </Link>)}
+        </div>)}
+        {/* 음악 분석의 모드·API 키 단추는 이 자리에 표시하고 분석 상태는 화면에서 유지한다. */}
+        {tool.base.endsWith("/audio") && sub === tool.base && <div id={AUDIO_SUBNAV_SLOT} />}
+      </div>
     </nav>}
   </>;
 }

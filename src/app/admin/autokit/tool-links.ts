@@ -23,7 +23,7 @@ export type ToolLink = {
   download?: boolean;
 };
 export type ToolGroup = { label?: string; links: ToolLink[] };
-export type Tool = { base: string; label: string; version: string; groups: ToolGroup[] };
+export type Tool = { base: string; label: string; version: string; showVersionInSubnav?: true; groups: ToolGroup[] };
 
 type Raw = { href: string; label: string; icon?: unknown; step?: number; exact?: boolean };
 const link = ({ href, label, icon, step, exact }: Raw, opts: Partial<ToolLink> = {}): ToolLink => ({
@@ -35,17 +35,17 @@ const UTIL = "설정·안내";
 
 const A = "/admin/autokit";
 export const TOOLS: Tool[] = [
-  { base: `${A}/image`, label: "이미지 분석", version: image.APP_VERSION, groups: [
+  { base: `${A}/image`, label: "이미지 분석", version: image.APP_VERSION, showVersionInSubnav: true, groups: [
     { links: [link(image.OVERVIEW_ITEM, { exact: true })] },
     { label: FLOW, links: all(image.FLOW_STEPS) },
     { label: UTIL, links: all(image.UTILITY_ITEMS) },
   ] },
   // 음악 분석: 화면이 한 페이지라 링크는 두 개뿐. 분석 모드·API 키 단추는 화면이 이 칸 아래 자리로 옮겨 그린다(ToolSubnavPortal)
-  { base: `${A}/audio`, label: "음악 분석", version: AUDIO_VERSION, groups: [
+  { base: `${A}/audio`, label: "음악 분석", version: AUDIO_VERSION, showVersionInSubnav: true, groups: [
     { links: [{ href: `${A}/audio`, label: "분석 화면", icon: "🎚️", exact: true }] },
     { label: UTIL, links: [{ href: `${A}/audio/guide`, label: "📖 연동 & 사용 매뉴얼" }] },
   ] },
-  { base: `${A}/video`, label: "영상 분석", version: video.APP_VERSION, groups: [
+  { base: `${A}/video`, label: "영상 분석", version: video.APP_VERSION, showVersionInSubnav: true, groups: [
     { links: [link(video.OVERVIEW_ITEM, { exact: true })] },
     { label: FLOW, links: all(video.FLOW_STEPS) },
     { label: UTIL, links: video.UTILITY_ITEMS.map((i) => link({ ...i, icon: undefined })) },

@@ -73,6 +73,17 @@ describe("좌측 메뉴 화면", () => {
       .toEqual(tool.groups.flatMap((group) => group.links.map((link) => link.href)));
   });
   const pages = (h: string) => h.match(/aria-current="page"/g)?.length ?? 0;
+  it("분석 프로그램 3종은 서브메뉴 첫 줄에 이름과 원본 버전을 표시한다", () => {
+    for (const name of ["image", "audio", "video"]) {
+      const tool = toolFor(`${A}/${name}`)!;
+      const rail = html(tool.base).replaceAll("<!-- -->", "").split("data-admin-rail=")[1];
+      expect(rail).toMatch(/^"" aria-label="[^"]+"><h2 class="railTitle">/);
+      expect(rail).toContain(`${tool.label} <span class="railVersion">${tool.version}</span></h2>`);
+    }
+    for (const name of ["threads", "insta", "blog", "tistory", "wordpress"]) {
+      expect(html(`${A}/${name}`).split("data-admin-rail=")[1]).not.toContain("railTitle");
+    }
+  });
   it("도구 화면: 현재 페이지 1곳(서브), 부모 도구는 true, 둘째 칸 있음", () => {
     for (const p of [`${A}/insta/cardnews/plan`, `${A}/insta/cardnews`, `${A}/threads/dashboard`, `${A}/image/refine`, `${A}/audio`]) {
       const h = html(p);
