@@ -22,6 +22,7 @@ import ui from "../../../ui.module.css";
 import s from "../../studio.module.css";
 
 const modes = {
+  ad: ["광고 영상 제작", "프로젝트를 선택해 광고 영상을 제작하세요."],
   home: ["홈페이지 제작", "제작 기준과 페이지 문구를 편집하고 디자인 자료를 연결하세요. 문서를 저장해도 사이트가 게시되지는 않습니다."],
   content: ["콘텐츠 제작", "전략과 제작 자료를 확인하고 승인된 전략에서 채널별 초안을 만드세요."],
   video: ["영상 제작", "영상 구성을 편집하고 작업 파일을 관리하세요."],
@@ -57,11 +58,12 @@ async function Workspace({params,searchParams}: Props) {
     if (!source || (sp.project && source.project.id !== sp.project)) notFound();
     redirect(`/admin/studio/${mode}?project=${source.project.id}`);
   }
-  const projectOnly = mode === "detail" || mode === "execution";
+  const projectRoute = mode === "ad" ? "ad-video" : mode === "detail" ? "detail-page" : mode === "execution" ? "execution" : null;
+  const projectOnly = projectRoute !== null;
   const id = sp.project ?? requested?.project_id ?? (!projectOnly && tasks.find(t => t.status !== "cancelled")?.project_id || projects[0]?.id);
   const project = projects.find(p => p.id === id);
   if (sp.project && !project || requested && requested.project_id !== id) notFound();
-  if (project && projectOnly) redirect(`/projects/${id}/${mode === "detail" ? "detail-page" : "execution"}`);
+  if (project && projectRoute) redirect(`/projects/${id}/${projectRoute}`);
   const options = tasks.filter(t => t.project_id === id);
   const task = requested ?? options.find(t => t.status !== "cancelled") ?? options[0];
   if (project && (!sp.project || (task && sp.task !== task.id))) {

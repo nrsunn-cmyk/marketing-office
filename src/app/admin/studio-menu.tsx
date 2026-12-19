@@ -23,6 +23,7 @@ const groups: [string, Entry[]][] = [
     { href: "/admin/studio/content", icon: "✎", label: "콘텐츠 제작" },
     { href: "/admin/studio/detail", icon: "▧", label: "상세페이지 제작" },
     { href: "/admin/studio/video", icon: "▷", label: "영상 제작" },
+    { href: "/admin/studio/ad", icon: "▸", label: "광고 영상 제작" },
     { href: "/admin/studio/deck", icon: "▥", label: "PPT 제작" },
     { href: "/admin/autokit/insta/cardnews", icon: "◫", label: "카드뉴스" },
     { href: "/admin/studio/brand", icon: "◇", label: "로고 및 명함 제작" },
@@ -56,6 +57,7 @@ export function StudioMenu() {
     : path === "/admin" || path === "/workspace" ? "/admin"
     : path.startsWith("/tasks/") ? "/projects"
     : path.endsWith("/detail-page") ? "/admin/studio/detail"
+    : path.endsWith("/ad-video") ? "/admin/studio/ad"
     : path.endsWith("/execution") ? "/admin/studio/execution"
     : groups.flatMap(([,items]) => items).filter(({href,base = href}) =>
       path === base || (base !== "/admin" && path.startsWith(base + "/")))
