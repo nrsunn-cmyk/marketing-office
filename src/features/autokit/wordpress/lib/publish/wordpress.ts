@@ -168,8 +168,11 @@ export async function createPost(c: WpConnection, input: PublishInput & { tagIds
 
 /** 예약 취소 → 초안으로 되돌림 */
 export async function cancelSchedule(c: WpConnection, remoteId: string, deps: WpDeps = {}): Promise<PublishResult> {
-  const r = (await call(c, `/wp/v2/posts/${encodeURIComponent(remoteId)}`, { method: "POST", json: { status: "draft" }, write: true, idempotent: true }, deps)) as { id: number; status: string; link?: string };
-  return { status: mapStatus(r.status), remoteId: String(r.id), url: r.link ?? null, scheduledAt: null };
+  const r = (await call(c, `/wp/v2/posts/${encodeURIComponent(remoteId)}`, { method: "POST", json: { status: "draft" }, write: true, idempotent: true }, deps)) as { id?: number; status?: string; link?: string } | null;
+  if (String(r?.id) !== remoteId || r?.status !== "draft") {
+    throw new PublishError("uncertain", "예약 취소 결과를 확인하지 못했습니다. 워드프레스 글 목록에서 먼저 확인해 주세요.");
+  }
+  return { status: "draft", remoteId, url: r.link ?? null, scheduledAt: null };
 }
 
 /** 이미 올라간 초안 → 바로 발행·예약(새 글을 만들지 않고 같은 글의 상태만 바꿈 — 중복 방지) */

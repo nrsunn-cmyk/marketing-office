@@ -114,7 +114,14 @@ export async function createPost(token: string, blogId: string, input: PublishIn
 
 /** 예약 취소·발행 취소 → 초안으로 되돌림 */
 export async function revertToDraft(token: string, blogId: string, postId: string, deps: BloggerDeps = {}): Promise<PublishResult> {
-  const r = (await call(token, `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}/revert`, { method: "POST", query: { fetchBody: "false" }, write: true, idempotent: true }, deps)) as BPost;
+  const path = `/blogs/${encodeURIComponent(blogId)}/posts/${encodeURIComponent(postId)}`;
+  let r = (await call(token, `${path}/revert`, { method: "POST", query: { fetchBody: "false" }, write: true, idempotent: true }, deps)) as BPost | null;
+  if (r?.id === postId && !r.status) {
+    r = (await call(token, path, { query: { fetchBody: "false", view: "ADMIN" } }, deps).catch(() => null)) as BPost | null;
+  }
+  if (String(r?.id) !== postId || r?.status !== "DRAFT") {
+    throw new PublishError("uncertain", "예약 취소 결과를 확인하지 못했습니다. 구글 블로그 글 목록에서 먼저 확인해 주세요.");
+  }
   return toResult(r);
 }
 
