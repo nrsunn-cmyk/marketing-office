@@ -65,8 +65,8 @@ it("관리자 로고는 좌측 첫 카테고리의 제목 칸을 채우고 대�
   expect(html.match(/src="\/brand\/nadaum\/nadaum-logo\.svg"/g)).toHaveLength(1);
   const firstSection = html.match(/<nav aria-label="전체 메뉴">(<section[^>]*>[\s\S]*?<\/section>)/)?.[1];
   expect(firstSection).toMatch(/<h2[^>]*><img(?=[^>]*alt="나다움")[^>]*src="\/brand\/nadaum\/nadaum-logo\.svg"[^>]*\/><\/h2><a[^>]*href="\/admin"[^>]*>.*대시보드<\/a>/);
-  expect(html).toMatch(/href="\/admin"[^>]*><span[^>]*>관리자 콘솔<\/span><\/a>/);
-  expect(html).toContain("마케팅 업무실");
+  expect(html).not.toContain("관리자 콘솔");
+  expect(html).not.toContain('href="/workspace"');
 });
 
 it("업무실 메뉴는 지금 화면 하나만 현재 위치로 표시한다", async () => {

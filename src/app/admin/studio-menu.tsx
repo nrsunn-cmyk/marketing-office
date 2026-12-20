@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ACCOUNTS_HREF, AUTOMATION_BLOCKS, SUBNAV_GROUPS } from "./admin-subnav";
-import { activeLink, toolFor } from "./autokit/tool-links";
+import { activeLink, toolFor, type ToolLink } from "./autokit/tool-links";
 import { AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
 import s from "./studio.module.css";
 
@@ -23,6 +23,22 @@ const automationGroups = AUTOMATION_BLOCKS.map(({ tone, label, items }) => [
   })),
 ] as const);
 const work = SUBNAV_GROUPS.work.items;
+const subnavIcons: Record<string, string> = {
+  "/image/analyze": "🖼️", "/image/refine": "✨", "/image/test": "🧪", "/image": "📦",
+  "/insta/cardnews/plan": "💡", "/insta/cardnews/copy": "✏️", "/insta/cardnews/design": "🎨",
+  "/insta/cardnews/background": "🖼️", "/insta/cardnews/export": "📤",
+  "/video/vault": "📦",
+};
+
+function ToolLinkContent({ item }: { item: ToolLink }) {
+  // 원본 문구에 붙어 있던 이모티콘은 장식 영역으로 옮겨 한 번만 표시한다.
+  const leading = /^(\p{Extended_Pictographic}\uFE0F?)\s+/u.exec(item.label);
+  const step = item.icon && /^\d+$/.test(item.icon) ? item.icon : null;
+  const icon = subnavIcons[item.href.slice("/admin/autokit".length)] ?? leading?.[1]
+    ?? (item.download ? "⬇️" : step ? "📌" : item.icon) ?? "📋";
+  return <><span aria-hidden="true" className={s.subnavIcon}>{step ? `${icon} ${step}` : icon}</span>
+    {leading ? item.label.slice(leading[0].length) : item.label}</>;
+}
 const groups: (readonly [tone: string, label: string, items: readonly Entry[]])[] = [
   ["start", "시작", [{ href: "/admin", icon: "⌂", label: "대시보드" }]],
   ["make", "제작", [
@@ -78,25 +94,29 @@ export function StudioMenu() {
     const media = matchMedia("(min-width: 961px)");
     const sync = () => {
       el.open = media.matches;
-      const current = el.querySelector<HTMLElement>('[aria-current="page"]');
+      const current = el.querySelector<HTMLElement>('[aria-current]');
       if (current && media.matches) el.scrollTop = Math.max(0, current.offsetTop - el.clientHeight / 2);
     };
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, [path, active]);
-  const railItems = useRef<HTMLDivElement>(null);
-  useEffect(() => { // 좁은 화면 가로 줄: 현재 링크가 보이게
-    const el = railItems.current;
+  const subnav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = subnav.current;
     const cur = el?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el || !cur) return;
-    const media = matchMedia("(max-width: 960px)");
     const sync = () => {
-      if (media.matches) el.scrollLeft = Math.max(0, cur.offsetLeft - 24);
+      const bounds = el.getBoundingClientRect();
+      const link = cur.getBoundingClientRect();
+      if (link.left < bounds.left + 6 || link.right > bounds.right - 6) {
+        el.scrollLeft += link.left - bounds.left - 6;
+      }
     };
     sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    const resize = new ResizeObserver(sync);
+    resize.observe(el);
+    return () => resize.disconnect();
   }, [path]);
   const current = (i: Entry) => tool && i.base === tool.base ? (sub ? "true" : "page") : active === i.href ? "page" : undefined;
   const closeMobileMenu = () => {
@@ -119,23 +139,17 @@ export function StudioMenu() {
         </section>)}
       </nav>
     </details>
-    {/* 2안: 도구 화면에서만 둘째 칸(961px 이상 216px 옆 200px, 그 아래는 가로 줄). 도구 밖에서는 빈 칸을 두지 않는다 */}
-    {tool && <nav className={s.rail} data-admin-rail="" aria-label={`${tool.label} 메뉴`}>
-      {tool.showVersionInSubnav && <h2 className={s.railTitle}>
-        {tool.label} <span className={s.railVersion}>{tool.version}</span>
-      </h2>}
-      <div ref={railItems} className={s.railItems}>
+    {tool && <nav ref={subnav} className={s.subnavInline} data-admin-subnav="" aria-label={`${tool.label} 메뉴`}>
+      <span className={s.subnavTitle}>{tool.label}{tool.showVersionInSubnav && <> <span>{tool.version}</span></>}</span>
         {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}
-          className={g.separated ? s.railSeparated : undefined}>
-          {g.label && <p aria-hidden="true">{g.label}</p>}
+          className={g.label === "설정·안내" ? `${s.subnavGroup} ${s.subnavUtility}` : s.subnavGroup}>
           {g.links.map(l => l.download
-            ? <a key={l.href} href={l.href} download className={s.download}><span aria-hidden="true">{l.icon}</span>{l.label}</a>
+            ? <a key={l.href} href={l.href} download><ToolLinkContent item={l} /></a>
             : <Link key={l.href} href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
-              {l.icon && <span aria-hidden="true">{l.icon}</span>}{l.label}
+              <ToolLinkContent item={l} />
             </Link>)}
-          {audioWorkspace && !g.separated && <div id={AUDIO_SUBNAV_SLOT} />}
+          {audioWorkspace && g.label === "작업 순서" && <div className={s.audioSlot} id={AUDIO_SUBNAV_SLOT} />}
         </div>)}
-      </div>
     </nav>}
   </>;
 }

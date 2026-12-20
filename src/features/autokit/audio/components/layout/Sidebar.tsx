@@ -30,14 +30,14 @@ interface SidebarProps {
   onSelectMode: (mode: AnalysisMode) => void;
   onOpenGuide?: () => void;
   hasResult?: boolean;
-  /** subnav: 관리자 좌측 메뉴의 분석 모드와 진행 단계 */
+  /** subnav: 관리자 상단 메뉴의 분석 모드와 진행 단계 */
   variant?: "subnav";
 }
 
-const MODES: { mode: AnalysisMode; label: string }[] = [
-  { mode: "auto", label: "스마트 자동 판별" },
-  { mode: "speech", label: "음성 인텔리전스 · 회의록" },
-  { mode: "music", label: "음악 분석 · Suno v6" },
+const MODES: { mode: AnalysisMode; label: string; icon: string }[] = [
+  { mode: "auto", label: "스마트 자동 판별", icon: "✨" },
+  { mode: "speech", label: "음성 인텔리전스 · 회의록", icon: "🎙️" },
+  { mode: "music", label: "음악 분석 · Suno v6", icon: "🎵" },
 ];
 
 const FLOW_STEPS = [
@@ -69,20 +69,18 @@ export default function Sidebar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
-  // ADMIN-LEFTNAV-SECTIONS-01: 좌측 메뉴 서브. 버튼 동작은 원본과 같은 콜백(주소 이동 없음 → 파일·결과 유지)
+  // 버튼은 원본 콜백을 호출해 주소를 옮기지 않고 파일과 결과를 유지한다.
   if (variant === "subnav") {
     return (
       <>
         <div role="group" aria-label="분석 모드">
-          <p aria-hidden="true">분석 모드</p>
-          {MODES.map(({ mode, label }) => (
+          {MODES.map(({ mode, label, icon }) => (
             <button key={mode} type="button" aria-pressed={selectedMode === mode} onClick={() => onSelectMode(mode)}>
-              {label}
+              <span aria-hidden="true">{icon}</span>{label}
             </button>
           ))}
         </div>
         <div role="group" aria-label="진행 단계">
-          <p aria-hidden="true">진행 단계</p>
           <ol>{FLOW_STEPS.map((s) => <li key={s.step}>{s.label}</li>)}</ol>
         </div>
       </>

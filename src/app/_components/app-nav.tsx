@@ -36,16 +36,13 @@ function AdminHeader() {
 function Header({ admin }: { admin: boolean }) {
   return (
     <header className={admin ? studio.bar : styles.appHeader}>
-      <div className={styles.appHeaderInner}>
-        <Link href="/workspace" className={`${styles.brand} ${styles.workspaceBrand}`}>
+      <div className={`${styles.appHeaderInner}${admin ? ` ${studio.headerInner}` : ""}`}>
+        {!admin && <Link href="/workspace" className={styles.brand}>
           {/* AGY 심볼(Plan/AGY-Visual-Assets-20261114). 글자 이름이 옆에 있어 그림은 꾸밈으로 둔다 */}
           <Image src="/brand/logo-symbol.svg" alt="" width={28} height={28} unoptimized priority className={styles.brandMark} />
           {/* 좁은 화면(420px 이하)에서는 글자를 눈으로만 숨기고 화면 읽기 이름은 그대로 둔다(UI-NAV-02) */}
           <span className={styles.brandText}>마케팅 업무실</span>
-        </Link>
-        <Link href="/admin" className={`${styles.brand} ${styles.adminBrand}`}>
-          <span className={styles.adminBrandPill}>관리자 콘솔</span>
-        </Link>
+        </Link>}
         {admin ? (
           <Suspense fallback={null}><StudioMenu /></Suspense>
         ) : (
@@ -53,7 +50,7 @@ function Header({ admin }: { admin: boolean }) {
             <Suspense fallback={<NavLinks pathname={null} />}><ActiveNavLinks /></Suspense>
           </nav>
         )}
-        <div className={styles.headerActions}>
+        <div className={`${styles.headerActions}${admin ? ` ${studio.headerActions}` : ""}`}>
           <Suspense fallback={null}>
             <AdminIdentity />
           </Suspense>
@@ -84,7 +81,7 @@ async function AdminIdentity() {
   const user = await getSessionUser();
   if (!user) return null;
   return (
-    <span title={`관리자 ${user.email}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 0, fontSize: "0.8125rem", whiteSpace: "nowrap" }}>
+    <span className={studio.identity} title={`관리자 ${user.email}`}>
       <strong>관리자</strong>
       {/* 420px 이하는 브랜드 글자처럼 눈으로만 숨긴다(화면 읽기·title 에는 전체 이메일). 그보다 넓으면 남은 폭만큼 보이고 … 로 줄인다 */}
       <span className={styles.brandText} style={{ display: "inline-flex", gap: 4, minWidth: 0 }}>

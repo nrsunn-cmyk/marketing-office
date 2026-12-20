@@ -13,7 +13,7 @@ const A = "/admin/autokit";
 const links = (base: string) => toolFor(base)!.groups.flatMap((g) => g.links);
 const cur = (p: string) => activeLink(toolFor(p)!, p);
 
-/** ADMIN-LEFTNAV-SECTIONS-01: 원본 사이드바 링크가 좌측 메뉴 서브로 빠짐없이 옮겨졌는지 */
+/** ADMIN-TOP-SUBNAV-01: 원본 링크가 상단 메뉴에 빠짐없이 유지되는지 */
 describe("자동화 도구 서브 메뉴 링크", () => {
   it("8종 모두 있고 버전이 있다", () => {
     expect(TOOLS.map((t) => t.base.split("/").pop())).toEqual(["image", "audio", "video", "threads", "insta", "blog", "tistory", "wordpress"]);
@@ -60,63 +60,67 @@ describe("현재 위치 판정", () => {
   });
 });
 
-describe("좌측 메뉴 화면", () => {
+describe("관리자 메뉴 화면", () => {
   const html = (p: string) => { path = p; return renderToString(createElement(StudioMenu)); };
   const automationSections = () => [...html("/admin").matchAll(/<section class="sec-(?:analysis|publish)">[\s\S]*?<\/section>/g)].map(([section]) => section);
   it.each(TOOLS)("$label 진입 시 해당 프로그램의 서브메뉴만 표시한다", (tool) => {
     const href = [...automationSections().join("").matchAll(/href="([^"]+)"/g)]
       .map((match) => match[1]).find((url) => toolFor(url) === tool);
     expect(href).toBeTruthy();
-    const rail = html(href!).split("data-admin-rail=")[1];
+    const rail = html(href!).split("data-admin-subnav=")[1];
     expect(rail).toContain(`aria-label="${tool.label} 메뉴"`);
     expect([...rail.matchAll(/href="([^"]+)"/g)].map((match) => match[1]))
       .toEqual(tool.groups.flatMap((group) => group.links.map((link) => link.href)));
+    const icons = [...rail.matchAll(/<a[^>]*><span aria-hidden="true" class="subnavIcon">([^<]+)<\/span>/g)];
+    expect(icons).toHaveLength(tool.groups.flatMap(group => group.links).length);
+    expect(icons.every(([, icon]) => /\p{Extended_Pictographic}/u.test(icon))).toBe(true);
   });
   const pages = (h: string) => h.match(/aria-current="page"/g)?.length ?? 0;
   it("이미지 분석은 3단계 다음에 보관함을 두고 구분선 아래에 키 등록과 매뉴얼을 둔다", () => {
     const base = `${A}/image`;
-    const rail = html(base).split("data-admin-rail=")[1];
+    const rail = html(base).split("data-admin-subnav=")[1];
     expect([...rail.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
       `${base}/analyze`, `${base}/refine`, `${base}/test`, base, `${base}/settings`, `${base}/guide`,
     ]);
-    expect(rail).toMatch(/aria-current="page"[^>]*>보관함<\/a><\/div><div[^>]*class="railSeparated"/);
-    expect(rail.match(/class="railSeparated"/g)).toHaveLength(1);
+    expect(rail).toMatch(/aria-current="page"[^>]*>[\s\S]*?보관함<\/a><\/div><div[^>]*class="subnavGroup subnavUtility"/);
+    expect(rail.match(/class="subnavGroup subnavUtility"/g)).toHaveLength(1);
     expect(pages(rail)).toBe(1);
   });
-  it("분석 프로그램 3종은 서브메뉴 첫 줄에 이름과 원본 버전을 표시한다", () => {
+  it("모든 도구는 제목을 표시하고 분석 프로그램 3종은 원본 버전을 함께 표시한다", () => {
     for (const name of ["image", "audio", "video"]) {
       const tool = toolFor(`${A}/${name}`)!;
-      const rail = html(tool.base).replaceAll("<!-- -->", "").split("data-admin-rail=")[1];
-      expect(rail).toMatch(/^"" aria-label="[^"]+"><h2 class="railTitle">/);
-      expect(rail).toContain(`${tool.label} <span class="railVersion">${tool.version}</span></h2>`);
+      const rail = html(tool.base).replaceAll("<!-- -->", "").split("data-admin-subnav=")[1];
+      expect(rail).toMatch(/^"" aria-label="[^"]+"><span class="subnavTitle">/);
+      expect(rail).toContain(`${tool.label} <span>${tool.version}</span></span>`);
     }
     for (const name of ["threads", "insta", "blog", "tistory", "wordpress"]) {
-      expect(html(`${A}/${name}`).split("data-admin-rail=")[1]).not.toContain("railTitle");
+      const tool = toolFor(`${A}/${name}`)!;
+      expect(html(tool.base).split("data-admin-subnav=")[1]).toContain(`<span class="subnavTitle">${tool.label}</span>`);
     }
   });
-  it("도구 화면: 현재 페이지 1곳(서브), 부모 도구는 true, 둘째 칸 있음", () => {
+  it("도구 화면: 현재 페이지 1곳(서브), 부모 도구는 true, 상단 메뉴 있음", () => {
     for (const p of [`${A}/insta/cardnews/plan`, `${A}/insta/cardnews`, `${A}/threads/dashboard`, `${A}/image/refine`, `${A}/audio`]) {
       const h = html(p);
       expect(pages(h), p).toBe(1);
       expect(h, p).toContain('aria-current="true"');
-      expect(h, p).toContain("rail");
+      expect(h, p).toContain("data-admin-subnav");
     }
   });
-  it("도구 밖: 둘째 칸 없음(빈 칸 없음), 현재 페이지 1곳", () => {
+  it("도구 밖: 상단 메뉴 없음, 현재 페이지 1곳", () => {
     for (const p of ["/admin", "/admin/studio/content", "/tasks/1"]) {
       const h = html(p);
-      expect(h, p).not.toContain("rail");
+      expect(h, p).not.toContain("data-admin-subnav");
       expect(pages(h), p).toBe(1);
     }
   });
   it("음악 분석은 설정 페이지 링크를 구분선 뒤에 두고 매뉴얼을 마지막에 둔다", () => {
-    const rail = html(`${A}/audio`).split("data-admin-rail=")[1];
-    expect(rail).toMatch(/id="admin-audio-subnav"[\s\S]*class="railSeparated"[\s\S]*href="[^"]+\/settings"[\s\S]*href="[^"]+\/guide"/);
-    const guide = html(`${A}/audio/guide`).split("data-admin-rail=")[1];
+    const rail = html(`${A}/audio`).split("data-admin-subnav=")[1];
+    expect(rail).toMatch(/id="admin-audio-subnav"[\s\S]*class="subnavGroup subnavUtility"[\s\S]*href="[^"]+\/settings"[\s\S]*href="[^"]+\/guide"/);
+    const guide = html(`${A}/audio/guide`).split("data-admin-subnav=")[1];
     expect(guide).not.toContain('id="admin-audio-subnav"');
-    expect(guide).toMatch(/class="railSeparated"[\s\S]*href="[^"]+\/settings"[\s\S]*href="[^"]+\/guide"/);
+    expect(guide).toMatch(/class="subnavGroup subnavUtility"[\s\S]*href="[^"]+\/settings"[\s\S]*href="[^"]+\/guide"/);
     expect(guide).not.toContain('aria-haspopup="dialog"');
-    const settings = html(`${A}/audio/settings`).split("data-admin-rail=")[1];
+    const settings = html(`${A}/audio/settings`).split("data-admin-subnav=")[1];
     expect(settings).toMatch(/<a(?=[^>]*href="[^"]+\/settings")(?=[^>]*aria-current="page")/);
     expect(pages(settings)).toBe(1);
     expect(pages(rail)).toBe(1);
@@ -124,10 +128,10 @@ describe("좌측 메뉴 화면", () => {
   });
   it("영상 분석은 6단계 뒤에 보관함, 구분선 뒤에 키 등록과 매뉴얼을 둔다", () => {
     const base = `${A}/video`;
-    const rail = html(`${base}/vault`).split("data-admin-rail=")[1];
+    const rail = html(`${base}/vault`).split("data-admin-subnav=")[1];
     const order = [...rail.matchAll(/href="([^"]+)"/g)].map(([, href]) => href.slice(base.length));
     expect(order).toEqual(["", "/search", "/analyze", "/ideate", "/select", "/script", "/prompts", "/vault", "/settings", "/guide"]);
-    expect(rail).toMatch(/aria-current="page"[^>]*\/vault"[\s\S]*class="railSeparated"/);
+    expect(rail).toMatch(/aria-current="page"[^>]*\/vault"[\s\S]*class="subnavGroup subnavUtility"/);
     expect(pages(rail)).toBe(1);
   });
   it("좌측 메뉴는 두 카테고리에 도구를 지정된 순서와 진입 주소로 표시한다", () => {

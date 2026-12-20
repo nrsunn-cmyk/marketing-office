@@ -204,7 +204,7 @@ test("관리자 전 화면 1440·390: 넘침 0, axe serious·critical 0, 활성 
         .map((v) => `${v.id}(${v.nodes.length}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" ; ")})`);
       if (ax.length) problems.push(`${where}: axe ${ax.join(", ")}`);
       // 모바일에서 접혀 있어도 현재 위치는 전체 메뉴와 도구 서브(ADMIN-LEFTNAV-SECTIONS-01 둘째 칸)를 합쳐 하나만 있어야 한다.
-      const current = await page.locator(':is(nav[aria-label="전체 메뉴"], nav[data-admin-rail]) [aria-current="page"]').count();
+      const current = await page.locator(':is(nav[aria-label="전체 메뉴"], nav[data-admin-subnav]) [aria-current="page"]').count();
       if (current !== 1) problems.push(`${where}: 전체 메뉴 활성 ${current}개(기대 1)`);
       const robots = await page.locator('meta[name="robots"]').getAttribute("content").catch(() => null);
       if (!robots || !/noindex/.test(robots)) problems.push(`${where}: noindex 없음(${robots})`);

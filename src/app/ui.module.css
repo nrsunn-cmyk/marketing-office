@@ -1373,37 +1373,9 @@ a.metaLink {
   }
 }
 
-.adminBrand {
-  display: none;
-}
-
-:global([data-admin-console]) .workspaceBrand {
-  display: none;
-}
-
-:global([data-admin-console]) .adminBrand {
-  display: inline-flex;
-}
-
 /* ADMIN-TOP-NAV-PERSIST-01: 관리자 1줄째 4메뉴(🏠💼⚡⚙️)는 넓은 화면에서도 이모티콘을 보인다 */
 :global([data-admin-console]) .navIcon {
   display: inline;
-}
-
-.adminBrand img {
-  width: clamp(86px, 20vw, 116px);
-  height: auto;
-}
-
-.adminBrandPill {
-  padding: 3px 8px;
-  border: 1px solid var(--theme-badge-border);
-  border-radius: var(--radius-full);
-  background: var(--theme-badge-bg);
-  color: var(--theme-badge-text);
-  font-size: var(--font-size-xs);
-  font-weight: 800;
-  white-space: nowrap;
 }
 
 :global([data-admin-console]) .appHeaderInner {
