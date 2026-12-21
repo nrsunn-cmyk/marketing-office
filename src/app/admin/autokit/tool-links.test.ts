@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => path, useSearchParams: ()
 
 const { TOOLS, toolFor, activeLink } = await import("./tool-links");
 const { StudioMenu } = await import("../studio-menu");
+const { default: AudioSidebar } = await import("@/features/autokit/audio/components/layout/Sidebar");
 
 const A = "/admin/autokit";
 const links = (base: string) => toolFor(base)!.groups.flatMap((g) => g.links);
@@ -37,6 +38,13 @@ describe("자동화 도구 서브 메뉴 링크", () => {
       expect(new Set(hrefs).size, t.base).toBe(hrefs.length);
       for (const h of hrefs) expect(h === t.base || h.startsWith(`${t.base}/`), h).toBe(true);
     }
+  });
+  it.each(TOOLS)("$label 설정 안내는 API 등록 다음에 매뉴얼을 둔다", (tool) => {
+    const utility = tool.groups.find(group => group.label === "설정·안내")!.links;
+    const register = utility.findIndex(link => /API|연동/.test(link.label) && !link.href.endsWith("/guide"));
+    expect(register).toBeGreaterThanOrEqual(0);
+    expect(utility.at(-1)?.href).toBe(`${tool.base}/guide`);
+    expect(register).toBeLessThan(utility.length - 1);
   });
 });
 
@@ -126,6 +134,16 @@ describe("관리자 메뉴 화면", () => {
     expect(pages(rail)).toBe(1);
     expect(pages(guide)).toBe(1);
   });
+  it("음악 분석 상단에는 모드 버튼을 유지하고 진행 설명은 표시하지 않는다", () => {
+    path = `${A}/audio`;
+    const menu = renderToString(createElement(AudioSidebar, {
+      variant: "subnav", selectedMode: "auto", onSelectMode: vi.fn(),
+    }));
+    expect(menu.match(/aria-pressed=/g)).toHaveLength(3);
+    expect(menu).toContain('aria-pressed="true"');
+    expect(menu).not.toContain("<ol>");
+    expect(menu).not.toContain("오디오 파일 등록");
+  });
   it("영상 분석은 6단계 뒤에 보관함, 구분선 뒤에 키 등록과 매뉴얼을 둔다", () => {
     const base = `${A}/video`;
     const rail = html(`${base}/vault`).split("data-admin-subnav=")[1];
@@ -144,8 +162,8 @@ describe("관리자 메뉴 화면", () => {
     ]);
     expect(publish).toContain("<h2>SNS/블로그 자동화</h2>");
     expect(entries(publish)).toEqual([
-      ["쓰레드", `${A}/threads/posts/new`], ["인스타", `${A}/insta/dashboard`], ["네이버 블로그", `${A}/blog/write/ai-form`],
-      ["티스토리", `${A}/tistory/write/ai-form`], ["워드프레스", `${A}/wordpress/write`],
+      ["쓰레드", `${A}/threads/dashboard`], ["인스타", `${A}/insta/dashboard`], ["네이버 블로그", `${A}/blog/dashboard`],
+      ["티스토리", `${A}/tistory/dashboard`], ["워드프레스", `${A}/wordpress/dashboard`],
     ]);
   });
   it("섹션 7개는 색 이름을 가진다", () => {

@@ -10,16 +10,16 @@ import { AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/Su
 import s from "./studio.module.css";
 
 type Entry = { href: string; icon: string; label: string; base?: string };
-const writing: Record<string, string> = {
-  threads: "/posts/new", insta: "/dashboard", blog: "/write/ai-form",
-  tistory: "/write/ai-form", wordpress: "/write", video: "/analyze",
+const entryPaths: Record<string, string> = {
+  threads: "/dashboard", insta: "/dashboard", blog: "/dashboard",
+  tistory: "/dashboard", wordpress: "/dashboard", video: "/analyze",
 };
 const automationGroups = AUTOMATION_BLOCKS.map(({ tone, label, items }) => [
   tone,
   label,
   items.map(item => ({
     ...item, base: item.base ?? item.href,
-    href: item.href + (writing[item.href.split("/").pop()!] ?? ""),
+    href: item.href + (entryPaths[item.href.split("/").pop()!] ?? ""),
   })),
 ] as const);
 const work = SUBNAV_GROUPS.work.items;

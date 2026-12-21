@@ -30,7 +30,7 @@ interface SidebarProps {
   onSelectMode: (mode: AnalysisMode) => void;
   onOpenGuide?: () => void;
   hasResult?: boolean;
-  /** subnav: 관리자 상단 메뉴의 분석 모드와 진행 단계 */
+  /** subnav: 관리자 상단 메뉴의 분석 모드 */
   variant?: "subnav";
 }
 
@@ -72,18 +72,13 @@ export default function Sidebar({
   // 버튼은 원본 콜백을 호출해 주소를 옮기지 않고 파일과 결과를 유지한다.
   if (variant === "subnav") {
     return (
-      <>
-        <div role="group" aria-label="분석 모드">
-          {MODES.map(({ mode, label, icon }) => (
-            <button key={mode} type="button" aria-pressed={selectedMode === mode} onClick={() => onSelectMode(mode)}>
-              <span aria-hidden="true">{icon}</span>{label}
-            </button>
-          ))}
-        </div>
-        <div role="group" aria-label="진행 단계">
-          <ol>{FLOW_STEPS.map((s) => <li key={s.step}>{s.label}</li>)}</ol>
-        </div>
-      </>
+      <div role="group" aria-label="분석 모드">
+        {MODES.map(({ mode, label, icon }) => (
+          <button key={mode} type="button" aria-pressed={selectedMode === mode} onClick={() => onSelectMode(mode)}>
+            <span aria-hidden="true">{icon}</span>{label}
+          </button>
+        ))}
+      </div>
     );
   }
 

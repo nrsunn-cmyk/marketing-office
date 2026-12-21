@@ -132,12 +132,10 @@
   font-size:13px; font-weight:750; white-space:nowrap;
 }
 .subnavTitle span { color:var(--menu-accent); font-size:12px; }
-.subnavGroup, .audioSlot, .audioSlot > div, .audioSlot ol {
+.subnavGroup, .audioSlot, .audioSlot > div {
   display:flex; align-items:center; gap:4px; flex:none;
 }
 .subnavUtility { border-inline-start:1px solid var(--menu-edge); padding-inline-start:7px; margin-inline-start:3px; }
-.audioSlot ol { margin:0; padding-inline-start:6px; list-style:none; font-size:12px; white-space:nowrap; }
-.audioSlot li + li::before { content:"→"; padding-inline:4px; }
 .subnavIcon { flex:none; }
 :root .bar .subnavInline :is(a, button) {
   flex:none; display:inline-flex; align-items:center; gap:5px; min-height:36px; padding:5px 9px;
@@ -154,12 +152,11 @@
 }
 @media(min-width:961px) {
   .subnavInline { flex-wrap:wrap; }
-  .subnavGroup, .audioSlot, .audioSlot > div, .audioSlot ol {
+  .subnavGroup, .audioSlot, .audioSlot > div {
     flex:0 1 auto; min-width:0; max-width:100%; flex-wrap:wrap;
   }
 }
 @media(max-width:960px) {
   .bar .menu:not([open]) { width:auto; }
   .bar .identity { display:none; }
-  .audioSlot ol { display:none; }
 }
