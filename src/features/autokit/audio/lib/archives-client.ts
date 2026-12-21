@@ -37,7 +37,7 @@ export const audioArchives = {
     if (search.trim()) query.set("q", search.trim());
     return request<{ items: ArchiveItem[]; total: number }>(`${endpoint}?${query}`, { signal });
   },
-  detail(id: string, signal: AbortSignal) {
+  detail(id: string, signal?: AbortSignal) {
     return request<{ item: ArchiveDetail }>(`${endpoint}/${encodeURIComponent(id)}`, { signal });
   },
   remove(id: string) {

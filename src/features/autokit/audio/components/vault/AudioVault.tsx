@@ -35,6 +35,7 @@ export function AudioVault({ api = audioArchives }: { api?: typeof audioArchives
   const [detail, setDetail] = useState<Loaded<ArchiveDetail>>();
   const [reportId, setReportId] = useState("");
   const [feedback, setFeedback] = useState<{ text: string; error?: boolean }>();
+  const [copying, setCopying] = useState("");
   const [deleting, setDeleting] = useState("");
   const [confirmItem, setConfirmItem] = useState<ArchiveItem>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -88,6 +89,21 @@ export function AudioVault({ api = audioArchives }: { api?: typeof audioArchives
     }
   }
 
+  async function copyFromList(item: ArchiveItem) {
+    if (copying) return;
+    setCopying(item.id);
+    setFeedback(undefined);
+    try {
+      const full = selected && "data" in selected && selected.data.id === item.id
+        ? selected.data : (await api.detail(item.id)).item;
+      await copy(full);
+    } catch (error) {
+      setFeedback({ text: errorMessage(error), error: true });
+    } finally {
+      setCopying("");
+    }
+  }
+
   async function remove(item: ArchiveItem) {
     if (deleting) return;
     setDeleting(item.id);
@@ -133,7 +149,9 @@ export function AudioVault({ api = audioArchives }: { api?: typeof audioArchives
               <p className={s.meta}>{[item.duration, item.genreOrLang, item.bpmOrMeta].filter(Boolean).join(" · ")}</p>
               <p className={s.preview}>{item.promptText || item.summary}</p>
               <div className={s.buttons}>
-                <button type="button" disabled={!item.promptText} onClick={() => void copy(item)}>{item.mode === "music" ? "프롬프트 복사" : "회의록 복사"}</button>
+                <button type="button" disabled={!item.promptText || !!copying} onClick={() => void copyFromList(item)}>
+                  {copying === item.id ? "전문 불러오는 중…" : item.mode === "music" ? "프롬프트 복사" : "회의록 복사"}
+                </button>
                 <button type="button" aria-pressed={id === item.id} onClick={() => {
                   setChosen({ key: listKey, id: item.id });
                   setReportId("");
