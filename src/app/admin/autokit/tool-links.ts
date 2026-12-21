@@ -43,7 +43,10 @@ export const TOOLS: Tool[] = [
   ] },
   // 음악 분석의 모드와 API 키 단추는 분석 화면에서 해당 메뉴 묶음으로 옮겨 그린다.
   { base: `${A}/audio`, label: "음악 분석", version: AUDIO_VERSION, showVersionInSubnav: true, groups: [
-    { label: FLOW, links: [{ href: `${A}/audio`, label: "분석 화면", icon: "🎚️", exact: true }] },
+    { label: FLOW, links: [
+      { href: `${A}/audio`, label: "분석 화면", icon: "🎚️", exact: true },
+      { href: `${A}/audio/vault`, label: "보관함", icon: "📦" },
+    ] },
     { label: UTIL, separated: true, links: [{ href: `${A}/audio/settings`, label: "API키등록·플랫폼연동", icon: "🔑" }, { href: `${A}/audio/guide`, label: "📖 연동 & 사용 매뉴얼" }] },
   ] },
   { base: `${A}/video`, label: "영상 분석", version: video.APP_VERSION, showVersionInSubnav: true, groups: [
