@@ -186,6 +186,7 @@ export const LATER_TABLES = [
   // 20261215020000_autokit_wp(워드프레스·구글 블로그. 연결 토큰·응용 비밀번호는 암호문)
   "autokit_wp_accounts",
   "autokit_wp_posts",
+  "autokit_audio_archives",
   "autokit_wp_materials",
   "autokit_wp_categories",
   // 20261215040000_autokit_cardnews(카드뉴스 스튜디오 프로젝트·디자인 템플릿·경쟁 계정 즐겨찾기)

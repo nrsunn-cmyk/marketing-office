@@ -24,6 +24,7 @@ const APP_DIRECT_WRITES: Record<string, string[]> = {
   tasks: ["INSERT"],
   // AUTOKIT-RESTORE-01: 관리자 자동화 도구. 본인 행이면서 admin_whoami() 인 사람만 쓰는 RLS 로 막는다(tests/db/autokit.test.ts)
   autokit_api_keys: ["DELETE", "INSERT", "UPDATE"],
+  autokit_audio_archives: ["DELETE", "INSERT"],
   autokit_blog_authors: ["DELETE", "INSERT", "UPDATE"],
   autokit_blog_candidates: ["DELETE", "INSERT", "UPDATE"],
   autokit_blog_categories: ["DELETE", "INSERT", "UPDATE"],
