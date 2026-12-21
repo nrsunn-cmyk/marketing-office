@@ -134,6 +134,14 @@ describe("관리자 메뉴 화면", () => {
     expect(pages(rail)).toBe(1);
     expect(pages(guide)).toBe(1);
   });
+  it("음악 보관함은 분석 모드와 설정 사이에 있고 보관함 페이지에서만 현재 위치다", () => {
+    const base = `${A}/audio`;
+    expect(html(base)).toMatch(/id="admin-audio-subnav"[\s\S]*\/audio\/vault[\s\S]*\/audio\/settings/);
+    const vault = html(`${base}/vault`).split("data-admin-subnav=")[1];
+    expect(vault).not.toContain('id="admin-audio-subnav"');
+    expect(vault).toMatch(/<a(?=[^>]*href="[^"]+\/vault")(?=[^>]*aria-current="page")/);
+    expect(pages(vault)).toBe(1);
+  });
   it("음악 분석 상단에는 모드 버튼을 유지하고 진행 설명은 표시하지 않는다", () => {
     path = `${A}/audio`;
     const menu = renderToString(createElement(AudioSidebar, {

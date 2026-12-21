@@ -8,6 +8,7 @@ import AudioUploader from "./AudioUploader";
 import SpeechReportView from "./SpeechReportView";
 import MusicReportView from "./MusicReportView";
 import GuideModal from "@/features/autokit/audio/components/guide/GuideModal";
+import { ArchiveSaveButton } from "../vault/ArchiveSaveButton";
 import { AnalysisMode, AnalysisResult } from "@/features/autokit/audio/lib/types";
 
 /** Google 올림 주소로 파일을 직접 올리고(진행률 표시용으로 XHR 사용) 완성된 파일 정보를 돌려준다. */
@@ -67,7 +68,8 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
   const [selectedMode, setSelectedMode] = useState<AnalysisMode>("auto");
   const [loading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState("");
-  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [completed, setCompleted] = useState<{ result: AnalysisResult; fileName: string; id: string } | null>(null);
+  const result = completed?.result ?? null;
   const [error, setError] = useState<string | null>(null);
 
   // 모달 상태
@@ -128,9 +130,10 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
         throw new Error(data.error || "오디오 분석에 실패했습니다.");
       }
 
-      setResult({
-        mode: data.mode,
-        data: data.data,
+      setCompleted({
+        result: { mode: data.mode, data: data.data },
+        fileName: file.name,
+        id: crypto.randomUUID(),
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "오류가 발생했습니다.";
@@ -142,7 +145,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
   };
 
   const handleReset = () => {
-    setResult(null);
+    setCompleted(null);
     setError(null);
   };
 
@@ -204,15 +207,6 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
               <span>API 키 설정</span>
             </Link>
 
-            {result && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="text-xs font-bold text-white bg-gradient-to-r from-[#00f0ff] to-[#7000ff] px-3.5 py-1.5 rounded-lg transition-all shadow-[0_0_12px_rgba(0,240,255,0.3)] hover:opacity-90"
-              >
-                + 새 파일 분석
-              </button>
-            )}
           </div>
         </header>
 
@@ -294,6 +288,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
               </>
             )}
 
+            {completed && <ArchiveSaveButton key={completed.id} result={completed.result} fileName={completed.fileName} submissionId={completed.id} onReset={handleReset} />}
             {/* 메인 뷰: 결과가 없을 때 업로더 / 있을 때 리포트 뷰 */}
             {!result ? (
               <div className="rounded-2xl border border-[#1a2333] bg-[#0d121f] p-6 shadow-xl">
@@ -310,7 +305,6 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
               <div className="rounded-2xl border border-[#1a2333] bg-[#0d121f] p-6 shadow-xl">
                 <SpeechReportView
                   data={result.data}
-                  onReset={handleReset}
                 />
               </div>
             ) : (

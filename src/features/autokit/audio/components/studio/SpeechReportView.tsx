@@ -19,10 +19,11 @@ import { SpeechAnalysisResult } from "@/features/autokit/audio/lib/types";
 
 interface SpeechReportViewProps {
   data: SpeechAnalysisResult;
-  onReset: () => void;
+  onReset?: () => void;
+  documentDate?: string;
 }
 
-export default function SpeechReportView({ data, onReset }: SpeechReportViewProps) {
+export default function SpeechReportView({ data, onReset, documentDate }: SpeechReportViewProps) {
   const [activeTab, setActiveTab] = useState<"visual" | "document">("visual");
   const [docType, setDocType] = useState<"minutes" | "interview">("minutes");
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,10 +40,10 @@ export default function SpeechReportView({ data, onReset }: SpeechReportViewProp
 
   // 마크다운 문서 자동 생성 로직
   const generateDocumentMarkdown = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const date = documentDate ?? new Date().toISOString().split("T")[0];
     if (docType === "minutes") {
       return `# 📋 회의록 (Meeting Minutes)
-**일시:** ${today}
+**일시:** ${date}
 **재생 시간:** ${data.technicalInfo.duration}
 **참석자:** ${data.speakerAnalysis.map((s) => `${s.name}(${s.role})`).join(", ")}
 **회의 요약:** ${data.summary}
@@ -77,7 +78,7 @@ ${data.overallInsights}
 `;
     } else {
       return `# 🎙️ 인터뷰 결과 보고서 (Interview Analysis Report)
-**일시:** ${today}
+**일시:** ${date}
 **인터뷰 대상:** ${data.speakerAnalysis.map((s) => `${s.name}(${s.role})`).join(", ")}
 **소요 시간:** ${data.technicalInfo.duration}
 **전체 개요:** ${data.summary}
@@ -189,13 +190,13 @@ ${data.overallInsights}
             <span>전체 대화 핵심 요약</span>
           </h3>
           <div className="flex items-center gap-3">
-            <button
+            {onReset && <button
               type="button"
               onClick={onReset}
               className="text-xs text-[#00f0ff] hover:underline font-semibold"
             >
               새 오디오 분석
-            </button>
+            </button>}
           </div>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed font-medium">

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { ACCOUNTS_HREF, AUTOMATION_BLOCKS, SUBNAV_GROUPS } from "./admin-subnav";
 import { activeLink, toolFor, type ToolLink } from "./autokit/tool-links";
 import { AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
@@ -145,12 +145,14 @@ export function StudioMenu({ headerActions }: { headerActions?: ReactNode }) {
       <span className={s.subnavTitle}>{tool.label}{tool.showVersionInSubnav && <> <span>{tool.version}</span></>}</span>
         {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}
           className={g.label === "설정·안내" ? `${s.subnavGroup} ${s.subnavUtility}` : s.subnavGroup}>
-          {g.links.map(l => l.download
-            ? <a key={l.href} href={l.href} download><ToolLinkContent item={l} /></a>
-            : <Link key={l.href} href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
-              <ToolLinkContent item={l} />
-            </Link>)}
-          {audioWorkspace && g.label === "작업 순서" && <div className={s.audioSlot} id={AUDIO_SUBNAV_SLOT} />}
+          {g.links.map(l => <Fragment key={l.href}>
+            {l.download
+              ? <a href={l.href} download><ToolLinkContent item={l} /></a>
+              : <Link href={l.href} prefetch={false} aria-current={sub === l.href ? "page" : undefined}>
+                <ToolLinkContent item={l} />
+              </Link>}
+            {audioWorkspace && l.href === tool.base && <div className={s.audioSlot} id={AUDIO_SUBNAV_SLOT} />}
+          </Fragment>)}
         </div>)}
     </nav>}
   </>;
