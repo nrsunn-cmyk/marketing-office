@@ -81,7 +81,7 @@ it("관리자는 하나의 전체 메뉴로 제작과 기존 관리 경로에 �
   vi.mocked(isAdmin).mockResolvedValue(true);
   const html = await renderNav();
   expect(html.match(/aria-label="전체 메뉴"/g)).toHaveLength(1);
-  for (const href of ["/admin/studio/home", "/admin/studio/content", "/admin/studio/execution", "/admin/autokit/insta/posts/new", "/admin/dev-docs", "/admin?view=accounts", "/admin/p3", "/admin/p4"]) {
+  for (const href of ["/admin/studio/home", "/admin/studio/content", "/admin/studio/execution", "/admin/autokit/insta/dashboard", "/admin/dev-docs", "/admin?view=accounts", "/admin/p3", "/admin/p4"]) {
     expect(html).toContain(`href="${href}"`);
   }
   vi.mocked(isAdmin).mockResolvedValue(false);

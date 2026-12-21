@@ -11,7 +11,7 @@ import s from "./studio.module.css";
 
 type Entry = { href: string; icon: string; label: string; base?: string };
 const writing: Record<string, string> = {
-  threads: "/posts/new", insta: "/posts/new", blog: "/write/ai-form",
+  threads: "/posts/new", insta: "/dashboard", blog: "/write/ai-form",
   tistory: "/write/ai-form", wordpress: "/write", video: "/analyze",
 };
 const automationGroups = AUTOMATION_BLOCKS.map(({ tone, label, items }) => [

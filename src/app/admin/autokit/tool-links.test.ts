@@ -144,7 +144,7 @@ describe("관리자 메뉴 화면", () => {
     ]);
     expect(publish).toContain("<h2>SNS/블로그 자동화</h2>");
     expect(entries(publish)).toEqual([
-      ["쓰레드", `${A}/threads/posts/new`], ["인스타", `${A}/insta/posts/new`], ["네이버 블로그", `${A}/blog/write/ai-form`],
+      ["쓰레드", `${A}/threads/posts/new`], ["인스타", `${A}/insta/dashboard`], ["네이버 블로그", `${A}/blog/write/ai-form`],
       ["티스토리", `${A}/tistory/write/ai-form`], ["워드프레스", `${A}/wordpress/write`],
     ]);
   });
