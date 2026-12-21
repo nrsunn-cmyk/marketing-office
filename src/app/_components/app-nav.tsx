@@ -34,6 +34,21 @@ function AdminHeader() {
 }
 
 function Header({ admin }: { admin: boolean }) {
+  const actions = (
+    <div className={`${styles.headerActions}${admin ? ` ${studio.headerActions}` : ""}`}>
+      <Suspense fallback={null}>
+        <AdminIdentity />
+      </Suspense>
+      {/* 관리자 머리는 「내 설정」으로 표시한다. */}
+      <Suspense fallback={<SettingsLink pathname={null} label={admin ? "내 설정" : "설정"} />}>
+        <ActiveSettingsLink label={admin ? "내 설정" : "설정"} />
+      </Suspense>
+      <ThemeToggle />
+      <form action="/auth/signout" method="post">
+        <button type="submit" className={styles.secondaryButton}>로그아웃</button>
+      </form>
+    </div>
+  );
   return (
     <header className={admin ? studio.bar : styles.appHeader}>
       <div className={`${styles.appHeaderInner}${admin ? ` ${studio.headerInner}` : ""}`}>
@@ -44,27 +59,15 @@ function Header({ admin }: { admin: boolean }) {
           <span className={styles.brandText}>마케팅 업무실</span>
         </Link>}
         {admin ? (
-          <Suspense fallback={null}><StudioMenu /></Suspense>
+          <Suspense fallback={actions}><StudioMenu headerActions={actions} /></Suspense>
         ) : (
-          <nav aria-label="주 메뉴" className={styles.nav}>
-            <Suspense fallback={<NavLinks pathname={null} />}><ActiveNavLinks /></Suspense>
-          </nav>
+          <>
+            <nav aria-label="주 메뉴" className={styles.nav}>
+              <Suspense fallback={<NavLinks pathname={null} />}><ActiveNavLinks /></Suspense>
+            </nav>
+            {actions}
+          </>
         )}
-        <div className={`${styles.headerActions}${admin ? ` ${studio.headerActions}` : ""}`}>
-          <Suspense fallback={null}>
-            <AdminIdentity />
-          </Suspense>
-          {/* 관리자 머리는 상단 「⚙️ 설정」과 구분해 「내 설정」 */}
-          <Suspense fallback={<SettingsLink pathname={null} label={admin ? "내 설정" : "설정"} />}>
-            <ActiveSettingsLink label={admin ? "내 설정" : "설정"} />
-          </Suspense>
-          <ThemeToggle />
-          <form action="/auth/signout" method="post">
-            <button type="submit" className={styles.secondaryButton}>
-              로그아웃
-            </button>
-          </form>
-        </div>
       </div>
     </header>
   );

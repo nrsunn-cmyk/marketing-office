@@ -7,7 +7,8 @@ import { NavLinks } from "./nav-links";
 
 vi.mock("@/features/admin/server", () => ({ isAdmin: vi.fn(), countAdminNewPublicInquiries: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/server/auth/session", () => ({ getSessionUser: vi.fn(async () => ({ userId: "u1", email: "owner.very.long.address@nadaum.co.kr" })) }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/workspace", useSearchParams: () => new URLSearchParams() }));
+let path = "/workspace";
+vi.mock("next/navigation", () => ({ usePathname: () => path, useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
 async function renderNav() {
@@ -87,4 +88,17 @@ it("관리자는 하나의 전체 메뉴로 제작과 기존 관리 경로에 �
   const plain = await renderNav();
   expect(plain).not.toContain("admin-tools-subbar");
   expect(plain).toContain("견적 현황");
+});
+
+it("도구 화면의 관리자 동작이 상단 도구 메뉴보다 앞에 한 번만 표시된다", async () => {
+  vi.mocked(isAdmin).mockResolvedValue(true);
+  path = "/admin/autokit/blog/guide";
+  try {
+    const html = await renderNav();
+    expect(html.match(/action="\/auth\/signout"/g)).toHaveLength(1);
+    expect(html).toMatch(/action="\/auth\/signout"[\s\S]*data-admin-subnav-divider="" aria-hidden="true"[\s\S]*data-admin-subnav="" aria-label="네이버 블로그 메뉴"/);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  } finally {
+    path = "/workspace";
+  }
 });

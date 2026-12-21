@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ACCOUNTS_HREF, AUTOMATION_BLOCKS, SUBNAV_GROUPS } from "./admin-subnav";
 import { activeLink, toolFor, type ToolLink } from "./autokit/tool-links";
 import { AUDIO_SUBNAV_SLOT } from "@/features/autokit/audio/components/layout/SubnavPortal";
@@ -66,7 +66,7 @@ const groups: (readonly [tone: string, label: string, items: readonly Entry[]])[
     { href: "/settings", icon: "⚙", label: "내 설정" }]],
 ];
 
-export function StudioMenu() {
+export function StudioMenu({ headerActions }: { headerActions?: ReactNode }) {
   const path = usePathname();
   const query = useSearchParams();
   const menu = useRef<HTMLDetailsElement>(null);
@@ -139,6 +139,8 @@ export function StudioMenu() {
         </section>)}
       </nav>
     </details>
+    {headerActions}
+    {tool && <div className={s.subnavDivider} data-admin-subnav-divider="" aria-hidden="true" />}
     {tool && <nav ref={subnav} className={s.subnavInline} data-admin-subnav="" aria-label={`${tool.label} 메뉴`}>
       <span className={s.subnavTitle}>{tool.label}{tool.showVersionInSubnav && <> <span>{tool.version}</span></>}</span>
         {tool.groups.map((g, k) => <div key={k} role={g.label ? "group" : undefined} aria-label={g.label}
