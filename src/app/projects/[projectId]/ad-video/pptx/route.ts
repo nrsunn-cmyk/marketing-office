@@ -11,8 +11,6 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 import { adVideoDatabase } from "../database";
 import { isComplete } from "../model";
 
-export const runtime = "nodejs";
-
 const manifestLimit = 256 * 1024;
 const imageLimit = 24 * 1024 * 1024;
 const json = (value: object, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
