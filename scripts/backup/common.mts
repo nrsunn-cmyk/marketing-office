@@ -197,6 +197,10 @@ export const LATER_TABLES = [
   "autokit_cardnews_watch_accounts",
   // 20261211010000_image_analysis(자료실 이미지 AI 분석 기록. 이미지 자체는 source_assets 파일로 백업한다)
   "image_analysis_runs",
+  // 20261218010000_ad_video_projects(광고 영상 0~5단계: 광고 영상 → 단계 판 → 사람 확인. 파일 자체는 source_assets 로 백업한다)
+  "ad_video_projects",
+  "ad_video_stage_versions",
+  "ad_video_stage_reviews",
 ] as const;
 
 export const TABLES = [
