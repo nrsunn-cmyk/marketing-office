@@ -1,0 +1,67 @@
+.page {
+  display: grid;
+  gap: 1rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.steps a, .projectList a {
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+  padding: .65rem;
+  overflow-wrap: anywhere;
+}
+
+.steps a {
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+}
+
+.steps a[aria-current], .projectList a[aria-current] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.panel, .form, .form label {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+}
+
+.form {
+  margin-block: .75rem;
+}
+
+.form :is(textarea, select, input:not([type="checkbox"])) {
+  min-width: 0;
+  width: 100%;
+}
+
+.form fieldset {
+  min-width: 0;
+}
+
+.form .check {
+  display: flex;
+  align-items: baseline;
+}
+
+.buttons, .projectList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+@media (max-width: 760px) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 370px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -232,6 +232,9 @@ async function ProjectView({ params }: { params: PageProps<"/projects/[projectId
       <Link className={styles.touchTarget} href={`/projects/${project.id}/detail-page`} prefetch={false}>
         상세페이지 참고 자료 입력
       </Link>
+      <Link className={styles.touchTarget} href={`/projects/${project.id}/ad-video`} prefetch={false}>
+        광고 영상 제작
+      </Link>
       <div id="project-assets">
         <AssetsPanel owner={{ projectId: project.id }} heading="프로젝트 자료" />
       </div>
