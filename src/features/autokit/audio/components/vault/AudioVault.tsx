@@ -139,7 +139,7 @@ export function AudioVault({ api = audioArchives }: { api?: typeof audioArchives
       {feedback && !confirmItem && <p role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
       {!currentList ? <p role="status">보관함을 불러오는 중…</p> :
         "error" in currentList ? <p role="alert">{currentList.error} <button type="button" onClick={() => setRevision(value => value + 1)}>다시 시도</button></p> :
-        items.length === 0 ? <p className={s.empty}>{search.trim() || mode !== "all" ? "검색 조건에 맞는 분석 결과가 없습니다." : "아직 저장된 분석 결과가 없습니다. 분석을 마친 뒤 보관함에 저장해 주세요."}</p> :
+        items.length === 0 ? <p className={s.empty}>{search.trim() || mode !== "all" ? "검색 조건에 맞는 분석 결과가 없습니다." : "아직 저장된 분석 결과가 없습니다. 분석을 마치면 보관함에 자동으로 저장됩니다."}</p> :
         <div className={s.columns}>
           <ul className={s.list} aria-label="저장한 분석 결과">
             {items.map(item => <li key={item.id} className={s.card} data-selected={id === item.id}>
