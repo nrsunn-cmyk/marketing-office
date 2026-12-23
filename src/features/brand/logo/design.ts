@@ -84,7 +84,9 @@ export function draw(draft: Draft, font: Font): BrandProfile {
     `<circle cx="50" cy="36" r="29" fill="${accent}"/><path d="M1 53Q26 35 50 53T99 53v15Q74 86 50 68T1 68ZM15 79Q27 70 50 81T85 81Q50 108 15 79"/>`,
     `<path d="M44 4Q46 44 86 52Q46 58 44 98Q38 58 0 52Q38 44 44 4"/><path fill="${accent}" d="M81 0Q83 16 100 19Q83 22 81 38Q79 22 62 19Q79 16 81 0"/>`,
   ][motif];
-  const mark = `<g fill="${main}" transform="rotate(${turn * 15} 50 50)">${shape}</g>`;
+  // 변형은 심볼을 기울이지 않고 가운데를 기준으로 크기만 줄인다.
+  const size = 1 - turn * 0.04, offset = 50 - 50 * size;
+  const mark = `<g fill="${main}" transform="translate(${offset} ${offset}) scale(${size})">${shape}</g>`;
   const word = layout === "워드마크", row = layout === "가로";
   const iconSvg = svg(128, 128, word ? outline(font, Array.from(name)[0], 98, 98, 64, 64, main) :
     `<g transform="translate(14 14)">${mark}</g>`);

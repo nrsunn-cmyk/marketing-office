@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { countReviews, prepareCopy, sections, sheets, skills } from "@/features/detail-page/planning";
+import { visualRules } from "@/features/detail-page/visual-rules";
 import { copyWorkbook } from "@/features/detail-page/workbook";
 import type { getDetailPageContext } from "@/features/detail-page/server";
 import styles from "../../../ui.module.css";
@@ -33,6 +34,7 @@ export function Planner({ profile, reference }: { profile: Profile; reference: s
     points.trim() && "강점 · " + points.trim(),
     evidence.trim() && "제공 근거 · " + evidence.trim(),
     profile?.brand_rules && "브랜드 지침 · " + profile.brand_rules,
+    visualRules(skill),
     reference && "참고 방향 · " + reference + "\n구조와 강조점만 참고하고 원문, 로고, 배치를 복제하지 마세요.",
     skill === 2 && !confirmed && "후보 · " + sections.join(", "),
     confirmed && "확정 순서 · " + chosen.join(" → "),

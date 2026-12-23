@@ -41,7 +41,7 @@ export function recommend(context: string) {
     : /카페|음식|꽃|따뜻|공방|자연|식당/.test(context)
       ? ([3, 5, 5, "당신의 하루에 작은 여유를"] as const)
       : /디자|예술|창작|마케팅|강렬|대담|선명/.test(context)
-        ? ([1, 7, 2, "익숙한 일상에 새로운 시선을"] as const)
+        ? ([1, 2, 0, "익숙한 일상에 새로운 시선을"] as const)
         : /기술|IT|개발|혁신|미래|테크/i.test(context)
           ? ([4, 6, 1, "내일의 가능성을 오늘의 기술로"] as const)
           : /의료|병원|교육|상담|건강|부드러/.test(context)
@@ -82,7 +82,7 @@ export function background(
 ) {
   return (
     back
-      ? [p[0], "#ffffff", p[3], p[0], p[2], p[1]]
+      ? [p[0], "#ffffff", p[3], p[0], p[2], p[0]]
       : ["#ffffff", p[0], p[1], p[2], p[3], "#fff6e7"]
   )[t.tone];
 }
