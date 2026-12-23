@@ -4,6 +4,8 @@
 // 키는 서버에만 있고, 브라우저에는 Google이 준 올림 주소(키 없음)만 전달된다. 분석은 파일 주소(fileUri)로 한다.
 // (2026-10-21: 우리 서버를 거쳐 조각으로 보내는 방식은 Google 조각 단위가 8MB라 4.5MB 한도와 맞지 않아 쓰지 않는다.)
 
+import { createHash, randomBytes } from "node:crypto";
+
 const API_ORIGIN = "https://generativelanguage.googleapis.com";
 const UPLOAD_URL_PREFIX = `${API_ORIGIN}/upload/`;
 const FILE_URI_PREFIX = `${API_ORIGIN}/v1beta/files/`;
@@ -27,6 +29,13 @@ export function isAllowedFileRef(name: string, uri: string): boolean {
   return /^files\/[a-z0-9-]+$/.test(name) && uri === `${API_ORIGIN}/v1beta/${name}` && uri.startsWith(FILE_URI_PREFIX);
 }
 
+// 공용 키로 올리므로 파일 이름 앞부분에 올린 관리자를 표시해 둔다(Google ID 규칙: 소문자·숫자·- 40자 이내).
+const ownerPrefix = (userId: string) => `files/${createHash("sha256").update(userId).digest("hex").slice(0, 16)}-`;
+
+export function isOwnFile(userId: string, name: string): boolean {
+  return name.startsWith(ownerPrefix(userId));
+}
+
 function googleError(prefix: string, status: number, body: string): Error {
   const detail = body.replace(/AIza[0-9A-Za-z_-]{20,}/g, "***").slice(0, 300);
   if (status === 400 || status === 403) {
@@ -37,7 +46,7 @@ function googleError(prefix: string, status: number, body: string): Error {
 
 export async function startResumableUpload(
   apiKey: string,
-  input: { displayName: string; mimeType: string; size: number; origin: string },
+  input: { userId: string; displayName: string; mimeType: string; size: number; origin: string },
 ): Promise<string> {
   const res = await fetch(`${UPLOAD_URL_PREFIX}v1beta/files`, {
     method: "POST",
@@ -50,7 +59,7 @@ export async function startResumableUpload(
       "X-Goog-Upload-Header-Content-Type": input.mimeType,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ file: { display_name: input.displayName.slice(0, 120) } }),
+    body: JSON.stringify({ file: { name: `${ownerPrefix(input.userId)}${randomBytes(10).toString("hex")}`, display_name: input.displayName.slice(0, 120) } }),
   });
   if (!res.ok) throw googleError("파일 올리기를 시작하지 못했습니다", res.status, await res.text());
   const uploadUrl = res.headers.get("x-goog-upload-url");
