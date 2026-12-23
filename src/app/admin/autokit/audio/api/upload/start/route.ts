@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     if (!URL.canParse(origin) || new URL(origin).host !== req.headers.get("host")) {
       return NextResponse.json({ error: "허용되지 않은 접속 주소입니다." }, { status: 403 });
     }
-    const uploadUrl = await startResumableUpload(apiKey, { displayName: fileName, mimeType, size, origin });
+    const uploadUrl = await startResumableUpload(apiKey, { userId: access.user.id, displayName: fileName, mimeType, size, origin });
     return NextResponse.json({ uploadUrl });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "파일 올리기를 시작하지 못했습니다.";
