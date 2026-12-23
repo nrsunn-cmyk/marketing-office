@@ -152,7 +152,7 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
               <span>관리자 공용 API 키 원칙 (Rule 00)</span>
             </div>
             <p className="text-[11px] text-amber-800/90 leading-relaxed">
-              본 프로그램은 관리자가 Google AI Studio에서 무료로 발급받아 한 번 등록한 공용 Gemini API 키를 사용하며, 이 키는 모든 자동화 도구와 관리자 계정이 함께 씁니다. 음원 데이터는 외부 서버에 영구 저장되지 않고 안전하게 처리됩니다.
+              본 프로그램은 관리자가 Google AI Studio에서 무료로 발급받아 한 번 등록한 공용 Gemini API 키를 사용하며, 이 키는 모든 자동화 도구와 관리자 계정이 함께 씁니다. 음원 원본은 분석을 위해 Google Gemini에 일시 전송하고, 처리가 끝나면 삭제를 요청합니다. 분석 결과와 프롬프트는 이 앱의 보관함에 자동으로 저장됩니다.
             </p>
           </div>
         </div>

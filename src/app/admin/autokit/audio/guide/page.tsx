@@ -26,8 +26,8 @@ const FAQS: FaqItem[] = [
     a: "저품질 128kbps MP3 파일을 인위적으로 320kbps나 무손실 WAV로 업스케일링(뻥튀기)한 음원인지 감별합니다. 16kHz~20kHz 대역의 고주파 절단면(High-frequency Cut-off) 유무와 편집 연결 흔적을 분석하여 원본의 실제 품질을 정밀하게 진단합니다.",
   },
   {
-    q: "업로드한 음원이 서버에 저장되거나 외부에 유출되지 않나요?",
-    a: "완벽하게 보호됩니다. AI Audio분석 자동화는 관리자가 한 번 등록한 공용 Google Gemini API 키를 통해 직접 멀티모달 분석을 수행하며, 오디오 파일은 분석 직후 메모리에서 파기되어 어떤 서버나 영구 스토리지에도 보관되지 않습니다.",
+    q: "업로드한 음원과 분석 결과는 어디로 전송되고 저장되나요?",
+    a: "음원 원본은 분석을 위해 Google Gemini에 일시 전송하며, 분석 처리가 끝나면 Google에 삭제를 요청합니다. 이 앱의 보관함에는 음원 원본을 저장하지 않습니다. 분석 결과와 프롬프트(음성은 회의록)는 파일 이름과 함께 보관함에 자동으로 저장됩니다.",
   },
 ];
 
@@ -225,19 +225,19 @@ export default function GuidePage() {
             </div>
           </section>
 
-          {/* 100% 로컬 보안 원칙 & BYOK 가이드 */}
+          {/* 공용 API 키 및 음원 처리 안내 */}
           <section className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-5 space-y-3">
             <div className="flex items-center gap-2">
               <span className="text-cyan-400 text-lg">🛡️</span>
               <h3 className="text-sm font-bold text-cyan-300">
-                관리자 공용 API 키 원칙 및 음원 보안 안내
+                관리자 공용 API 키 및 음원 처리 안내
               </h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300 leading-relaxed">
               <div className="space-y-1">
-                <p className="font-semibold text-white">① 완벽한 오디오 프라이버시 보증</p>
+                <p className="font-semibold text-white">① 음원 전송과 분석 결과 저장</p>
                 <p className="text-slate-400">
-                  업로드된 오디오는 Gemini 멀티모달 분석 직후 메모리에서 완전히 소멸되며, 이 사이트의 어떤 영구 서버나 데이터베이스에도 음원 파일이 저장되지 않습니다.
+                  음원 원본은 분석을 위해 Google Gemini에 일시 전송하고, 처리가 끝나면 삭제를 요청합니다. 분석 결과와 프롬프트는 이 앱의 보관함에 자동으로 저장됩니다.
                 </p>
               </div>
               <div className="space-y-1">
