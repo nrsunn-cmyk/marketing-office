@@ -9,6 +9,7 @@ import SpeechReportView from "./SpeechReportView";
 import MusicReportView from "./MusicReportView";
 import GuideModal from "@/features/autokit/audio/components/guide/GuideModal";
 import { ArchiveSaveButton } from "../vault/ArchiveSaveButton";
+import { guardUploadedAudio } from "@/features/autokit/audio/lib/uploaded-audio";
 import { AnalysisMode, AnalysisResult } from "@/features/autokit/audio/lib/types";
 
 /** Google 올림 주소로 파일을 직접 올리고(진행률 표시용으로 XHR 사용) 완성된 파일 정보를 돌려준다. */
@@ -83,6 +84,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
   ) => {
     setLoading(true);
     setError(null);
+    let guard: ReturnType<typeof guardUploadedAudio> | undefined;
 
     try {
       // 1. 회원 본인 Gemini 파일 저장소에 올린다(우리 서버 본문 한도 4.5MB 회피).
@@ -108,6 +110,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
         throw new Error("오디오 파일을 올리지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.");
       }
       if (!uploaded) throw new Error("파일을 올리지 못했습니다. 다시 시도해 주세요.");
+      guard = guardUploadedAudio(uploaded);
 
       // 2. 올린 파일 주소로 분석한다.
       setLoadingText("AI 멀티모달 분석 엔진 가동 중 (길이에 따라 수십 초~몇 분)...");
@@ -129,6 +132,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
       if (!res.ok) {
         throw new Error(data.error || "오디오 분석에 실패했습니다.");
       }
+      guard.release();
 
       setCompleted({
         result: { mode: data.mode, data: data.data },
@@ -136,6 +140,7 @@ export default function AudioAnalyzerApp({ initialUserEmail }: { initialUserEmai
         id: crypto.randomUUID(),
       });
     } catch (err: unknown) {
+      guard?.discard();
       const msg = err instanceof Error ? err.message : "오류가 발생했습니다.";
       setError(msg);
     } finally {
