@@ -29,6 +29,13 @@ describe("브랜드 로고", () => {
     expect(next.colors[0]).toBe(first.colors[0]);
     expect(draw(first, font).svg).not.toBe(draw(next, font).svg);
   });
+  it("변형 여덟 개는 서로 다르고 심볼과 글자를 회전하지 않는다", () => {
+    const drafts = [propose(brief, reference)[0]];
+    while (drafts.length < 8) drafts.push(vary(drafts[drafts.length - 1]));
+    const logos = drafts.map(d => draw(d, font).svg);
+    expect(new Set(logos).size).toBe(8);
+    for (const svg of logos) expect(svg).not.toMatch(/rotate|skew|gradient|NaN/i);
+  });
   it("색상을 검증하고 낮은 대비와 높은 대비를 구분한다", () => {
     expect(contrast("#ffffff","#000000")).toBe(21);
     expect(contrast("#123456","#123456")).toBe(1);

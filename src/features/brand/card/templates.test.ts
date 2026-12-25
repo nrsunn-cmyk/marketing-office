@@ -30,6 +30,14 @@ describe("양면 명함", () => {
     expect(new Set(cafe.ranked).size).toBe(300);
     expect(templates[0].id).toBe(0);
   });
+  it("업종 추천은 사선 장식과 포인트 색 전체 배경을 쓰지 않는다", () => {
+    for (const job of ["호텔", "카페", "마케팅", "개발", "병원", "기타"]) {
+      const [best] = recommend(job).ranked;
+      expect(best.motif).not.toBe(7);
+      for (const back of [false, true])
+        expect(background(best, colors, back)).not.toBe(colors[1]);
+    }
+  });
   it("사방 5mm 안쪽에 글자가 들어오는지 검사한다", () => {
     expect(safe(60, 60, 990, 518)).toBe(true);
     expect(safe(59, 60, 100, 40)).toBe(false);
