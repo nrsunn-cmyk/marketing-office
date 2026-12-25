@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/features/autokit/shared/access";
 import { getUserApiKey } from "@/features/autokit/shared/api-keys";
 import { detectAudioType, analyzeSpeech, analyzeMusic } from "@/features/autokit/audio/lib/gemini";
-import { deleteGeminiFile, isAllowedFileRef, isOtherAdminFile, waitUntilActive } from "@/features/autokit/audio/lib/geminiFiles";
+import { deleteGeminiFile, isAllowedFileRef, isOwnFile, waitUntilActive } from "@/features/autokit/audio/lib/geminiFiles";
 import { AnalysisMode } from "@/features/autokit/audio/lib/types";
 
 export const maxDuration = 300; // 긴 녹음 분석 대비
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "오디오 파일이 전달되지 않았습니다. 파일을 다시 올려주세요." }, { status: 400 });
     }
 
-    if (isOtherAdminFile(access.user.id, fileName)) {
+    if (!isOwnFile(access.user.id, fileName)) {
       fileName = ""; // finally에서 남의 음원을 지우지 않게 한다.
       return NextResponse.json({ error: "본인이 올린 음원만 분석할 수 있습니다." }, { status: 403 });
     }

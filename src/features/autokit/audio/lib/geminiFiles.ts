@@ -36,11 +36,6 @@ export function isOwnFile(userId: string, name: string): boolean {
   return name.startsWith(ownerPrefix(userId));
 }
 
-// shortcut: 관리자 표시가 없는 이름은 배포 전에 올린 음원으로 보고 통과시킨다. 배포 48시간 뒤(Google 자동 삭제) isOwnFile로 바꿀 수 있다.
-export function isOtherAdminFile(userId: string, name: string): boolean {
-  return /^files\/[0-9a-f]{16}-[0-9a-f]{20}$/.test(name) && !isOwnFile(userId, name);
-}
-
 function googleError(prefix: string, status: number, body: string): Error {
   const detail = body.replace(/AIza[0-9A-Za-z_-]{20,}/g, "***").slice(0, 300);
   if (status === 400 || status === 403) {

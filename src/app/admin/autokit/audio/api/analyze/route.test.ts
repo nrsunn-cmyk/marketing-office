@@ -37,11 +37,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-it.each([
-  ["본인이 올린 음원", () => uploadedBy("owner")],
-  ["표시를 넣기 전에 올린 음원", async () => "files/mehozpxf877d"],
-])("%s은 분석한 뒤 지운다", async (_name, upload) => {
-  const name = await upload();
+it("본인이 올린 음원은 분석한 뒤 지운다", async () => {
+  const name = await uploadedBy("owner");
   const res = await analyze(name);
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ success: true, mode: "music", data: { title: "합성 결과" } });
@@ -51,8 +48,11 @@ it.each([
   ]);
 });
 
-it("다른 관리자가 올린 음원은 403으로 거절하고 Google을 부르거나 지우지 않는다", async () => {
-  const res = await analyze(await uploadedBy("other-admin"));
+it.each([
+  ["다른 관리자가 올린 음원", () => uploadedBy("other-admin")],
+  ["관리자 표시가 없는 음원", async () => "files/mehozpxf877d"],
+])("%s은 403으로 거절하고 Google을 부르거나 지우지 않는다", async (_name, upload) => {
+  const res = await analyze(await upload());
   expect(res.status).toBe(403);
   expect(google).not.toHaveBeenCalled();
   expect(analyzeMusic).not.toHaveBeenCalled();
