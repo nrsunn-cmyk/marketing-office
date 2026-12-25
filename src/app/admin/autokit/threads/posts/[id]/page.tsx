@@ -25,6 +25,8 @@ export default async function PostDetailPage({
 
   if (!post) notFound();
 
+  const needsAccountCheckpoint = /needs to complete a checkpoint/i.test(post.error_message ?? "");
+
   // 아직 올리는 중일 수 있는 "publishing"을 다시 올리면 중복 게시가 되므로, 오래 멈춘 것만 재시도를 허용한다.
   const publishStuck = isPublishStuck(post.status, post.updated_at);
   const isEditable =
@@ -43,7 +45,17 @@ export default async function PostDetailPage({
       {post.status === "failed" && post.error_message && (
         <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
           <p className="font-medium">게시 실패 사유</p>
-          <p className="mt-1">{post.error_message}</p>
+          {needsAccountCheckpoint ? (
+            <p className="mt-1">
+              연결한 Threads 계정의 보안 확인이 필요합니다.{" "}
+              <a href="https://www.threads.com/" target="_blank" rel="noopener noreferrer" className="underline">
+                Threads 열기
+              </a>
+              {" 버튼을 눌러 게시 계정으로 로그인하고 보안 확인을 완료하세요. 그런 다음 이 글의 「지금 게시하기」를 다시 눌러 주세요."}
+            </p>
+          ) : (
+            <p className="mt-1">{post.error_message}</p>
+          )}
         </div>
       )}
 
