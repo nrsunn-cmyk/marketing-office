@@ -2,6 +2,7 @@ import type { BitMatrix } from "qrcode";
 import type { BrandProfile } from "../types";
 import {
   background,
+  logoFades,
   safe,
   type Back,
   type Info,
@@ -14,6 +15,8 @@ export type Content = {
   palette: BrandProfile["colors"];
   font: string;
   logo?: HTMLImageElement;
+  /** 배경이 투명한 브랜드 프로필 로고일 때만 참. 직접 올린 사진은 색을 바꾸지 않는다. */
+  brandLogo: boolean;
   map?: HTMLImageElement;
   qr?: BitMatrix;
   back: Back;
@@ -168,9 +171,30 @@ export function draw(
     const k = Math.min(w / pw, h / ph);
     c.drawImage(pic, x - (pw * k) / 2, y - (ph * k) / 2, pw * k, ph * k);
   }
+  function tinted(pic: HTMLImageElement) {
+    const layer = document.createElement("canvas");
+    // 인쇄용 고해상도에서도 흐려지지 않게 캔버스 너비로 그린다.
+    layer.width = canvas.width;
+    layer.height = Math.round(
+      (canvas.width * pic.naturalHeight) / pic.naturalWidth,
+    );
+    const l = layer.getContext("2d")!;
+    l.drawImage(pic, 0, 0, layer.width, layer.height);
+    l.globalCompositeOperation = "source-in";
+    l.fillStyle = ink;
+    l.fillRect(0, 0, layer.width, layer.height);
+    return layer;
+  }
   function mark(x: number, y: number, w: number, h: number) {
     const k = settings.logo / 100;
-    if (logo) picture(logo, x, y, w * k, h * k);
+    if (logo)
+      picture(
+        data.brandLogo && logoFades(palette, bg) ? tinted(logo) : logo,
+        x,
+        y,
+        w * k,
+        h * k,
+      );
     else
       label(info.company, x, y, Math.min(74, h * 0.65) * k, w * k, 800, true);
   }

@@ -3,6 +3,7 @@ import {
   background,
   colors,
   fields,
+  logoFades,
   qrValue,
   recommend,
   safe,
@@ -37,6 +38,28 @@ describe("양면 명함", () => {
       for (const back of [false, true])
         expect(background(best, colors, back)).not.toBe(colors[1]);
     }
+  });
+  it("로고 색과 가까운 배경에서만 로고를 한 색으로 바꾼다", () => {
+    const green: typeof colors = ["#125948", "#434752", "#88929F", "#F5F5F3"];
+    const faded = (tone: number, back: boolean) =>
+      logoFades(green, background(templates[tone * 50], green, back));
+    // 순서: 화이트, 시그니처, 포인트, 파스텔, 잉크, 크림
+    expect([0, 1, 2, 3, 4, 5].map((tone) => faded(tone, true))).toEqual([
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect([0, 1, 2, 3, 4, 5].map((tone) => faded(tone, false))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
   it("사방 5mm 안쪽에 글자가 들어오는지 검사한다", () => {
     expect(safe(60, 60, 990, 518)).toBe(true);

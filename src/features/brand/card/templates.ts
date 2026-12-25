@@ -1,3 +1,4 @@
+import { contrast } from "../logo/design";
 import type { BrandProfile } from "../types";
 
 export const layouts = [
@@ -85,6 +86,17 @@ export function background(
       ? [p[0], "#ffffff", p[3], p[0], p[2], p[0]]
       : ["#ffffff", p[0], p[1], p[2], p[3], "#fff6e7"]
   )[t.tone];
+}
+// 메인 색이 배경에서 잘 안 보이거나 나머지 로고 색이 배경과 거의 같으면 한 색으로 그려야 한다.
+export function logoFades(
+  [main, sub, accent]: BrandProfile["colors"],
+  bg: string,
+) {
+  return (
+    contrast(main, bg) < 3 ||
+    contrast(sub, bg) < 1.5 ||
+    contrast(accent, bg) < 1.5
+  );
 }
 export function safe(x: number, y: number, width: number, height: number) {
   // 사방 재단 여백 2 mm와 재단 안쪽 3 mm를 합쳐 약 59.06 px

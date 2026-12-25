@@ -195,10 +195,11 @@ export default function CardStudio({
       back,
       font: profile?.font || "",
       logo: logo?.naturalWidth ? logo : undefined,
+      brandLogo: !customLogo,
       map: map?.naturalWidth ? map : undefined,
       qr,
     }),
-    [info, palette, back, profile, logo, map, qr, sample],
+    [info, palette, back, profile, logo, customLogo, map, qr, sample],
   );
 
   useEffect(() => {
