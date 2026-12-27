@@ -245,7 +245,7 @@ function EmptyResult() {
 function LogoInput({ detail }: { detail: TaskDetail }) {
   // 지난 입력은 형식이 맞을 때만 쓴다(아니면 프로필 기본값). 형식이 달라도 폼은 열려 다시 만들 수 있다
   const last = readLastLogoInput(detail.versions[0]?.content);
-  const d = last ?? logoDefaults({ ...detail, versions: [] });
+  const d = logoDefaults(detail, last);
   const list = (v: string[]) => v.join("\n");
   return (
     <section className={styles.section} aria-labelledby="logo-input">

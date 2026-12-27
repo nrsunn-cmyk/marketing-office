@@ -198,16 +198,19 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
 /** 상담에서 옮긴 고객의 메모(admin_convert_public_inquiry 가 만든 글). 담당자 이름·연락처·예산이 들어 있다. 머리글을 고쳐도 담당자·연락처 줄로 알아본다 */
 const CONVERTED_MEMO = /공개 상담 ND-\S+에서 옮김\(|^\s*담당자\s*:[\s\S]*^\s*연락처\s*:/m;
 
-/** 로고 입력 기본값: 고객 정보·최신 프로필에서 채운다 (R02 다시 입력하지 않기). */
-export function logoDefaults(detail: TaskDetail): LogoBriefFormInput {
-  const last = detail.versions[0]?.content?.input;
-  if (last) return last;
-  // 로고 문구·이미지 프롬프트는 밖으로 나가는 글이라 상담 메모는 넣지 않는다
-  const memo = detail.client?.description ?? null;
+const withoutMemo = (text: string | null | undefined) => (text && CONVERTED_MEMO.test(text) ? null : (text ?? null));
+
+/**
+ * 로고 입력 기본값: 지난 입력(형식 검사를 마친 것) > 고객 정보·최신 프로필 (R02 다시 입력하지 않기).
+ * 로고 문구·이미지 프롬프트는 밖으로 나가는 글이라, 지난 입력에 남은 것까지 상담 메모는 넣지 않는다.
+ */
+export function logoDefaults(detail: TaskDetail, last: LogoBriefFormInput | null = null): LogoBriefFormInput {
+  const products = detail.profile?.products ?? null;
+  if (last) return last.description && !withoutMemo(last.description) ? { ...last, description: products } : last;
   return {
     companyName: detail.client?.name ?? detail.workspaceName,
     industry: detail.client?.industry ?? null,
-    description: (memo && CONVERTED_MEMO.test(memo) ? null : memo) ?? detail.profile?.products ?? null,
+    description: withoutMemo(detail.client?.description) ?? products,
     mainCustomers: detail.profile?.audience ?? null,
     strengths: detail.profile?.strengths ?? [],
     preferredStyles: [],
