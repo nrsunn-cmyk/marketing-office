@@ -11,7 +11,7 @@ export const generateMetadata = () => adminMetadata("콘텐츠 제작 현황");
 
 /**
  * 관리자 ④ 업무실별 P3 제작 진행 현황(ADMIN-P3-01, AGY 시안 p3-progress.html). 읽기 전용, 비관리자 404.
- * 개수·상태·시각만 보여 준다(브리프·문구·프로젝트 이름 등 본문 0). 구현된 단계만 실제 개수, 나머지는 '준비 중'.
+ * 개수·상태·시각만 보여 준다(브리프·문구·프로젝트 이름 등 본문 0). 집계가 없는 단계만 '준비 중'.
  */
 export default function AdminP3Page() {
   return (
@@ -44,7 +44,7 @@ async function Progress() {
       <AdminHeader
         current="/admin/p3"
         title="콘텐츠 제작 현황"
-        lead="업무실·프로젝트별 제작 브리프와 홈페이지 문서의 작성·검토 상태, 이전 기준·한도 경고, 최근 활동을 보여줍니다. 브리프와 문구의 본문은 표시하지 않으며, 아직 구현되지 않은 단계는 '준비 중'으로 표시합니다."
+        lead="업무실·프로젝트별 제작 브리프와 홈페이지 문서의 작성·검토 상태, 디자인 자산부터 납품까지 단계별 개수, 이전 기준·한도 경고, 최근 활동을 보여줍니다. 제작물의 본문은 표시하지 않습니다."
       />
 
       <section className={styles.section} aria-labelledby="p3-result">
@@ -75,7 +75,7 @@ async function Progress() {
                   <thead>
                     <tr>
                       <th scope="col">업무실 · 프로젝트</th>
-                      <th scope="col">구현된 단계 요약</th>
+                      <th scope="col">브리프 · 홈페이지 요약</th>
                       <th scope="col">단계별 현황</th>
                       <th scope="col">막힌 곳</th>
                       <th scope="col">최근 활동(한국 시각)</th>
@@ -91,7 +91,7 @@ async function Progress() {
                             {r.ownerEmail ?? "—"} · 프로젝트 {shortId(r.projectId)}
                           </span>
                         </td>
-                        <td data-label="구현된 단계 요약" className={ad.wrapCell}>
+                        <td data-label="브리프 · 홈페이지 요약" className={ad.wrapCell}>
                           {stageSummary(r)}
                         </td>
                         <td data-label="단계별 현황" className={ad.wrapCell}>
