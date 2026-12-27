@@ -1,6 +1,6 @@
 /**
  * ADMIN-P3-01: 관리자 P3 제작 진행 현황 RPC(20261121003000_admin_p3_progress) 시험.
- * 관리자만, 개수·상태·시각만(사용자 글 0바이트), 구현된 단계(P3-a·P3-b)만 실제 개수, 열람 기록 1행. 모든 값은 합성이다.
+ * 관리자만, 개수·상태·시각만(사용자 글 0바이트), 7단계 실제 개수(20261227010000), 열람 기록 1행. 모든 값은 합성이다.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { STRATEGY_TEMPLATE_VERSION } from "@/contracts/p2-strategy";
@@ -82,16 +82,73 @@ describe("admin_p3_progress", () => {
       workspace_id: a.workspaceId, project_id: a.projectA, owner_email: "p3admin-owner@example.test",
       briefs_drafting: 1, briefs_ready: 1, briefs_archived: 1,
       web_docs_drafting: 1, web_docs_reviewed: 0, web_docs_archived: 0, web_versions: 1,
-      stale_briefs: 2, stale_web_docs: 1, brief_limit_reached: false, web_version_limit_reached: 0, pending_approvals: null,
+      stale_briefs: 2, stale_web_docs: 1, brief_limit_reached: false, web_version_limit_reached: 0, pending_approvals: 0,
+      design_assets: 0, video_plans: 0, ppt_decks: 0, qa_reviews: 0, deliveries: 0,
     });
     expect(rows[0].last_activity_at).not.toBeNull();
     // 돌려주는 칸은 정해진 것뿐이고, 사용자 글(제목·대상·메시지·범위·홈페이지 문구)은 0바이트
     expect(Object.keys(rows[0]).sort()).toEqual(
-      ["workspace_id", "workspace_name", "owner_email", "project_id", "briefs_drafting", "briefs_ready", "briefs_archived", "web_docs_drafting", "web_docs_reviewed", "web_docs_archived", "web_versions", "stale_briefs", "stale_web_docs", "brief_limit_reached", "web_version_limit_reached", "pending_approvals", "last_activity_at"].sort(),
+      ["workspace_id", "workspace_name", "owner_email", "project_id", "briefs_drafting", "briefs_ready", "briefs_archived", "web_docs_drafting", "web_docs_reviewed", "web_docs_archived", "web_versions", "stale_briefs", "stale_web_docs", "brief_limit_reached", "web_version_limit_reached", "pending_approvals", "last_activity_at", "design_assets", "video_plans", "ppt_decks", "qa_reviews", "deliveries"].sort(),
     );
     expect(JSON.stringify(rows)).not.toMatch(/비밀|직접 입력|둘째|셋째|A 로고|B 견적/);
     expect((await one<{ n: number }>(db, "select count(*)::int as n from admin_access_log where rpc = 'admin_p3_progress'")).n).toBe(log0 + 1);
     expect(doc).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("디자인 자산·영상·PPT·검수·납품: 보관 안 된 것만 세고, 승인 대기는 확정 전 검수, 최근 활동에도 반영한다", async () => {
+    const d = await seedOwner(db, "p3admin-owner-d@example.test");
+    const asD = <T>(fn: (tx: Tx) => Promise<T>) => asUser(db, d.userId, fn);
+    await asD((tx) => tx.query("select approve_company_profile_version($1, 'approved', coalesce((select max(seq) from company_profile_approvals where company_profile_version_id = $1), 0))", [d.profileA1]));
+    const s = await strategy(d);
+    const mkBrief = () => asD((tx) => one<{ id: string }>(tx, "select create_production_brief($1, $2, 'b', 'x', 'x', array['ppt_deck', 'video_plan', 'design_assets'], 'x') as id", [d.projectA, s.artifactId]).then((r) => r.id));
+    // 브리프 둘: 단계를 브리프와 바로 묶으면 개수가 곱해지는지까지 본다
+    const brief = await mkBrief();
+    await mkBrief();
+    await asD((tx) => tx.query("select update_production_brief($1, 1, 'b', 'x', 'x', array['ppt_deck', 'video_plan', 'design_assets'], 'x', null, null, 'ready')", [brief]));
+    const scene = { id: null, title: "비밀장면", duration_sec: 5, narration: "비밀", subtitle: null, asset_ids: [] };
+    const slide = { id: null, title: "비밀표지", bullets: "비밀", notes: null, asset_ids: [] };
+    const video = (t: string) => asD((tx) => one<{ id: string }>(tx, "select create_video_plan($1, $2, '16:9', $3::jsonb) as id", [brief, t, JSON.stringify([scene])]).then((r) => r.id));
+    const deck = (t: string) => asD((tx) => one<{ id: string }>(tx, "select create_ppt_deck($1, $2, 'royal_grid', $3::jsonb) as id", [brief, t, JSON.stringify([slide])]).then((r) => r.id));
+    await video("비밀영상");
+    await asD(async (tx) => tx.query("select archive_video_plan($1, 1)", [await one<{ id: string }>(tx, "select create_video_plan($1, '보관', '16:9', $2::jsonb) as id", [brief, JSON.stringify([scene])]).then((r) => r.id)]));
+    const decks = [await deck("비밀덱1"), await deck("비밀덱2"), await deck("비밀덱3")];
+    // 디자인 자산은 업로드 서명 대신 표에 바로 넣는다(하나는 보관)
+    for (const archived of [false, false, true])
+      await db.query(
+        `with a as (insert into design_assets (workspace_id, project_id, production_brief_id, source_brief_revision, title, asset_kind, origin_type, current_version_no, archived_at, created_by)
+                    values ($1, $2, $3, 2, '비밀자산', 'logo', 'external_upload', 1, case when $5::boolean then now() end, $4) returning id)
+         insert into design_asset_versions (workspace_id, asset_id, version_no, kind, storage_key, file_name, file_size_bytes, mime_type, sha256, source_brief_revision, created_by)
+         select $1, a.id, 1, 'create', 'k', 'logo.png', 1, 'image/png', repeat('a', 64), 2, $4 from a`,
+        [d.workspaceId, d.projectA, brief, d.userId, archived],
+      );
+    // 검수: 확정 전 2(작성 중·수정 요청), 확정 1, 보관 1
+    const review = (deckId: string, status: string, round: number, archived = false) =>
+      db.query(
+        `insert into qa_reviews (workspace_id, project_id, target_kind, ppt_deck_id, ppt_deck_version_id, target_version_no, round_no, status, approved_at, approved_by, archived_at, created_by)
+         select $1, $2, 'ppt_deck', v.deck_id, v.id, 1, $4, $5, case when $5 = 'reviewed' then now() end, case when $5 = 'reviewed' then $6::uuid end, case when $7::boolean then now() end, $6::uuid
+           from ppt_deck_versions v where v.deck_id = $3 and v.version_no = 1`,
+        [d.workspaceId, d.projectA, deckId, round, status, d.userId, archived],
+      );
+    await review(decks[0], "drafting", 1);
+    await review(decks[1], "fix_requested", 1);
+    await review(decks[2], "drafting", 1, true);
+    await review(decks[2], "reviewed", 2);
+    // 납품: 살아 있는 묶음 1(가장 늦은 활동), 보관 1
+    await db.query(
+      `insert into delivery_bundles (workspace_id, project_id, bundle_no, item_count, archived_at, updated_at, created_by)
+       values ($1, $2, 1, 1, now(), now(), $3), ($1, $2, 2, 1, null, '2099-01-01T00:00:00Z', $3)`,
+      [d.workspaceId, d.projectA, d.userId],
+    );
+
+    const rows = await asAdmin((tx) => progress(tx));
+    const mine = rows.filter((r) => r.workspace_id === d.workspaceId);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ briefs_drafting: 1, briefs_ready: 1, design_assets: 2, video_plans: 1, ppt_decks: 3, qa_reviews: 3, pending_approvals: 2, deliveries: 1 });
+    expect(new Date(mine[0].last_activity_at as string).toISOString()).toBe("2099-01-01T00:00:00.000Z");
+    expect(rows[0].workspace_id).toBe(d.workspaceId); // 최근 활동 순
+    expect(JSON.stringify(rows)).not.toMatch(/비밀/);
+    // 다른 업무실로 새지 않는다
+    expect(rows.find((r) => r.workspace_id === a.workspaceId)).toMatchObject({ design_assets: 0, video_plans: 0, ppt_decks: 0, qa_reviews: 0, pending_approvals: 0, deliveries: 0 });
   });
 
   it("한도: 보관 안 된 브리프 10개면 brief_limit_reached", async () => {

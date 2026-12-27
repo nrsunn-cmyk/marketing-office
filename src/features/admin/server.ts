@@ -284,14 +284,16 @@ export interface AdminP3ProgressRow {
   briefs: { drafting: number; ready: number; archived: number };
   /** P3-b 홈페이지 문서(보관 안 됨: 작성 중·검토 완료, 보관)와 판 수 합 */
   webDocs: { drafting: number; reviewed: number; archived: number; versions: number };
-  /** 막힌 곳: 이전 기준(브리프는 전략, 문서는 브리프), 한도(브리프 10개 찼는지, 판 100개 찬 문서 수), 승인 대기(P3-f 전이라 null = 준비 중) */
+  /** 디자인 자산·영상·PPT·검수·납품의 보관 안 된 건수. DB 에 집계 칸이 아직 없으면(20261227010000 전) null = 준비 중 */
+  production: { designAssets: number | null; videoPlans: number | null; pptDecks: number | null; qaReviews: number | null; deliveries: number | null };
+  /** 막힌 곳: 이전 기준(브리프는 전략, 문서는 브리프), 한도(브리프 10개 찼는지, 판 100개 찬 문서 수), 승인 대기(확정 전 검수 회차, 집계가 없으면 null = 준비 중) */
   blocked: { staleBriefs: number; staleWebDocs: number; briefLimitReached: boolean; webVersionLimitReached: number; pendingApprovals: number | null };
   lastActivityAt: string | null;
 }
 
 /**
  * ④ P3 제작 진행 현황(ADMIN-P3-01): 제작 브리프가 있는 업무실·프로젝트별 개수·상태·시각. 사용자 글(제목·문구·프로젝트 이름)은 오지 않는다.
- * 구현된 단계(P3-a·P3-b)만 실제 개수다. 화면은 나머지 단계를 '준비 중'으로 둔다(근거 없는 진행률 금지).
+ * 일곱 단계 모두 실제 개수다. 집계가 없는 값은 null 로 두고 화면이 '준비 중'으로 보인다(근거 없는 진행률 금지).
  */
 export async function getAdminP3Progress(limit = 200): Promise<Result<AdminP3ProgressRow[]>> {
   const sb = await createSupabaseServerClient();
@@ -305,6 +307,13 @@ export async function getAdminP3Progress(limit = 200): Promise<Result<AdminP3Pro
       projectId: r.project_id,
       briefs: { drafting: r.briefs_drafting, ready: r.briefs_ready, archived: r.briefs_archived },
       webDocs: { drafting: r.web_docs_drafting, reviewed: r.web_docs_reviewed, archived: r.web_docs_archived, versions: r.web_versions },
+      production: {
+        designAssets: r.design_assets ?? null,
+        videoPlans: r.video_plans ?? null,
+        pptDecks: r.ppt_decks ?? null,
+        qaReviews: r.qa_reviews ?? null,
+        deliveries: r.deliveries ?? null,
+      },
       blocked: {
         staleBriefs: r.stale_briefs,
         staleWebDocs: r.stale_web_docs,

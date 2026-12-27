@@ -104,11 +104,17 @@ describe("관리자 서버 함수", () => {
         {
           workspaceId: "w1", workspaceName: "업무실", ownerEmail: "a@example.test", projectId: "p1",
           briefs: { drafting: 1, ready: 2, archived: 0 }, webDocs: { drafting: 1, reviewed: 0, archived: 1, versions: 3 },
+          production: { designAssets: null, videoPlans: null, pptDecks: null, qaReviews: null, deliveries: null }, // 칸이 없는 이전 DB
           blocked: { staleBriefs: 1, staleWebDocs: 0, briefLimitReached: false, webVersionLimitReached: 0, pendingApprovals: null },
           lastActivityAt: "2026-11-19T19:30:00Z",
         },
       ],
     });
+    const old = st.result.admin_p3_progress.data as Record<string, unknown>[];
+    st.result.admin_p3_progress = { data: [{ ...old[0], design_assets: 4, video_plans: 0, ppt_decks: 1, qa_reviews: 2, deliveries: 1, pending_approvals: 0 }], error: null };
+    const r2 = await getAdminP3Progress();
+    expect(r2.ok && r2.data[0].production).toEqual({ designAssets: 4, videoPlans: 0, pptDecks: 1, qaReviews: 2, deliveries: 1 });
+    expect(r2.ok && r2.data[0].blocked.pendingApprovals).toBe(0);
     await getAdminP3Progress(0);
     expect(st.calls.at(-1)?.args).toEqual({ p_limit: 1 });
     st.result.admin_p3_progress = { data: null, error: { code: "42501", message: "FORBIDDEN: 관리자만 볼 수 있습니다" } };

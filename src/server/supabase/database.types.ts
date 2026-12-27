@@ -1665,7 +1665,7 @@ isOneToOne: false
                            },
 "admin_p3_progress":
 { Args: { "p_limit"?: number }; Returns: {
-              "brief_limit_reached": boolean,"briefs_archived": number,"briefs_drafting": number,"briefs_ready": number,"last_activity_at": string,"owner_email": string,"pending_approvals": number,"project_id": string,"stale_briefs": number,"stale_web_docs": number,"web_docs_archived": number,"web_docs_drafting": number,"web_docs_reviewed": number,"web_version_limit_reached": number,"web_versions": number,"workspace_id": string,"workspace_name": string
+              "brief_limit_reached": boolean,"briefs_archived": number,"briefs_drafting": number,"briefs_ready": number,"deliveries": number,"design_assets": number,"last_activity_at": string,"owner_email": string,"pending_approvals": number,"ppt_decks": number,"project_id": string,"qa_reviews": number,"stale_briefs": number,"stale_web_docs": number,"video_plans": number,"web_docs_archived": number,"web_docs_drafting": number,"web_docs_reviewed": number,"web_version_limit_reached": number,"web_versions": number,"workspace_id": string,"workspace_name": string
             }[]
                            },
 "admin_p4_execution":
