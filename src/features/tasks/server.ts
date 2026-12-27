@@ -195,8 +195,8 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
   };
 }
 
-/** 상담에서 옮긴 고객의 메모(admin_convert_public_inquiry 가 만든 글). 담당자 이름·연락처·예산이 들어 있다 */
-const CONVERTED_MEMO = /공개 상담 ND-\S+에서 옮김\(/;
+/** 상담에서 옮긴 고객의 메모(admin_convert_public_inquiry 가 만든 글). 담당자 이름·연락처·예산이 들어 있다. 머리글을 고쳐도 담당자·연락처 줄로 알아본다 */
+const CONVERTED_MEMO = /공개 상담 ND-\S+에서 옮김\(|^\s*담당자\s*:[\s\S]*^\s*연락처\s*:/m;
 
 /** 로고 입력 기본값: 고객 정보·최신 프로필에서 채운다 (R02 다시 입력하지 않기). */
 export function logoDefaults(detail: TaskDetail): LogoBriefFormInput {
