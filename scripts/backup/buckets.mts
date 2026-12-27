@@ -28,7 +28,7 @@ export const BUCKET_POLICY: Record<string, BucketPolicy> = {
   },
   "video-files": { backup: "skip", why: "영상 원본. Master 결정 ⑥: 메타만 백업하고 원본은 주인님이 따로 보관한다" },
   "client-progress": { backup: "all", why: "고객 진행 파일. 주인님 결정(2026-12-14, BACKUP-BUCKETS-02)으로 통째로 받는다. 크기·sha 를 적는 DB 칸이 없어 받을 때 계산한다" },
-  "public-cases": { backup: "skip", why: "공개 사례 그림. 백업 여부는 별도 결정 대기(app 스키마 백업 설계와 함께)" },
+  "public-cases": { backup: "all", why: "공개 사례 그림. app.public_cases 의 cover_key·gallery 가 가리킨다. 크기·sha 를 적는 DB 칸이 없어 받을 때 계산한다(BACKUP-APP-01)" },
 };
 
 export const LIST_BUCKETS_SQL = "select id from storage.buckets order by 1;";

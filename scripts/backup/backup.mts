@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { appCountsSql, checkAppTableCoverage, LIST_APP_TABLES_SQL, parseAppCounts } from "./app-tables.mts";
 import { bucketsToCopyWhole, checkBucketCoverage, LIST_BUCKETS_SQL, listAllObjects } from "./buckets.mts";
 import { admin, BUCKET, checkTableCoverage, DESIGN_BUCKET, storedFilePath, listDbTables, psql, resolveBackupTarget, runDump, TABLE_LIST_VERSION, tableCounts, type Manifest, type StoredFile } from "./common.mts";
 
@@ -29,9 +30,12 @@ try {
 console.log(`백업 대상: ${target.kind === "local" ? "로컬 시험 DB" : `운영 프로젝트 ${target.label}`}`);
 // BACKUP-P2-TABLES-01: 대상 DB 의 public 표가 모두 백업 목록에 있는지 먼저 확인한다(누락이면 폴더도 만들지 않고 멈춤)
 let tables: string[];
-const dbBuckets = () => psql(LIST_BUCKETS_SQL).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+let appTables: string[];
+const names = (sql: string) => psql(sql).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+const dbBuckets = () => names(LIST_BUCKETS_SQL);
 try {
   tables = checkTableCoverage(listDbTables());
+  appTables = checkAppTableCoverage(names(LIST_APP_TABLES_SQL));
   // BACKUP-POST-IMAGES-01: 버킷마다 받을지·뺄지가 정해져 있는지(새 버킷이면 멈춤)
   checkBucketCoverage(dbBuckets());
 } catch (e) {
@@ -42,7 +46,7 @@ mkdirSync(join(out, "files"), { recursive: true });
 
 const sb = admin();
 
-// 1) DB 데이터 (업무 데이터 + 로그인 계정)
+// 1) DB 데이터 (업무 데이터 + 로그인 계정 + app 스키마, 비밀값 표 제외)
 runDump(join(out, "data.sql"), target);
 
 // 2) 자료 파일 (DB에 기록된 체크섬과 맞는지 확인하며 받는다)
@@ -107,9 +111,10 @@ const manifest: Manifest = {
   createdAt: new Date().toISOString(),
   target: target.label,
   counts: await tableCounts(sb, tables),
+  appCounts: parseAppCounts(psql(appCountsSql(appTables))),
   tableListVersion: TABLE_LIST_VERSION,
   files,
   quoteTotalWon: (quotes ?? []).reduce((s, q) => s + Number(q.total_won), 0),
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
-console.log(`백업 완료: 테이블 ${Object.keys(manifest.counts).length}개, 파일 ${files.length}개 → ${out}`);
+console.log(`백업 완료: 테이블 ${Object.keys(manifest.counts).length + appTables.length}개(app ${appTables.length}개 포함), 파일 ${files.length}개 → ${out}`);

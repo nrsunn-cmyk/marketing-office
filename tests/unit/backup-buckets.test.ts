@@ -28,10 +28,10 @@ describe("버킷 백업 정책 = migration 버킷", () => {
   it("뺀 버킷에는 이유가 적혀 있다", () => {
     for (const [b, p] of Object.entries(BUCKET_POLICY)) expect(p.why.length, b).toBeGreaterThan(10);
   });
-  it("글 그림·분석 원본·고객 진행 파일은 통째로 받고, 영상 원본·공개 사례는 뺀다(BACKUP-BUCKETS-02)", () => {
-    for (const b of ["autokit-post-images", "autokit-images", "client-progress"]) expect(BUCKET_POLICY[b].backup, b).toBe("all");
-    for (const b of ["video-files", "public-cases"]) expect(BUCKET_POLICY[b].backup, b).toBe("skip");
-    expect(bucketsToCopyWhole(["source-assets", "autokit-post-images", "autokit-images", "client-progress", "video-files", "public-cases"])).toEqual(["autokit-post-images", "autokit-images", "client-progress"]);
+  it("글 그림·분석 원본·고객 진행 파일·공개 사례 그림은 통째로 받고, 영상 원본은 뺀다(BACKUP-BUCKETS-02, BACKUP-APP-01)", () => {
+    for (const b of ["autokit-post-images", "autokit-images", "client-progress", "public-cases"]) expect(BUCKET_POLICY[b].backup, b).toBe("all");
+    expect(BUCKET_POLICY["video-files"].backup).toBe("skip");
+    expect(bucketsToCopyWhole(["source-assets", "autokit-post-images", "autokit-images", "client-progress", "video-files", "public-cases"])).toEqual(["autokit-post-images", "autokit-images", "client-progress", "public-cases"]);
   });
 });
 

@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { truncateAppSql } from "./app-tables.mts";
 import {
   admin,
   apiPort,
@@ -88,10 +89,10 @@ run("supabase", ["db", "reset"]);
 
 // 2) 데이터 넣기: 서로 참조하는 표(artifacts ↔ artifact_versions)가 있어 넣는 동안 트리거·외래키 검사를 멈추고,
 //    넣은 뒤 아래 검증에서 외래키 고아 행을 직접 확인한다.
-//    마이그레이션이 다시 만든 기본 데이터(템플릿)는 백업과 id가 달라 충돌하므로 비우고 백업 그대로 넣는다.
+//    마이그레이션이 다시 만든 기본 데이터(템플릿, app 의 설정·초안 등)는 백업과 id가 달라 충돌하므로 비우고 백업 그대로 넣는다.
 const data = readFileSync(join(dir, "data.sql"), "utf8");
 psql(
-  `set session_replication_role = replica;\ntruncate table public.templates cascade;\n${data}\nset session_replication_role = origin;`,
+  `set session_replication_role = replica;\ntruncate table public.templates cascade;\n${truncateAppSql(manifest.appCounts)}\n${data}\nset session_replication_role = origin;`,
 );
 
 // 3) 파일 다시 올리기

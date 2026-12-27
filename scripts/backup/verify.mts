@@ -1,11 +1,12 @@
 /**
  * 복원 검증 (T20): 백업 목록과 현재 DB·저장소를 비교한다.
- * - 테이블별 행 수 일치
- * - 외래키 고아 행 없음 (모든 public 외래키)
+ * - 테이블별 행 수 일치 (public·app)
+ * - 외래키 고아 행 없음 (모든 public·app 외래키)
  * - 파일이 모두 열리고 체크섬이 DB 기록·백업 목록과 같음
  * - 확정 견적의 항목 합계를 다시 계산해 고정 금액과 같음
  */
 import { createHash } from "node:crypto";
+import { appCountsSql, checkAppTableCoverage, compareAppCounts, LIST_APP_TABLES_SQL, parseAppCounts } from "./app-tables.mts";
 import { BUCKET_POLICY, checkBucketCoverage, LIST_BUCKETS_SQL } from "./buckets.mts";
 import { admin, BUCKET, checkTableCoverage, DESIGN_BUCKET, compareCounts, listDbTables, ORPHAN_CHECK_SQL, psql, tableCounts, type Manifest } from "./common.mts";
 
@@ -15,9 +16,12 @@ export async function verify(manifest: Manifest): Promise<void> {
 
   // BACKUP-P2-TABLES-01: 지금 DB 의 public 표가 모두 백업 목록에 있는지(누락이면 바로 실패), 있는 표만 센다
   let tables: string[];
+  let appTables: string[];
+  const names = (sql: string) => psql(sql).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   try {
     tables = checkTableCoverage(listDbTables());
-    checkBucketCoverage(psql(LIST_BUCKETS_SQL).split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+    appTables = checkAppTableCoverage(names(LIST_APP_TABLES_SQL));
+    checkBucketCoverage(names(LIST_BUCKETS_SQL));
   } catch (e) {
     throw new Error(`복원 검증 실패:\n- 표 목록 대조: ${(e as Error).message}`);
   }
@@ -25,6 +29,9 @@ export async function verify(manifest: Manifest): Promise<void> {
   const compared = compareCounts(manifest, counts);
   problems.push(...compared.problems);
   if (compared.warning) console.warn(compared.warning);
+  const app = compareAppCounts(manifest.appCounts, parseAppCounts(psql(appCountsSql(appTables))));
+  problems.push(...app.problems);
+  if (app.warning) console.warn(app.warning);
 
   try {
     psql(ORPHAN_CHECK_SQL);
@@ -78,6 +85,6 @@ export async function verify(manifest: Manifest): Promise<void> {
     throw new Error(`복원 검증 실패:\n- ${problems.join("\n- ")}`);
   }
   console.log(
-    `검증 통과: 테이블 ${Object.keys(manifest.counts).length}개 행 수 일치(지금 DB 표 ${Object.keys(counts).length}개${compared.warning ? ", 예전 목록 백업 경고 있음" : ""}), 외래키 고아 행 0, 파일 ${manifest.files.length}개 체크섬 일치, 확정 견적 ${qvs?.length ?? 0}건 금액 재계산 일치`,
+    `검증 통과: 테이블 ${Object.keys(manifest.counts).length}개와 app 표 ${Object.keys(manifest.appCounts ?? {}).length}개 행 수 일치(지금 DB 표 ${Object.keys(counts).length}개${compared.warning ? ", 예전 목록 백업 경고 있음" : ""}), 외래키 고아 행 0, 파일 ${manifest.files.length}개 체크섬 일치, 확정 견적 ${qvs?.length ?? 0}건 금액 재계산 일치`,
   );
 }

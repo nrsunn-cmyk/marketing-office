@@ -2,9 +2,10 @@
  * 백업·복원 공통 도구 (T20). 관리자 키(SUPABASE_SECRET_KEY)를 쓰는 운영 스크립트이며 앱 코드에서 쓰지 않는다 (C05).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { DUMP_EXCLUDE, excludedTablesInDump } from "./app-tables.mts";
 
 export const BUCKET = "source-assets";
 /** P3-c 디자인 자산 파일(20261121004000). 판이 가리키는 서로 다른 파일만 백업한다(Q17) */
@@ -109,7 +110,7 @@ export const LATER_TABLES = [
   "content_claim_sources",
   // 20261119002000_dec08_ai_copy
   "brief_copy_runs",
-  // 20261119003000_admin_readonly(app.admins 는 app 스키마라 이 목록 밖 — 명단은 운영에서 주인님이 다시 넣는다)
+  // 20261119003000_admin_readonly(app.admins 는 app 스키마라 app-tables.mts 목록에 있다)
   "admin_access_log",
   // 20261119004000_p2e_lead_magnets
   "lead_magnets",
@@ -349,15 +350,21 @@ export function childEnv(extra: Record<string, string> = {}, base: EnvMap = proc
 /**
  * DB 데이터 내보내기(supabase db dump). 원격이면 인자에는 비밀번호 없는 URL(target.dumpArgs)만 두고,
  * 비밀번호는 자식 환경의 PGPASSWORD 로만 넘긴다(CLI 3.1 dry-run 으로 PGPASSWORD 사용 확인, BACKUP-SECRET-01).
+ * app 스키마도 담되 비밀값·일회용 표(app-tables.mts)는 뺀다. 그래도 섞였으면 파일을 지우고 멈춘다(BACKUP-APP-01).
  */
 export function runDump(file: string, target: BackupTarget, env: EnvMap = process.env): void {
-  const args = ["db", "dump", "--data-only", "--schema", "public,auth", "-f", file, ...target.dumpArgs];
+  const args = ["db", "dump", "--data-only", "--schema", "public,auth,app", "-x", DUMP_EXCLUDE, "-f", file, ...target.dumpArgs];
   if (target.kind === "local") {
     run("supabase", args);
-    return;
+  } else {
+    const { password } = splitDbUrl(env.BACKUP_DB_URL ?? "");
+    run("supabase", args, undefined, { env: childEnv({ PGPASSWORD: password }, env), secrets: [password] });
   }
-  const { password } = splitDbUrl(env.BACKUP_DB_URL ?? "");
-  run("supabase", args, undefined, { env: childEnv({ PGPASSWORD: password }, env), secrets: [password] });
+  const leaked = excludedTablesInDump(readFileSync(file, "utf8"));
+  if (leaked.length > 0) {
+    rmSync(file);
+    throw new Error(`백업에서 빼야 할 표가 덤프에 들어 있어 파일을 지우고 멈춥니다: ${leaked.map((t) => `app.${t}`).join(", ")}`);
+  }
 }
 
 /** psql 을 컨테이너 안에서 실행: 표준 입력 첫 줄을 PGPASSWORD 로 읽고, 나머지 입력은 psql 이 SQL 로 읽는다 */
@@ -456,6 +463,8 @@ export interface Manifest {
   /** 백업한 곳: "local" 또는 운영 프로젝트 ref (비밀값 아님). 예전 백업에는 없을 수 있다 */
   target?: string;
   counts: Record<string, number>;
+  /** app 스키마 표 행 수(BACKUP-APP-01). 없으면 app 자료가 들어 있지 않은 예전 백업 */
+  appCounts?: Record<string, number>;
   files: StoredFile[];
   quoteTotalWon: number;
   /**
@@ -495,7 +504,7 @@ export function compareCounts(manifest: Pick<Manifest, "counts" | "tableListVers
   return { problems, warning };
 }
 
-/** 모든 외래키에 대해 부모 없는 행이 있는지 검사하는 SQL. 하나라도 있으면 오류. */
+/** public·app 의 모든 외래키에 대해 부모 없는 행이 있는지 검사하는 SQL. 하나라도 있으면 오류. */
 export const ORPHAN_CHECK_SQL = `
 do $$
 declare r record; n bigint; bad text := '';
@@ -509,7 +518,7 @@ begin
       (select string_agg(format('ch.%I is not null', a.attname), ' and ') from unnest(c.conkey) k(attnum)
          join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum) as notnull
     from pg_constraint c join pg_namespace s on s.oid = c.connamespace
-    where c.contype = 'f' and s.nspname = 'public'
+    where c.contype = 'f' and s.nspname in ('public', 'app')
   loop
     execute format('select count(*) from %s ch where %s and not exists (select 1 from %s p where (%s) = (%s))',
                    r.child, r.notnull, r.parent, r.pcols, r.ccols) into n;

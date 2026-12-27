@@ -36,10 +36,11 @@ npm run backup:verify -- <백업 폴더>           # 현재 상태와 백업 비
 RESTORE_DRILL_CONFIRM=local npm run backup:restore-drill -- <백업 폴더>   # 로컬 복원 훈련
 ```
 
-- **받는 범위(BACKUP-POST-IMAGES-01):** DB 는 `public`·`auth` 스키마다. 저장소 버킷마다 받을지·뺄지와 이유는 `scripts/backup/buckets.mts` 의 `BUCKET_POLICY` 에 있다. 정책에 없는 버킷이 DB 에 생기면 백업·검증이 시작 전에 멈춘다.
+- **받는 범위(BACKUP-POST-IMAGES-01):** DB 는 `public`·`auth`·`app` 스키마다. `app` 표마다 넣을지·뺄지와 이유는 `scripts/backup/app-tables.mts`, 저장소 버킷마다 받을지·뺄지와 이유는 `scripts/backup/buckets.mts` 의 `BUCKET_POLICY` 에 있다. 정책에 없는 표나 버킷이 DB 에 생기면 백업·검증이 시작 전에 멈춘다.
   - 받음: `source-assets`·`design-assets`(DB 의 크기·sha256 과 맞춰), `autokit-post-images`(통째로. 인스타 `<uid>/insta/`·블로그 `<uid>/blog/` 그림은 지우는 규칙이 없는 영구 자료, 쓰레드는 보존 중인 기존 경로와 새 `<uid>/threads/` 경로의 파일. 받을 때 sha256 을 계산해 목록에 적고 원래 경로·형식 그대로 다시 올린다), `autokit-images`(이미지 분석 원본, 백업 시점에 남은 것. 복원 뒤에도 30일 정리 규칙이 지운다), `client-progress`(고객 진행 파일). 뒤의 둘은 주인님 결정(2026-12-14, BACKUP-BUCKETS-02)으로 같은 방식(통째로, sha256 계산)이다.
   - 뺌: `video-files`(Master 결정 ⑥, 메타만 백업).
-  - **아직 빠짐(별도 결정 대기):** `app` 스키마 표, `public-cases`(공개 사례 그림). 지금 백업으로 복원하면 이 자료는 비어 있다.
+  - `app` 스키마와 `public-cases`(공개 사례 그림)는 BACKUP-APP-01 부터 받는다. **그 전에 만든 백업(`manifest.json` 에 `appCounts` 가 없는 것)에는 관리자·고객 계정·동의·상담 진행·공개 사례 자료가 없다.** 검증 때 경고가 나온다.
+  - `app` 에서 빼는 표: 비밀값(`server_secrets`, `channel_secrets`), 일회용 값, 상태 정의처럼 migration 이 만드는 값. 뺀 표의 행이 덤프에 섞이면 파일을 지우고 멈춘다.
   - 예전 백업(버킷 칸 없는 목록)도 그대로 검증·복원된다(버킷이 없으면 `source-assets`).
 - **새 프로젝트로 복원할 때 그림 주소:** 자동화 도구 글은 그림을 공개 주소 전체(`https://<프로젝트>.supabase.co/storage/v1/object/public/autokit-post-images/…`)로 적는다. 다른 프로젝트로 옮기면 `autokit_threads_posts.image_url`, `autokit_insta_posts.cover_image_url`, `autokit_insta_post_slides.image_url`·`image_urls`, `autokit_blog_posts.content` 안의 옛 주소를 새 주소로 바꿔야 한다(`replace(칸, '<옛 주소>', '<새 주소>')`). 같은 프로젝트로 되돌릴 때는 필요 없다.
 - 백업 폴더에는 고객 자료가 들어 있다. 암호가 걸린 저장 장치 등 안전한 곳에 두고 공유하지 않는다.
@@ -52,7 +53,13 @@ RESTORE_DRILL_CONFIRM=local npm run backup:restore-drill -- <백업 폴더>   # 
   - DB 연결 주소에는 DB 비밀번호가 들어 있다. 채팅·문서·git에 남기지 말고, 사용자가 환경 파일에 직접 넣는다.
   - '도구 준비'와 '실제 운영 백업 완료'는 다르다. 실제로 `data.sql`·`manifest.json`이 만들어지고 검증까지 통과한 뒤에만 완료로 적는다.
 - 운영 검증: 백업과 같은 환경(운영 API + 같은 프로젝트의 `BACKUP_DB_URL`)으로 실행한다. 검증 SQL도 같은 대상 규칙을 거치므로, 프로젝트가 다르거나 주소가 없으면 멈춘다(API와 SQL이 서로 다른 DB를 보는 것을 막음).
-- 운영 복원: 새 Supabase 프로젝트 → 마이그레이션 적용(`supabase db push`) → `public.templates` 비우고 `data.sql` 적용(트리거 끈 상태) → 파일 업로드 → `backup:verify`. 원래 프로젝트를 덮어쓰지 않는다.
+- 운영 복원: 새 Supabase 프로젝트 → 마이그레이션 적용(`supabase db push`) → `public.templates` 와 백업에 든 `app` 표를 비우고(`truncateAppSql`) `data.sql` 적용(트리거 끈 상태) → 파일 업로드 → `backup:verify`. 원래 프로젝트를 덮어쓰지 않는다.
+- **운영 복원 뒤, 앱을 열기 전에 할 일(순서대로):**
+  1. 알림을 끈다: `update app.notify_settings set email_enabled = false, sms_enabled = false, kakao_enabled = false;` 백업 시점에 보내기 전이던 `app.notify_outbox` 줄이 다시 발송될 수 있으므로, 보낼지 정한 뒤 켠다.
+  2. 백업 뒤에 삭제·탈퇴·정지한 계정과 철회한 공개 동의를 확인해 다시 반영한다. 옛 백업을 넣으면 지웠던 고객 자료가 되살아난다.
+  3. 앱 환경 변수의 서명 키(`*_SIGNING_KEY`)를 새 DB 의 `app.server_secrets` 값에 맞춘다. 값은 채팅·문서에 남기지 않는다.
+  4. `AUTOKIT_ENCRYPTION_KEY` 는 **백업할 때와 같은 값**을 쓴다. 바꾸면 자동화 도구에 저장한 API 키·토큰을 풀 수 없다. 이 값은 백업에 없으므로 주인님이 따로 보관한다.
+  5. 외부 채널 토큰(`app.channel_secrets`)은 백업에 없다. 채널을 다시 연결한다.
 - 복원 후 앱 확인: `RESTORE_CHECK=1 npx playwright test tests/e2e/restore-check.spec.ts` (훈련 데이터 기준).
 
 ## 4. 운영 배포 전 확인

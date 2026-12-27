@@ -1,4 +1,8 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DUMP_EXCLUDE } from "../../scripts/backup/app-tables.mts";
 
 /**
  * BACKUP-SECRET-01: 운영 DB 연결 주소의 비밀번호가 명령 인자(argv)·오류 메시지에 들어가지 않고,
@@ -75,15 +79,30 @@ describe("splitDbUrl", () => {
 });
 
 describe("덤프(runDump): 인자에 비밀 없음, PGPASSWORD 환경 변수로만", () => {
+  let dir: string;
+  let file: string;
+  // 가짜 supabase: -f 뒤 파일에 덤프를 쓴다
+  const dumpWrites = (sql: string) =>
+    spawnSync.mockImplementation((_cmd, args: string[]) => {
+      writeFileSync(args[args.indexOf("-f") + 1], sql);
+      return { status: 0, stdout: "ok", stderr: "" };
+    });
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "backup-dump-"));
+    file = join(dir, "data.sql");
+    dumpWrites('INSERT INTO "app"."admins" ("user_id") VALUES (1);\n');
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
   it.each([["직접 연결", DIRECT], ["pooler", POOLER]])("%s", async (_n, dbUrl) => {
     const { resolveBackupTarget, runDump } = await load();
     const env = { NEXT_PUBLIC_SUPABASE_URL: API, BACKUP_DB_URL: dbUrl, SUPABASE_SECRET_KEY: "SYNTH-service-key", PATH: "x" };
     const target = resolveBackupTarget(env);
-    runDump("C:/backups/x/data.sql", target, env);
+    runDump(file, target, env);
     const [c] = calls();
     expect(c!.cmd).toBe("supabase");
-    expect(c!.args.slice(0, 7)).toEqual(["db", "dump", "--data-only", "--schema", "public,auth", "-f", "C:/backups/x/data.sql"]);
-    expect(c!.args[7]).toMatch(/^--remote=postgresql:\/\/postgres(\.[a-z]+)?@/);
+    expect(c!.args.slice(0, 9)).toEqual(["db", "dump", "--data-only", "--schema", "public,auth,app", "-x", DUMP_EXCLUDE, "-f", file]);
+    expect(c!.args[9]).toMatch(/^--remote=postgresql:\/\/postgres(\.[a-z]+)?@/);
     expect(leaks(c!)).toBe(false);
     expect(c!.opts.env!.PGPASSWORD).toBe(SECRET);
     expect(c!.opts.env!.BACKUP_DB_URL).toBeUndefined();
@@ -94,10 +113,19 @@ describe("덤프(runDump): 인자에 비밀 없음, PGPASSWORD 환경 변수로�
 
   it("로컬 대상은 예전 그대로(원격 인자·비밀 환경 없음)", async () => {
     const { resolveBackupTarget, runDump } = await load();
-    runDump("data.sql", resolveBackupTarget({ NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:57321" }));
+    runDump(file, resolveBackupTarget({ NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:57321" }));
     const [c] = calls();
-    expect(c!.args).toEqual(["db", "dump", "--data-only", "--schema", "public,auth", "-f", "data.sql"]);
+    expect(c!.args).toEqual(["db", "dump", "--data-only", "--schema", "public,auth,app", "-x", DUMP_EXCLUDE, "-f", file]);
     expect(c!.opts.env).toBeUndefined();
+    expect(existsSync(file)).toBe(true);
+  });
+
+  it("뺀 표(비밀값)가 덤프에 섞이면 파일을 지우고 멈춘다. 오류에 값은 없다(BACKUP-APP-01)", async () => {
+    dumpWrites('INSERT INTO "app"."server_secrets" ("name", "value") VALUES\n\t(\'x\', \'SYNTH-value\');\n');
+    const { resolveBackupTarget, runDump } = await load();
+    const target = resolveBackupTarget({ NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:57321" });
+    expect(() => runDump(file, target)).toThrow(/app\.server_secrets$/);
+    expect(existsSync(file)).toBe(false);
   });
 });
 
