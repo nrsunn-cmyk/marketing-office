@@ -8,7 +8,7 @@
  * 주의: 백업에는 고객 자료가 들어 있다. 안전한 곳에 보관하고 공유하지 않는다.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { appCountsSql, checkAppTableCoverage, LIST_APP_TABLES_SQL, parseAppCounts } from "./app-tables.mts";
 import { bucketsToCopyWhole, checkBucketCoverage, LIST_BUCKETS_SQL, listAllObjects } from "./buckets.mts";
@@ -114,6 +114,7 @@ const manifest: Manifest = {
   appCounts: parseAppCounts(psql(appCountsSql(appTables))),
   tableListVersion: TABLE_LIST_VERSION,
   files,
+  dataSqlSha256: createHash("sha256").update(readFileSync(join(out, "data.sql"))).digest("hex"),
   quoteTotalWon: (quotes ?? []).reduce((s, q) => s + Number(q.total_won), 0),
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));

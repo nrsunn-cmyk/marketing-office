@@ -466,6 +466,8 @@ export interface Manifest {
   /** app 스키마 표 행 수(BACKUP-APP-01). 없으면 app 자료가 들어 있지 않은 예전 백업 */
   appCounts?: Record<string, number>;
   files: StoredFile[];
+  /** data.sql 의 sha256(BACKUP-SEAL-01). 암호화 보관 전에 잘리거나 바뀌지 않았는지 맞춘다. 예전 백업에는 없다 */
+  dataSqlSha256?: string;
   quoteTotalWon: number;
   /**
    * 행 수 목록 판(BACKUP-P2-TABLES-01-R1). 2 = DB 의 public 표 전체를 대조해 센 백업.
