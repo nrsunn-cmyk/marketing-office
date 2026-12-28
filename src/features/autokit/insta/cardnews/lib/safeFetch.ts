@@ -45,6 +45,16 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   return (await resolvePublicUrl(raw)).url;
 }
 
+/** DNS 조회는 중단 신호를 받지 않으므로, 신호가 오면 기다리기를 그만둔다. */
+function untilAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    if (signal.aborted) stop();
+    signal.addEventListener("abort", stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  });
+}
+
 async function resolvePublicUrl(raw: string) {
   let url: URL;
   try {
@@ -79,7 +89,7 @@ export async function safeFetch(raw: string, init: RequestInit = {}): Promise<{ 
   let current = raw;
   const signal = init.signal ?? AbortSignal.timeout(20_000);
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
-    const { url, addresses } = await resolvePublicUrl(current);
+    const { url, addresses } = await untilAbort(resolvePublicUrl(current), signal);
     const pinned = addresses.find((value) => value.family === 4) ?? addresses[0];
     // fetch가 DNS를 다시 조회하면 검사 뒤 사설 IP로 바꾸는 rebinding이 가능하다.
     // 원래 hostname/TLS 검증은 유지하고 연결의 lookup만 검사한 주소에 고정한다.
