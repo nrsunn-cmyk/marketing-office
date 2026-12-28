@@ -44,6 +44,10 @@ RESTORE_DRILL_CONFIRM=local npm run backup:restore-drill -- <백업 폴더>   # 
   - 예전 백업(버킷 칸 없는 목록)도 그대로 검증·복원된다(버킷이 없으면 `source-assets`).
 - **새 프로젝트로 복원할 때 그림 주소:** 자동화 도구 글은 그림을 공개 주소 전체(`https://<프로젝트>.supabase.co/storage/v1/object/public/autokit-post-images/…`)로 적는다. 다른 프로젝트로 옮기면 `autokit_threads_posts.image_url`, `autokit_insta_posts.cover_image_url`, `autokit_insta_post_slides.image_url`·`image_urls`, `autokit_blog_posts.content` 안의 옛 주소를 새 주소로 바꿔야 한다(`replace(칸, '<옛 주소>', '<새 주소>')`). 같은 프로젝트로 되돌릴 때는 필요 없다.
 - 백업 폴더에는 고객 자료가 들어 있다. 암호가 걸린 저장 장치 등 안전한 곳에 두고 공유하지 않는다.
+- **암호화 보관(BACKUP-SEAL-01):** 백업과 `backup:verify` 가 끝나면 Git Bash 에서 `bash scripts/backup/seal.sh <백업 폴더> <외장 장치 폴더>` 를 실행한다. 폴더를 암호 파일 하나(`nadaum-backup-날짜.tar.gpg`)로 묶고, 다시 풀어 원본과 같은지 확인한 뒤 암호화되지 않은 폴더를 지운다. 하나라도 어긋나면 폴더를 그대로 두고 멈춘다.
+  - 암호는 `.env.production.local` 의 `BACKUP_PASSPHRASE='…'`(12자 이상, 작은따옴표로 감싼다)에 주인님이 직접 넣는다. **암호를 잃으면 백업을 풀 수 없다.** PC 가 고장 나도 찾을 수 있게 PC 밖(종이, 비밀번호 관리 앱)에도 적어 둔다.
+  - 보관 기간은 3개월이다. 지난 파일은 목록만 보여 주고 지우지 않는다. 새 백업이 풀리는 것을 확인한 뒤 직접 지운다.
+  - 풀기: `mkdir <새 폴더> && gpg -d <암호 파일> | tar -xf - -C <새 폴더>` (이 저장소 없이도 gpg 만 있으면 된다)
 - 복원 훈련은 **로컬 DB를 비우고** 다시 넣은 뒤 검증한다(행 수·외래키 고아 행·파일 체크섬·견적 금액 재계산). 운영 DB에는 쓰지 않는다.
 - 로컬 복원 훈련 환경에는 `BACKUP_DB_URL`을 넣지 않는다. 원격 DB 주소가 함께 있으면 초기화 전에 중단한다.
 - 운영 백업 (BACKUP-OPS-01): `.env.production.local`(운영 API 주소·관리자 키)에 `BACKUP_DB_URL`(운영 DB 연결 주소)을 **함께** 넣고 `node --env-file=.env.production.local scripts/backup/backup.mts <폴더>`.
