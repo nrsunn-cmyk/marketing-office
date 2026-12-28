@@ -1,5 +1,6 @@
 import "server-only";
 import * as cheerio from "cheerio";
+import { fetchHtml } from "@/features/autokit/shared/fetch-html";
 import { ensureParagraphBreaks } from "./formatContent";
 
 export interface ThreadsCandidateDraft {
@@ -18,27 +19,7 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
-/** 응답 인코딩을 Content-Type 헤더(없으면 <meta charset>)로 감지해서 디코딩한다. */
-async function fetchHtml(url: string): Promise<string> {
-  const response = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; AIMaster-Threads/1.0)" },
-  });
-  if (!response.ok) {
-    throw new Error(`페이지를 가져오지 못했습니다. (${response.status})`);
-  }
-  const buffer = await response.arrayBuffer();
-  const contentType = response.headers.get("content-type") ?? "";
-  let charset = contentType.match(/charset=([^;]+)/i)?.[1]?.trim().toLowerCase();
-  if (!charset) {
-    const head = new TextDecoder("utf-8").decode(buffer.slice(0, 2000));
-    charset = head.match(/<meta[^>]+charset=["']?([a-zA-Z0-9-]+)/i)?.[1]?.toLowerCase();
-  }
-  try {
-    return new TextDecoder(charset || "utf-8").decode(buffer);
-  } catch {
-    return new TextDecoder("utf-8").decode(buffer);
-  }
-}
+const USER_AGENT = "Mozilla/5.0 (compatible; AIMaster-Threads/1.0)";
 
 /**
  * 네이버 뉴스처럼 카테고리 페이지가 JS로 렌더링돼서 정적 HTML에 게시글 링크가
@@ -81,7 +62,7 @@ const MAIN_CONTENT_SELECTORS = [
 
 /** HTTP 방식: 주어진 URL의 페이지 본문 텍스트를 추출한다. */
 export async function fetchUrlText(url: string, maxChars = 8000): Promise<string> {
-  const html = await fetchHtml(url);
+  const html = await fetchHtml(url, USER_AGENT);
   const $ = cheerio.load(html);
   $("script, style, nav, header, footer, aside").remove();
 
@@ -177,7 +158,7 @@ export function pickRandom<T>(items: T[], count: number): T[] {
 
 /** 카테고리/목록 페이지의 HTML을 가져온다 (링크 추출용, 텍스트 추출과 별도). */
 export async function fetchHtmlForLinks(url: string): Promise<string> {
-  return fetchHtml(url);
+  return fetchHtml(url, USER_AGENT);
 }
 
 export interface RssItemSummary {
