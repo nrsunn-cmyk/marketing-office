@@ -36,9 +36,11 @@ async function fetchArticle(url: string): Promise<{ title: string; text: string 
     headers: { "User-Agent": "Mozilla/5.0 (compatible; AIMaster-CardnewsStudio/1.16)", Accept: "text/html,application/xhtml+xml" },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new BlockedUrlError(`기사를 가져오지 못했습니다(${response.status}). 본문을 직접 붙여넣어 주세요.`);
   const type = response.headers.get("content-type") ?? "";
-  if (!/text\/html|application\/xhtml|text\/plain/i.test(type)) throw new BlockedUrlError("웹 문서(기사) 주소만 가져올 수 있습니다.");
+  const isPage = /text\/html|application\/xhtml|text\/plain/i.test(type);
+  if (!response.ok || !isPage) await response.body?.cancel();
+  if (!response.ok) throw new BlockedUrlError(`기사를 가져오지 못했습니다(${response.status}). 본문을 직접 붙여넣어 주세요.`);
+  if (!isPage) throw new BlockedUrlError("웹 문서(기사) 주소만 가져올 수 있습니다.");
   return extractArticleText(await readHead(response, MAX_HTML_BYTES));
 }
 

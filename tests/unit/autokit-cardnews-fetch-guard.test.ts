@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const mocks = vi.hoisted(() => ({ lookup: vi.fn(), callLlm: vi.fn() }));
+const mocks = vi.hoisted(() => ({ lookup: vi.fn(), callLlm: vi.fn(), getKey: vi.fn() }));
 vi.mock("node:dns/promises", () => ({ lookup: mocks.lookup, default: { lookup: mocks.lookup } }));
 vi.mock("@/features/autokit/insta/cardnews/lib/apiGuard", () => ({
   authorize: async () => ({ ok: true, auth: { user: { id: "u1" } } }),
@@ -11,7 +11,7 @@ vi.mock("@/features/autokit/insta/cardnews/lib/apiGuard", () => ({
 vi.mock("@/features/autokit/insta/cardnews/lib/ai/llm", () => ({ callLlm: mocks.callLlm, LlmError: class extends Error {} }));
 vi.mock("@/features/autokit/shared/supabase", () => ({ createClient: vi.fn() }));
 vi.mock("@/features/autokit/insta/lib/instagram/memberAccount", () => ({ getInstaAccountForUser: vi.fn() }));
-vi.mock("@/features/autokit/insta/cardnews/lib/apiKeys", () => ({ getUserApiKey: vi.fn() }));
+vi.mock("@/features/autokit/insta/cardnews/lib/apiKeys", () => ({ getUserApiKey: mocks.getKey }));
 
 import { POST as analyze } from "@/app/admin/autokit/insta/api/cardnews/remake/analyze/route";
 import { POST as collect } from "@/app/admin/autokit/insta/api/cardnews/remake/collect/route";
@@ -46,6 +46,7 @@ afterEach(() => {
   fetchMock.mockReset();
   mocks.lookup.mockReset();
   mocks.callLlm.mockReset();
+  mocks.getKey.mockReset();
 });
 
 describe("CARDNEWS-FETCH-GUARD-01 카드뉴스 주소 검사", () => {
@@ -85,11 +86,34 @@ describe("CARDNEWS-FETCH-GUARD-01 기사 주소 분석", () => {
     expect(mocks.callLlm.mock.calls[0][0].user).not.toContain("\uFFFD");
   });
 
+  it.each([
+    ["오류 응답", { status: 404, headers: { "content-type": "text/html" } }],
+    ["기사가 아닌 파일", { headers: { "content-type": "application/zip" } }],
+  ])("%s 는 본문을 받지 않고 끊는다", async (_name, init) => {
+    const { seen, stream } = hugeBody();
+    fetchMock.mockResolvedValue(new Response(stream, init));
+    expect((await analyze(post(body))).status).toBe(400);
+    expect(seen.cancelled).toBe(true);
+  });
+
   it("내부 주소는 요청하지 않고 이유를 알린다", async () => {
     const res = await analyze(post({ ...body, url: "http://169.254.169.254/" }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("사설");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("CARDNEWS-FETCH-GUARD-01 릴스 영상 받기", () => {
+  it.each([
+    ["100MB 초과를 미리 알린 응답", { headers: { "content-length": String(101 * MB) } }],
+    ["오류 응답", { status: 403 }],
+  ])("%s 는 본문을 받지 않고 끊는다", async (_name, init) => {
+    mocks.getKey.mockResolvedValue("k");
+    const { seen, stream } = hugeBody();
+    fetchMock.mockResolvedValue(new Response(stream, init));
+    expect((await collect(post({ action: "reel_video", videoUrl: "https://scontent.cdninstagram.com/a.mp4" }))).status).toBe(502);
+    expect(seen.cancelled).toBe(true);
   });
 });
 
@@ -102,6 +126,16 @@ describe("CARDNEWS-FETCH-GUARD-01 게시물 그림 받기", () => {
     expect((await collect(post(body))).status).toBe(502);
     expect(seen.cancelled).toBe(true);
     expect(seen.pulled).toBeLessThan(20);
+  });
+
+  it.each([
+    ["15MB 초과를 미리 알린 응답", { headers: { "content-length": String(16 * MB) } }],
+    ["오류 응답", { status: 403 }],
+  ])("%s 는 본문을 받지 않고 끊는다", async (_name, init) => {
+    const { seen, stream } = hugeBody();
+    fetchMock.mockResolvedValue(new Response(stream, init));
+    expect((await collect(post(body))).status).toBe(502);
+    expect(seen.cancelled).toBe(true);
   });
 
   it("정상 그림은 JPEG로 돌려준다", async () => {

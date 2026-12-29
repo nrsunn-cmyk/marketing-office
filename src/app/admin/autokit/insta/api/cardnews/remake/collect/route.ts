@@ -41,9 +41,13 @@ async function transcribeVideo(apiKey: string, bytes: Uint8Array, mime: string):
   return (await res.text()).trim().slice(0, 6000);
 }
 
+/** 성공 응답을 max바이트까지만 읽는다. 오류 응답이거나 넘으면 연결을 끊고 null. */
 async function readCapped(res: Response, max: number): Promise<Uint8Array | null> {
   const len = Number(res.headers.get("content-length") ?? 0);
-  if (len > max) return null;
+  if (!res.ok || len > max) {
+    await res.body?.cancel();
+    return null;
+  }
   const reader = res.body?.getReader();
   if (!reader) return null;
   const parts: Uint8Array[] = []; let total = 0;
@@ -114,7 +118,6 @@ async function viaApify(token: string, kind: CollectKind, q: string): Promise<Co
 async function toJpegBase64(url: string): Promise<{ mimeType: string; data: string } | null> {
   try {
     const { response } = await safeFetch(url, { signal: AbortSignal.timeout(20_000) });
-    if (!response.ok) return null;
     const buf = await readCapped(response, MAX_IMAGE_BYTES);
     if (!buf) return null;
     const out = await sharp(buf).rotate().resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer();
@@ -168,11 +171,9 @@ export async function POST(request: Request) {
       let bytes: Uint8Array | null = null; let mime = "video/mp4";
       try {
         const { response } = await safeFetch(videoUrl, { signal: AbortSignal.timeout(60_000) });
-        if (response.ok) {
-          const ct = (response.headers.get("content-type") ?? "").split(";")[0].trim();
-          if (/^video\/(mp4|quicktime|webm)$/.test(ct)) mime = ct;
-          bytes = await readCapped(response, transcribe ? MAX_TRANSCRIBE_BYTES : MAX_VIDEO_BYTES);
-        }
+        const ct = (response.headers.get("content-type") ?? "").split(";")[0].trim();
+        if (/^video\/(mp4|quicktime|webm)$/.test(ct)) mime = ct;
+        bytes = await readCapped(response, transcribe ? MAX_TRANSCRIBE_BYTES : MAX_VIDEO_BYTES);
       } catch { bytes = null; }
       if (!bytes) {
         return json(502, { error: transcribe
