@@ -15,6 +15,22 @@ const MAX_HTML_BYTES = 1_500_000;
 // v1.49 릴스 소리: 브라우저가 뽑은 모노 WAV 약 2.2MB 이하(→ base64 약 2.9MB, v1.50부터 길이에 맞춰 12k~8kHz·16/8비트로 최대 3분). 장면 이미지와 합쳐도 4.5MB 안이 되게 화면에서 막음
 const MAX_AUDIO_B64 = 3_000_000;
 
+/** 앞에서 max바이트까지만 읽고 나머지는 받지 않는다. */
+async function readHead(response: Response, max: number): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder("utf-8");
+  let html = "";
+  for (let left = max; left > 0; ) {
+    const { done, value } = await reader.read();
+    if (done) return html + decoder.decode();
+    html += decoder.decode(value.subarray(0, left), { stream: true });
+    left -= value.byteLength;
+  }
+  await reader.cancel();
+  return html;
+}
+
 async function fetchArticle(url: string): Promise<{ title: string; text: string }> {
   const { response } = await safeFetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; AIMaster-CardnewsStudio/1.16)", Accept: "text/html,application/xhtml+xml" },
@@ -23,9 +39,7 @@ async function fetchArticle(url: string): Promise<{ title: string; text: string 
   if (!response.ok) throw new BlockedUrlError(`기사를 가져오지 못했습니다(${response.status}). 본문을 직접 붙여넣어 주세요.`);
   const type = response.headers.get("content-type") ?? "";
   if (!/text\/html|application\/xhtml|text\/plain/i.test(type)) throw new BlockedUrlError("웹 문서(기사) 주소만 가져올 수 있습니다.");
-  const buf = await response.arrayBuffer();
-  const html = new TextDecoder("utf-8").decode(buf.byteLength > MAX_HTML_BYTES ? buf.slice(0, MAX_HTML_BYTES) : buf);
-  return extractArticleText(html);
+  return extractArticleText(await readHead(response, MAX_HTML_BYTES));
 }
 
 export async function POST(request: Request) {

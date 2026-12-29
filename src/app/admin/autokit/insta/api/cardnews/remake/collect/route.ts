@@ -115,8 +115,8 @@ async function toJpegBase64(url: string): Promise<{ mimeType: string; data: stri
   try {
     const { response } = await safeFetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) return null;
-    const buf = Buffer.from(await response.arrayBuffer());
-    if (buf.byteLength > MAX_IMAGE_BYTES) return null;
+    const buf = await readCapped(response, MAX_IMAGE_BYTES);
+    if (!buf) return null;
     const out = await sharp(buf).rotate().resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer();
     return { mimeType: "image/jpeg", data: out.toString("base64") };
   } catch {
