@@ -30,10 +30,12 @@ async function submit(name: string, company: string, contact: string, phone: str
     one<{ ref_code: string }>(tx, "select * from public.submit_public_inquiry($1, $2, $3, $4, $5)", [payload, client, at, nonce, signPublicInquiry(key, at, nonce, client, payload)]),
   );
   const { id } = await one<{ id: string }>(db, "select id from public.public_inquiries where ref_code = $1", [r.ref_code]);
+  // 접수 번호의 날짜·무작위 값이 숫자 검색어와 겹치지 않게 고정한다(261230에는 123이 들어 있다)
+  const ref = `ND-000000-${name.toUpperCase().repeat(6).slice(0, 6)}`;
   // 접수 시각을 한국 시각 기준으로 옮겨 둔다(기간 경계 시험)
-  await db.query("update public.public_inquiries set created_at = ($2::timestamp at time zone 'Asia/Seoul') where id = $1", [id, createdAtKst]);
+  await db.query("update public.public_inquiries set ref_code = $3, created_at = ($2::timestamp at time zone 'Asia/Seoul') where id = $1", [id, createdAtKst, ref]);
   ids[name] = id;
-  refs[name] = r.ref_code;
+  refs[name] = ref;
 }
 
 beforeAll(async () => {
