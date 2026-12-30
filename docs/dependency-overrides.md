@@ -1,5 +1,12 @@
 # 개발 도구 의존성 예외 고정
 
+## 추가 기록 (2026-12-30, DEP-VULN-1230)
+
+- 개발용 minimatch를 `^11.0.1` 범위 안에서 11.0.10 → 11.0.31로 올렸습니다(영향 11.0.0~11.0.24). lockfile만 바뀌었습니다.
+- `cheerio` 1.2.0 아래의 권고 9건은 남아 있습니다. cheerio 1.2.0이 최신이고, 고친 하위 패키지는 모두 큰 버전이 다릅니다.
+- **하위 패키지를 `overrides`로 올리지 마세요.** `npm audit`은 0건이 되지만 `cheerio-select` 2.1.0이 `css-select` 7.0.0에 없는 `_compileToken`을 찾다가 멈춰 `cheerio`를 불러올 수 없습니다. `npm audit fix --force`는 cheerio를 0.22.0으로 되돌리므로 쓰지 않습니다.
+- cheerio 새 버전이 나오면 다시 확인합니다.
+
 ## 현재 상태 (2026-12-02, SEC-DEVDEP-FIX-01)
 
 package.json에 `overrides`가 없습니다. 아래 2026-11-15 고정은 제거했습니다.

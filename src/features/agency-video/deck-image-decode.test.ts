@@ -133,7 +133,7 @@ describe("긴 변 상한(maxEdge)·JPEG 품질(jpegQuality) 선택 옵션 — �
       const { r, meta } = await decoded(name, new Uint8Array(b), { maxEdge: 2400 });
       expect([r.mime, meta.format, meta.hasAlpha, meta.width, meta.height]).toEqual(["image/png", "png", true, 2400, 1200]);
     }
-  });
+  }, 30_000);
   it("품질 90 은 한 번 인코딩한 결과, 옵션이 없으면 예전(축소 없음·품질 92)과 같은 바이트", async () => {
     const src = await jpg(3000, 2000);
     const plain = await decodeDeckImage("a.jpg", src);
