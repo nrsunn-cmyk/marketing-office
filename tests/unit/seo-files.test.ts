@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * SEO-10-FOUNDATION-01(주인님 범위 msg_df9ea36ce452): /robots.txt·/sitemap.xml.
  * - robots: Allow / + 보호 경로 10개 차단. Sitemap 줄은 믿을 수 있는 https 공개 주소일 때만.
  * - sitemap: 같은 조건에서 / 한 항목, 아니면 빈 목록. 주소를 지어내지 않는다.
- * - 색인 정책(BRAND_INDEXABLE=false)은 그대로.
+ * - 색인 정책: 공개 홈만 켬(BRAND_INDEXABLE=true, SEARCH-OPEN-02).
  */
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -22,9 +22,9 @@ async function load(site: string) {
 const DISALLOW = ["/admin", "/workspace", "/clients", "/projects", "/settings", "/setup", "/results", "/assets", "/quotes", "/api"];
 
 describe("검색 파일", () => {
-  it("색인 정책 BRAND_INDEXABLE 은 false 그대로", async () => {
+  it("색인 정책 BRAND_INDEXABLE 은 켬(공개 홈만)", async () => {
     const { BRAND_INDEXABLE } = await import("@/app/_components/nadaum-brand/brand-copy");
-    expect(BRAND_INDEXABLE).toBe(false);
+    expect(BRAND_INDEXABLE).toBe(true);
   });
 
   it("믿을 수 있는 https 주소 → robots Allow / + 보호 경로 10개 차단 + Sitemap 줄, sitemap 은 / 한 항목", async () => {

@@ -22,7 +22,7 @@ export function trustedSiteUrl(): string | null {
 /**
  * /sitemap.xml (SEO-10-FOUNDATION-01). 공개 첫 화면(/) 한 곳만 싣는다. 로그인·업무실·관리자 화면은 싣지 않는다.
  * 믿을 수 있는 주소 설정이 없으면 빈 목록이다.
- * 이 파일은 색인 여부를 바꾸지 않는다. 색인은 BRAND_INDEXABLE(지금 false)과 화면의 noindex 가 정한다.
+ * 이 파일은 색인 여부를 바꾸지 않는다. 색인은 BRAND_INDEXABLE과 화면의 noindex 가 정한다.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = trustedSiteUrl();

@@ -30,9 +30,9 @@ const sample = (id: string, kind: Item["kind"], category: Item["category"]): Ite
 });
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
-describe("사례 데이터(v3 1안 카드 레일 7종, MAIN-CINEMA-V3-FRONT-01)", () => {
-  it("서비스 7종 콘셉트 시안: 모두 concept·링크 없음, 실제 사례 0건이라 검색 노출 안전장치 유지", () => {
-    expect(PORTFOLIO_ITEMS.map((w) => w.category)).toEqual(["website", "video", "logo", "image", "detail", "sns", "music"]);
+describe("사례 데이터(v3 1안 카드 레일 7종 + 가상 업체 예시 1건)", () => {
+  it("콘셉트 시안 8건: 모두 concept·링크 없음(가상 예시를 실제 사례로 세지 않는다)", () => {
+    expect(PORTFOLIO_ITEMS.map((w) => w.category)).toEqual(["website", "video", "logo", "image", "detail", "sns", "music", "website"]);
     expect(PORTFOLIO_ITEMS.map((w) => w.title)).toEqual([
       "AETHER PAVILION",
       "VIOLET HOLOGRAM",
@@ -41,6 +41,7 @@ describe("사례 데이터(v3 1안 카드 레일 7종, MAIN-CINEMA-V3-FRONT-01)"
       "ATELIER SERUM",
       "NOVA CAMPAIGN",
       "SONIC HORIZON",
+      "DAMDAM SPACE",
     ]);
     for (const w of PORTFOLIO_ITEMS) {
       expect(w.kind).toBe("concept");
@@ -48,24 +49,27 @@ describe("사례 데이터(v3 1안 카드 레일 7종, MAIN-CINEMA-V3-FRONT-01)"
       expect(w.thumbnailAlt).toContain("콘셉트 시안");
     }
     expect(hasVerifiedWorks(PORTFOLIO_ITEMS)).toBe(false);
+    // 가상 업체 예시는 카드 한 줄·설명·업종에 모두 가상임을 밝힌다
+    const demo = PORTFOLIO_ITEMS.find((w) => w.id === "website-damdam-space")!;
+    for (const s of [demo.tagline, demo.summary, demo.industry]) expect(s).toContain("가상");
   });
 
-  it("상담 미리 선택은 DB 계약 서비스 안에서만: 카드 7장이 서로 다른 서비스 하나씩(AI 음악은 '음악 제작'), 기타 한 줄 미리 채움 없음", () => {
-    expect(PORTFOLIO_ITEMS.map((w) => w.presetServices)).toEqual([["홈페이지 제작"], ["쇼츠·릴스 영상"], ["로고 제작"], ["광고·상품 이미지"], ["상세페이지 제작"], ["SNS 콘텐츠"], ["음악 제작"]]);
+  it("상담 미리 선택은 DB 계약 서비스 안에서만: 카드마다 서비스 하나씩(AI 음악은 '음악 제작', 가상 예시는 홈페이지), 기타 한 줄 미리 채움 없음", () => {
+    expect(PORTFOLIO_ITEMS.map((w) => w.presetServices)).toEqual([["홈페이지 제작"], ["쇼츠·릴스 영상"], ["로고 제작"], ["광고·상품 이미지"], ["상세페이지 제작"], ["SNS 콘텐츠"], ["음악 제작"], ["홈페이지 제작"]]);
     for (const w of PORTFOLIO_ITEMS) expect(w.presetOther).toBeUndefined();
     // 카드가 없는 서비스는 '프로그램 개발'·'앱 개발'·'기타'뿐(CLIENT-PROGRESS-01 에서 폼에만 더함)
     const used = new Set(PORTFOLIO_ITEMS.flatMap((w) => w.presetServices));
     expect(SERVICE_OPTIONS.filter((o) => !used.has(o))).toEqual(["프로그램 개발", "앱 개발", "기타"]);
   });
 
-  it("첫 화면: 카드 7장(분류 필 8개, '전체'만 눌림), 닫힌 dialog, 배지는 모두 '콘셉트 시안'", () => {
+  it("첫 화면: 카드 8장(분류 필 8개, '전체'만 눌림), 닫힌 dialog, 배지는 모두 '콘셉트 시안'", () => {
     const html = renderToString(createElement(NadaumHome));
     expect(html).not.toContain("프로젝트 준비 중");
-    expect((html.match(/<button type="button" class="workCard" aria-haspopup="dialog"/g) ?? []).length).toBe(7);
+    expect((html.match(/<button type="button" class="workCard" aria-haspopup="dialog"/g) ?? []).length).toBe(8);
     const chips = [...html.matchAll(/aria-pressed="(true|false)"[^>]*>([^<]+)</g)].map((m) => [m[2], m[1]]);
     expect(chips).toEqual(PORTFOLIO_COPY.filters.map((f, i) => [f.label, i === 0 ? "true" : "false"]));
     expect(html).toMatch(/<dialog class="workDialog"(?![^>]*\sopen)[^>]*>/);
-    expect((html.match(new RegExp(`>${PORTFOLIO_COPY.kind.concept}</span>`, "g")) ?? []).length).toBe(7); // 배지만(사진 대체 글자 제외)
+    expect((html.match(new RegExp(`>${PORTFOLIO_COPY.kind.concept}</span>`, "g")) ?? []).length).toBe(8); // 배지만(사진 대체 글자 제외)
     expect(html).not.toContain(PORTFOLIO_COPY.kind.verified);
     expect(html).not.toContain(PORTFOLIO_COPY.live);
   });
@@ -108,7 +112,7 @@ describe("규칙", () => {
     expect(safeLiveUrl(undefined)).toBeNull();
   });
 
-  it("검색 노출 조건은 실제 사례 1건 이상(콘셉트 시안만으로는 부족)", () => {
+  it("실제 사례 여부는 verified 만 센다(콘셉트 시안은 세지 않음)", () => {
     expect(hasVerifiedWorks([sample("a", "concept", "website")])).toBe(false);
     expect(hasVerifiedWorks([sample("a", "concept", "website"), sample("b", "verified", "detail")])).toBe(true);
   });

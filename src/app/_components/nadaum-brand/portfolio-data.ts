@@ -4,6 +4,7 @@ import type { PublicCase } from "@/features/showcase/contract";
 /**
  * #works 사례 데이터 계약(AGY PORTFOLIO-WORKS-SPEC-01 4절 → MAIN-CINEMA-V3-HANDOFF 3절 4).
  * - 공개 허락을 받은 실제 사례(verified)와 자체 제작 콘셉트 시안(concept)만 넣는다. 지어낸 실적·별점·가격·고객사 금지
+ * - 가상 업체를 가정한 예시는 concept 으로만 넣고, 가상임을 글에 밝힌다(SEARCH-OPEN-02)
  * - 비어 있으면 화면은 '프로젝트 준비 중' 세 칸을 그대로 보여 준다
  */
 export type PortfolioCategory = "website" | "detail" | "logo" | "image" | "sns" | "video" | "music";
@@ -43,7 +44,7 @@ const IMG = "/brand/nadaum/cinema";
 
 /**
  * 사례 목록. MAIN-CINEMA-V3-FRONT-01: 주인님 확정 v3 1안 카드 레일 7종(AGY cinema-3concepts-v3.html 그대로).
- * 모두 자체 제작 콘셉트 시안(kind 'concept'·liveUrl 없음) → hasVerifiedWorks 는 계속 false(검색 노출 안전장치 유지)
+ * 모두 자체 제작 콘셉트 시안(kind 'concept'·liveUrl 없음) → hasVerifiedWorks 는 계속 false
  */
 export const PORTFOLIO_ITEMS: readonly PortfolioItem[] = [
   {
@@ -138,6 +139,22 @@ export const PORTFOLIO_ITEMS: readonly PortfolioItem[] = [
     // CLIENT-PROGRESS-01: 상담 폼에 '음악 제작'이 생겨 그 항목을 고른다(전에는 '기타' + 'AI 음악')
     presetServices: ["음악 제작"],
   },
+  {
+    // SEARCH-OPEN-02(주인님 2027-01-01 「사례 1건은 임의 데이터를 만들어서」): 실제 고객이 아니므로 concept 이고 가상임을 밝힌다
+    id: "website-damdam-space",
+    kind: "concept",
+    category: "website",
+    categoryLabel: "홈페이지 제작",
+    initials: "WEB",
+    title: "DAMDAM SPACE",
+    tagline: "Nadaum Web · 인테리어 스튜디오 홈페이지(가상 업체)",
+    summary: "가상의 인테리어 스튜디오 「담담 스페이스」를 가정해 만든 예시입니다. 시공 사진을 먼저 보여 주고 상담 신청으로 이어지는 홈페이지 구성을 담았습니다.",
+    thumbnailSrc: "/brand/nadaum/luxury/work-website.png",
+    thumbnailAlt: "나무 책상 위 노트북에 띄운 인테리어 스튜디오 홈페이지(가상 업체 콘셉트 시안)",
+    industry: "인테리어(가상 업체)",
+    deliverables: ["반응형 홈페이지", "시공 사진 갤러리", "상담 신청 폼"],
+    presetServices: ["홈페이지 제작"],
+  },
 ];
 
 /** 화면 문구 — AGY PORTFOLIO-WORKS-SPEC-01 + MAIN-CINEMA-V3 시안 */
@@ -184,7 +201,7 @@ export function safeLiveUrl(url: string | undefined): string | null {
   }
 }
 
-/** 검색 노출(BRAND_INDEXABLE)을 켜려면 실제 사례가 1건 이상 있어야 한다(명세 1절 '0건일 때') */
+/** 공개 허락을 받은 실제 사례가 1건 이상인지(콘셉트 시안은 세지 않는다) */
 export const hasVerifiedWorks = (items: readonly PortfolioItem[]) => items.some((i) => i.kind === "verified");
 
 /** 분류별 카드 글자(콘셉트 7종과 같은 이름) */

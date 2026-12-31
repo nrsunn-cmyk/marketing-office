@@ -10,7 +10,7 @@ vi.mock("./nadaum.module.css", () => ({ default: new Proxy({}, { get: (_t, k) =>
 const { NadaumHome } = await import("./nadaum-home");
 const { AUTH_NAV, BRAND_INDEXABLE, COLLECTION, CONTACT, CTA, EDITORIAL, FAQ, FOOTER, HERO, PHONE_PLACEHOLDER, PRIVACY_RETENTION, SERVICE_OPTIONS, SHOW_FOOTER_WORKSPACE_LOGIN } = await import("./brand-copy");
 const { brandRobots } = await import("./brand-seo");
-const { PORTFOLIO_ITEMS, hasVerifiedWorks } = await import("./portfolio-data");
+const { PORTFOLIO_ITEMS } = await import("./portfolio-data");
 
 const html = renderToString(createElement(NadaumHome)).replaceAll("<!-- -->", "");
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
@@ -60,7 +60,7 @@ describe("나다움브랜드 공개 화면", () => {
     expect(html).toContain(`<span class="heroBadge">${HERO.badge}</span>`);
     for (const s of [EDITORIAL.left, EDITORIAL.mid, EDITORIAL.right]) expect(t).toContain(s);
     expect(html).toContain('<ul class="rail" aria-label="작업물 목록">');
-    expect(count(/class="railItem"/g)).toBe(7);
+    expect(count(/class="railItem"/g)).toBe(8);
     expect(count(/<li class="cover">/g)).toBe(3);
     for (const c of COLLECTION.covers) {
       expect(html).toContain(`alt="${c.alt}"`);
@@ -68,7 +68,7 @@ describe("나다움브랜드 공개 화면", () => {
     }
   });
 
-  it("작업물: 지어낸 사례 없이 자체 콘셉트 시안만(배지 '콘셉트 시안'), 가짜 실적·가격·주소·이메일 없음", () => {
+  it("작업물: 실제 사례로 꾸민 것 없이 콘셉트 시안만(배지 '콘셉트 시안'), 가짜 실적·가격·주소·이메일 없음", () => {
     expect(PORTFOLIO_ITEMS.every((w) => w.kind === "concept")).toBe(true);
     expect(count(/콘셉트 시안<\/span>/g)).toBe(PORTFOLIO_ITEMS.length);
     expect(t).not.toContain("실제 사례");
@@ -215,16 +215,14 @@ describe("검색 노출 A안 2단계(NADAUM-BRAND-INDEX-FLAG-01)", () => {
     expect(brandRobots(true)).toEqual({ robots: { index: true, follow: true } });
   });
 
-  it("1차 출시는 꺼짐(주인님 승인 A안)", () => {
-    expect(BRAND_INDEXABLE).toBe(false);
-  });
-
-  it("켜려면 대표 전화번호와 실제 사례가 먼저 채워져 있어야 한다(조건 없이 켜면 실패)", () => {
-    const phoneReady = !FOOTER.phone.includes(PHONE_PLACEHOLDER);
-    // 실제 사례(공개 허락)가 1건 이상(NADAUM-PORTFOLIO-WORKS-FRONT-01, AGY PORTFOLIO-WORKS-SPEC-01 1절)
-    const worksReady = hasVerifiedWorks(PORTFOLIO_ITEMS);
-    if (BRAND_INDEXABLE) expect({ phoneReady, worksReady }).toEqual({ phoneReady: true, worksReady: true });
-    else expect(phoneReady).toBe(true); // 대표 전화는 채움(BRAND-PHONE-01). 실제 사례가 남아 노출은 꺼 둔다
+  it("2단계 켬(주인님 2027-01-01): / 만 검색에 노출하고 대표 주소를 알린다. 대표 전화는 채워져 있다", () => {
+    expect(BRAND_INDEXABLE).toBe(true);
+    expect(FOOTER.phone).not.toContain(PHONE_PLACEHOLDER);
+    const page = readFileSync(join(process.cwd(), "src/app/(brand)/page.tsx"), "utf8");
+    expect(page).toContain("...brandRobots(BRAND_INDEXABLE)");
+    expect(page).toContain('alternates: { canonical: "/" }');
+    // 루트는 계속 noindex(로그인·업무실·관리자 화면)
+    expect(readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8")).toContain("robots: { index: false, follow: false }");
   });
 });
 

@@ -25,6 +25,8 @@ export const metadata: Metadata = {
   title: BRAND_META.title,
   description: BRAND_META.description,
   openGraph: { title: BRAND_META.title, description: BRAND_META.description, locale: "ko_KR", type: "website" },
+  // 같은 화면이 vercel.app 주소로도 열리므로 대표 주소(metadataBase)를 알려 검색 중복을 막는다
+  alternates: { canonical: "/" },
   ...brandRobots(BRAND_INDEXABLE),
 };
 

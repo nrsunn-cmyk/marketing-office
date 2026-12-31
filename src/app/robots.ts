@@ -10,7 +10,7 @@ export const ROBOTS_DISALLOW = ["/admin", "/workspace", "/clients", "/projects",
 /**
  * /robots.txt (SEO-10-FOUNDATION-01).
  * - 공개 홈 수집은 허용(Allow: /)하고 보호 경로만 막는다.
- * - 이 파일은 색인 여부를 바꾸지 않는다. 색인은 BRAND_INDEXABLE(지금 false)과 각 화면의 noindex 가 정한다.
+ * - 이 파일은 색인 여부를 바꾸지 않는다. 색인은 BRAND_INDEXABLE과 각 화면의 noindex 가 정한다.
  * - Sitemap 줄은 믿을 수 있는 주소 설정(NEXT_PUBLIC_SITE_URL, https·공개 호스트)이 있을 때만 쓴다. 없으면 줄을 뺀다(주소를 지어내지 않음).
  */
 export default function robots(): MetadataRoute.Robots {
