@@ -6,7 +6,7 @@ import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { ensureSchedulerRunning, scheduleBlockReason } from "@/features/autokit/shared/scheduler";
 import { createClient } from "@/features/autokit/shared/supabase";
 import { publishPost } from "@/features/autokit/insta/lib/posts/publish-core";
-import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
+import { isPublishStuck, POST_CHANGED } from "@/features/autokit/shared/publishStatus";
 import { postFormSchema } from "@/features/autokit/insta/lib/validation";
 
 const BASE = "/admin/autokit/insta";
@@ -63,9 +63,11 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
   if (!postId && slides.length === 0) return { error: "이미지를 먼저 생성해주세요. 인스타그램 게시물은 이미지가 필수입니다." };
   const supabase = await createClient();
 
+  let seen: { status: string; updated_at: string } | null = null;
   if (postId) {
-    const { data: existing } = await supabase.from(TABLE).select("status").eq("id", postId).eq("user_id", user.id).maybeSingle();
+    const { data: existing } = await supabase.from(TABLE).select("status, updated_at").eq("id", postId).eq("user_id", user.id).maybeSingle();
     if (!existing || existing.status === "published" || existing.status === "publishing") return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
+    seen = existing;
   }
   const scheduling = publishMode === "schedule";
   if (scheduling) {
@@ -75,10 +77,11 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
 
   // 슬라이드까지 저장한 뒤에 예약 상태로 바꾼다(이미지 없이 발행이 시작되지 않게)
   const values = { caption, hashtags: parseHashtags(formData.get("hashtags")), status: "draft", scheduled_at: null };
-  const q = postId
-    ? supabase.from(TABLE).update(values).eq("id", postId).eq("user_id", user.id)
+  const q = seen
+    ? supabase.from(TABLE).update(values).eq("id", postId).eq("user_id", user.id).eq("status", seen.status).eq("updated_at", seen.updated_at)
     : supabase.from(TABLE).insert({ ...values, user_id: user.id, post_type: postType, cover_image_url: slides[0].imageUrl });
-  const { data: saved, error } = await q.select("id, status, updated_at").single();
+  const { data: saved, error } = await q.select("id, status, updated_at").maybeSingle();
+  if (!error && !saved && seen) return { error: POST_CHANGED };
   if (error || !saved) return { error: "게시글 저장에 실패했습니다." };
   const id = saved.id as string;
 
@@ -93,7 +96,10 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
   }
   if (scheduling) {
     const set = (patch: Record<string, unknown>) => supabase.from(TABLE).update(patch).eq("id", id).eq("user_id", user.id);
-    if ((await set({ status: "scheduled", scheduled_at: scheduledAt })).error) return { error: "예약에 실패해 임시저장했습니다(게시글 관리에 있습니다)." };
+    const { data: scheduled, error: scheduleError } = await set({ status: "scheduled", scheduled_at: scheduledAt })
+      .eq("status", saved.status).eq("updated_at", saved.updated_at).select("id").maybeSingle();
+    if (scheduleError) return { error: "예약에 실패해 임시저장했습니다(게시글 관리에 있습니다)." };
+    if (!scheduled) return { error: POST_CHANGED };
     try {
       await ensureSchedulerRunning("insta", user.id);
     } catch (e) {

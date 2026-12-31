@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { ensureSchedulerRunning, scheduleBlockReason } from "@/features/autokit/shared/scheduler";
-import { isPublishStuck } from "@/features/autokit/shared/publishStatus";
+import { isPublishStuck, POST_CHANGED } from "@/features/autokit/shared/publishStatus";
 import { createClient } from "@/features/autokit/shared/supabase";
 import { publishClaimedPost, publishPost } from "@/features/autokit/threads/lib/posts/publish-core";
 import { postFormSchema } from "@/features/autokit/threads/lib/validation";
@@ -34,9 +34,11 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
   const { content, imageUrl, videoFileName, publishMode, scheduledAt } = parsed.data;
   const supabase = await createClient();
 
+  let seen: { status: string; updated_at: string } | null = null;
   if (postId) {
     const { data: existing } = await supabase.from(TABLE).select("status, updated_at").eq("id", postId).eq("user_id", user.id).maybeSingle();
     if (!existing || existing.status === "published" || (existing.status === "publishing" && !isPublishStuck(existing.status, existing.updated_at))) return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
+    seen = existing;
   }
   const scheduling = publishMode === "schedule";
   if (scheduling) {
@@ -51,9 +53,12 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
     status: scheduling ? "scheduled" : "draft",
     scheduled_at: scheduling ? scheduledAt : null,
   };
-  const q = postId ? supabase.from(TABLE).update(values).eq("id", postId).eq("user_id", user.id) : supabase.from(TABLE).insert({ ...values, user_id: user.id });
-  const { data: saved, error } = await q.select("id, status, updated_at").single();
+  const q = seen
+    ? supabase.from(TABLE).update(values).eq("id", postId).eq("user_id", user.id).eq("status", seen.status).eq("updated_at", seen.updated_at)
+    : supabase.from(TABLE).insert({ ...values, user_id: user.id });
+  const { data: saved, error } = await q.select("id, status, updated_at").maybeSingle();
   if (error?.message === "threads_image_unavailable") return { error: "이미지가 삭제 중이거나 사용할 수 없습니다. 해당 이미지를 빼고 다시 저장해 주세요." };
+  if (!error && !saved && seen) return { error: POST_CHANGED };
   if (error || !saved) return { error: "게시글 저장에 실패했습니다." };
   const id = saved.id as string;
 

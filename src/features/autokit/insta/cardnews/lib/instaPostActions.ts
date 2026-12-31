@@ -8,6 +8,7 @@ import { requireProgramAccess } from "@/features/autokit/shared/access";
 import { createClient } from "@/features/autokit/shared/supabase";
 import { ensureSchedulerRunning, scheduleBlockReason, schedulerState, type SchedulerState } from "@/features/autokit/shared/scheduler";
 import { publishPost } from "@/features/autokit/insta/lib/posts/publish-core";
+import { POST_CHANGED } from "@/features/autokit/shared/publishStatus";
 import { loadInstaDay, loadInstaWeek } from "@/features/autokit/insta/lib/instaWeek";
 import { weekDayRange, type DayCount } from "@/features/autokit/insta/lib/weekChart/bucket";
 import type { DayReplyResult } from "@/features/autokit/insta/components/weekChart/WeekReplyPanel";
@@ -86,7 +87,10 @@ export async function createCardnewsPostAction(input: { imageUrls: string[]; cap
 
   if (scheduledAt) {
     const set = (patch: Record<string, unknown>) => supabase.from(TABLE).update(patch).eq("id", id).eq("user_id", user.id);
-    if ((await set({ status: "scheduled", scheduled_at: scheduledAt })).error) return { error: "예약에 실패해 임시저장했습니다(게시글 관리에 있습니다)." };
+    const { data: scheduled, error: scheduleError } = await set({ status: "scheduled", scheduled_at: scheduledAt })
+      .eq("status", saved.status).eq("updated_at", saved.updated_at).select("id").maybeSingle();
+    if (scheduleError) return { error: "예약에 실패해 임시저장했습니다(게시글 관리에 있습니다)." };
+    if (!scheduled) return { error: POST_CHANGED };
     try {
       await ensureSchedulerRunning("insta", user.id);
     } catch (e) {

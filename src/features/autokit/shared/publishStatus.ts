@@ -6,6 +6,9 @@
 // maxDuration(300초)보다 길어야 아직 실행 중인 요청과 겹치지 않는다. DB의 autokit_*_claim과 같은 10분.
 export const PUBLISH_STUCK_THRESHOLD_MS = 600_000;
 
+/** 저장하려는 사이 다른 요청이 글을 바꾸거나 게시를 시작했을 때. 덮어쓰면 게시 중 표시가 지워져 중복 게시된다. */
+export const POST_CHANGED = "저장하는 사이 이 글이 바뀌었거나 게시가 시작됐습니다. 새로고침해 상태를 확인한 뒤 다시 시도해 주세요.";
+
 export function isPublishStuck(status: string, updatedAt: string): boolean {
   if (status !== "publishing") return false;
   return Date.now() - new Date(updatedAt).getTime() > PUBLISH_STUCK_THRESHOLD_MS;
