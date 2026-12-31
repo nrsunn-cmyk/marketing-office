@@ -78,7 +78,7 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
   const q = postId
     ? supabase.from(TABLE).update(values).eq("id", postId).eq("user_id", user.id)
     : supabase.from(TABLE).insert({ ...values, user_id: user.id, post_type: postType, cover_image_url: slides[0].imageUrl });
-  const { data: saved, error } = await q.select("id").single();
+  const { data: saved, error } = await q.select("id, status, updated_at").single();
   if (error || !saved) return { error: "게시글 저장에 실패했습니다." };
   const id = saved.id as string;
 
@@ -101,7 +101,7 @@ async function savePost(postId: string | null, formData: FormData): Promise<Post
       return { error: `예약 실행 작업을 켜지 못해 예약을 취소하고 임시저장했습니다(게시글 관리에 있습니다). ${e instanceof Error ? e.message : ""}`.trim() };
     }
   }
-  if (publishMode === "now") await publishPost(user.id, id);
+  if (publishMode === "now") await publishPost(user.id, id, { status: saved.status, updated_at: saved.updated_at });
 
   revalidatePath(`${BASE}/posts`);
   redirect(`${BASE}/posts/${id}`);
@@ -127,7 +127,7 @@ export async function publishNowAction(formData: FormData) {
   const { data: post } = await (await createClient()).from(TABLE).select("id, status, updated_at").eq("id", String(formData.get("postId"))).eq("user_id", user.id).maybeSingle();
   if (!post) redirect(`${BASE}/posts`);
   // 다시 제출돼도 이미 올렸거나 올리는 중이면 또 올리지 않는다
-  if (post.status !== "published" && (post.status !== "publishing" || isPublishStuck(post.status, post.updated_at))) await publishPost(user.id, post.id);
+  if (post.status !== "published" && (post.status !== "publishing" || isPublishStuck(post.status, post.updated_at))) await publishPost(user.id, post.id, post);
   revalidatePath(`${BASE}/posts`);
   redirect(`${BASE}/posts/${post.id}`);
 }
@@ -139,8 +139,8 @@ export async function dispatchScheduledPostsAction() {
   const { data: due } = await supabase.from(TABLE).select("id").eq("user_id", user.id).eq("status", "scheduled").lte("scheduled_at", new Date().toISOString());
   for (const { id } of due ?? []) {
     // 자동 실행과 겹쳐도 먼저 가져간 쪽만 올린다
-    const { data: got } = await supabase.from(TABLE).update({ status: "publishing" }).eq("id", id).eq("status", "scheduled").select("id").maybeSingle();
-    if (got) await publishPost(user.id, id);
+    const { data: got } = await supabase.from(TABLE).update({ status: "publishing" }).eq("id", id).eq("status", "scheduled").select("status, updated_at").maybeSingle();
+    if (got) await publishPost(user.id, id, got);
   }
   revalidatePath(`${BASE}/posts`);
   redirect(`${BASE}/posts`);

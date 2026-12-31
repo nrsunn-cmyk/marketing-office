@@ -71,7 +71,7 @@ export async function createCardnewsPostAction(input: { imageUrls: string[]; cap
   const { data: saved, error } = await supabase
     .from(TABLE)
     .insert({ user_id: user.id, post_type: "card_news", caption, hashtags: [], cover_image_url: imageUrls[0], status: "draft", scheduled_at: null, cardnews_project_id: own ? pid : null })
-    .select("id")
+    .select("id, status, updated_at")
     .single();
   if (error || !saved) return { error: "게시글 저장에 실패했습니다." };
   const id = saved.id as string;
@@ -96,7 +96,7 @@ export async function createCardnewsPostAction(input: { imageUrls: string[]; cap
     return { status: "scheduled", permalink: null, scheduledAt, username: status.username };
   }
 
-  await publishPost(user.id, id);
+  await publishPost(user.id, id, saved);
   const { data: after } = await supabase.from(TABLE).select("status, ig_permalink, error_message").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (after?.status !== "published") return { error: (after?.error_message as string | null) ?? "게시에 실패했습니다. 게시글 관리에서 다시 게시할 수 있습니다." };
   return { status: "published", permalink: (after.ig_permalink as string | null) ?? null, scheduledAt: null, username: status.username };

@@ -1,4 +1,5 @@
 import "server-only";
+import { publishOnce, SnsApiError, snsFetch } from "@/features/autokit/shared/sns-publish";
 
 // 공용 기준 코드 `instagram-publish` — 기준: insta_auto_poster/src/lib/instagram/publish.ts (docs/SHARED_MODULES.md)
 // 사본은 직접 고치지 않는다. 기준만 고치고 `node scripts/check-shared-modules.mjs --sync`로 사본에 반영한다.
@@ -20,7 +21,7 @@ async function parseGraphResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
     const err = body as { error?: { message?: string } };
-    throw new Error(err?.error?.message ?? `Instagram/Facebook API 요청이 실패했습니다. (${response.status})`);
+    throw new SnsApiError(err?.error?.message ?? `Instagram/Facebook API 요청이 실패했습니다. (${response.status})`);
   }
   return body as T;
 }
@@ -33,7 +34,7 @@ async function postGraphWithRetry<T>(url: string, body: URLSearchParams, maxRetr
   let lastError: Error = new Error("Graph API 요청이 실패했습니다.");
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const response = await fetch(url, { method: "POST", body });
+      const response = await snsFetch(url, { method: "POST", body });
       return await parseGraphResponse<T>(response);
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
@@ -58,7 +59,7 @@ async function waitForContainerReady(params: { graphBase: string; accessToken: s
   const { graphBase, accessToken, creationId, timeoutMs = 60_000, intervalMs = 2_000 } = params;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const response = await fetch(`${graphBase}/${creationId}?fields=status_code&access_token=${accessToken}`);
+    const response = await snsFetch(`${graphBase}/${creationId}?fields=status_code&access_token=${accessToken}`);
     const data = await parseGraphResponse<{ status_code: string }>(response);
     if (data.status_code === "FINISHED") return;
     if (data.status_code === "ERROR" || data.status_code === "EXPIRED") {
@@ -69,16 +70,25 @@ async function waitForContainerReady(params: { graphBase: string; accessToken: s
   throw new Error("인스타그램 미디어 처리가 너무 오래 걸려 게시를 중단했습니다. 잠시 후 다시 시도해주세요.");
 }
 
-async function publishContainer(params: { graphBase: string; accessToken: string; igUserId: string; creationId: string }): Promise<string> {
-  const body = new URLSearchParams({ access_token: params.accessToken, creation_id: params.creationId });
-  const data = await postGraphWithRetry<{ id: string }>(`${params.graphBase}/${params.igUserId}/media_publish`, body);
-  return data.id;
+async function publishContainer(params: { graphBase: string; accessToken: string; igUserId: string; creationId: string }): Promise<string | null> {
+  const { graphBase, accessToken, igUserId, creationId } = params;
+  const body = new URLSearchParams({ access_token: accessToken, creation_id: creationId });
+  return publishOnce(
+    async () => (await parseGraphResponse<{ id: string }>(await snsFetch(`${graphBase}/${igUserId}/media_publish`, { method: "POST", body }))).id,
+    async () => (await parseGraphResponse<{ status_code?: string }>(await snsFetch(`${graphBase}/${creationId}?fields=status_code&access_token=${accessToken}`))).status_code,
+  );
 }
 
-async function getPermalink(params: { graphBase: string; accessToken: string; mediaId: string }): Promise<string> {
-  const response = await fetch(`${params.graphBase}/${params.mediaId}?fields=permalink&access_token=${params.accessToken}`);
-  const data = await parseGraphResponse<{ permalink: string }>(response);
-  return data.permalink;
+async function getPermalink(params: { graphBase: string; accessToken: string; mediaId: string | null }): Promise<string | null> {
+  if (!params.mediaId) return null;
+  // 이미 게시된 뒤라 주소를 못 읽어도 실패로 만들지 않는다(실패로 적으면 다시 올려 중복된다)
+  try {
+    const response = await snsFetch(`${params.graphBase}/${params.mediaId}?fields=permalink&access_token=${params.accessToken}`);
+    const data = await parseGraphResponse<{ permalink?: string }>(response);
+    return data.permalink ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export interface PublishInstagramPostInput {
@@ -90,8 +100,9 @@ export interface PublishInstagramPostInput {
 }
 
 export interface PublishInstagramPostResult {
-  mediaId: string;
-  permalink: string;
+  /** 올라간 것은 확인했지만 번호를 받지 못하면 null */
+  mediaId: string | null;
+  permalink: string | null;
 }
 
 /** 피드 이미지 게시: 컨테이너 생성 -> 처리 완료(FINISHED) 대기(폴링) -> 게시 -> permalink 조회. */

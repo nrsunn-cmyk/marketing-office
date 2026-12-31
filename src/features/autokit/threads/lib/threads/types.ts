@@ -46,6 +46,7 @@ export interface PublishThreadsPostParams {
 }
 
 export interface PublishThreadsPostResult {
-  threadsPostId: string;
+  /** 올라간 것은 확인했지만 번호를 받지 못하면 null */
+  threadsPostId: string | null;
   permalink?: string;
 }

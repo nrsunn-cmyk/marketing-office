@@ -1,4 +1,5 @@
 import "server-only";
+import { publishOnce, SnsApiError, snsFetch } from "@/features/autokit/shared/sns-publish";
 import type {
   PublishThreadsPostParams,
   PublishThreadsPostResult,
@@ -29,7 +30,7 @@ async function parseThreadsResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
     const err = body as ThreadsApiError;
-    throw new Error(err?.error?.message ?? `Threads API 요청이 실패했습니다. (${response.status})`);
+    throw new SnsApiError(err?.error?.message ?? `Threads API 요청이 실패했습니다. (${response.status})`);
   }
   return body as T;
 }
@@ -116,7 +117,7 @@ async function createThreadsContainer(params: {
     body.set("image_url", imageUrl);
   }
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
+  const response = await snsFetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
@@ -144,7 +145,7 @@ async function createThreadsCarouselItemContainer(params: {
     body.set("image_url", url);
   }
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
+  const response = await snsFetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
@@ -168,7 +169,7 @@ async function createThreadsCarouselParentContainer(params: {
     text,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
+  const response = await snsFetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
@@ -192,7 +193,7 @@ async function waitForContainerReady(params: {
       fields: "status,error_message",
       access_token: accessToken,
     });
-    const res = await fetch(`${GRAPH_BASE}/v1.0/${creationId}?${query.toString()}`);
+    const res = await snsFetch(`${GRAPH_BASE}/v1.0/${creationId}?${query.toString()}`);
     if (res.ok) {
       const data = (await res.json()) as ThreadsContainerStatusResponse;
       if (data.status === "FINISHED") {
@@ -212,21 +213,28 @@ async function publishThreadsContainer(params: {
   accessToken: string;
   threadsUserId: string;
   creationId: string;
-}): Promise<string> {
+}): Promise<string | null> {
   const { accessToken, threadsUserId, creationId } = params;
   const body = new URLSearchParams({
     access_token: accessToken,
     creation_id: creationId,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads_publish`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
-
-  const result = await parseThreadsResponse<ThreadsPublishResponse>(response);
-  return result.id;
+  return publishOnce(
+    async () => {
+      const response = await snsFetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads_publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+      });
+      return (await parseThreadsResponse<ThreadsPublishResponse>(response)).id;
+    },
+    async () => {
+      const query = new URLSearchParams({ fields: "status", access_token: accessToken });
+      const response = await snsFetch(`${GRAPH_BASE}/v1.0/${creationId}?${query.toString()}`);
+      return (await parseThreadsResponse<ThreadsContainerStatusResponse>(response)).status;
+    },
+  );
 }
 
 async function getThreadsPostPermalink(params: {
@@ -239,7 +247,7 @@ async function getThreadsPostPermalink(params: {
     access_token: accessToken,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsPostId}?${query.toString()}`);
+  const response = await snsFetch(`${GRAPH_BASE}/v1.0/${threadsPostId}?${query.toString()}`);
   if (!response.ok) return null;
   const data = (await response.json()) as { permalink?: string };
   return data.permalink ?? null;
@@ -344,7 +352,8 @@ export async function publishThreadsPost(
     creationId,
   });
 
-  const permalink = await getThreadsPostPermalink({ accessToken, threadsPostId });
+  // 이미 게시된 뒤라 주소를 못 읽어도 실패로 만들지 않는다(실패로 적으면 다시 올려 중복된다)
+  const permalink = threadsPostId ? await getThreadsPostPermalink({ accessToken, threadsPostId }).catch(() => null) : null;
 
   return { threadsPostId, permalink: permalink ?? undefined };
 }

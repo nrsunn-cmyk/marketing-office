@@ -17,11 +17,12 @@ export async function publishToInstagram(post: { caption: string; hashtags: stri
   return more.length === 0 ? publishInstagramPost({ ...base, imageUrl }) : publishInstagramCarousel({ ...base, imageUrls: post.image_urls });
 }
 
-/** 지금 게시(화면 단추). 결과는 글 줄에 적는다. */
-export async function publishPost(userId: string, postId: string): Promise<void> {
+/** 지금 게시(화면 단추). 읽어 둔 상태 그대로일 때만 선점해 올리고(두 번 눌러도 한 번만), 결과는 글 줄에 적는다. */
+export async function publishPost(userId: string, postId: string, expected: { status: string; updated_at: string }): Promise<void> {
   const supabase = await createClient();
-  const write = async (patch: Record<string, unknown>) => supabase.from("autokit_insta_posts").update(patch).eq("id", postId).eq("user_id", userId).select("caption, hashtags").single();
-  const { data: post, error } = await write({ status: "publishing", error_message: null });
+  const write = (patch: Record<string, unknown>) => supabase.from("autokit_insta_posts").update(patch).eq("id", postId).eq("user_id", userId);
+  const { data: post, error } = await write({ status: "publishing", error_message: null })
+    .eq("status", expected.status).eq("updated_at", expected.updated_at).select("caption, hashtags").maybeSingle();
   if (error || !post) return;
   try {
     const account = await getInstaAccountForUser(userId);
