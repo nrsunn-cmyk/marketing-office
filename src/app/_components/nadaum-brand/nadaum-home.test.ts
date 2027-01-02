@@ -221,6 +221,7 @@ describe("검색 노출 A안 2단계(NADAUM-BRAND-INDEX-FLAG-01)", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(brand)/page.tsx"), "utf8");
     expect(page).toContain("...brandRobots(BRAND_INDEXABLE)");
     expect(page).toContain('alternates: { canonical: "/" }');
+    expect(page).toContain("verification: SITE_VERIFICATION");
     // 루트는 계속 noindex(로그인·업무실·관리자 화면)
     expect(readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8")).toContain("robots: { index: false, follow: false }");
   });

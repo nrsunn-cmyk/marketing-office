@@ -9,6 +9,9 @@ export const BRAND_META = {
   description: "나다움을 발견하고 가능성을 넓히는 AI 크리에이티브 파트너. 홈페이지, 상세페이지, 쇼츠·릴스, 로고, 이미지 제작을 상담하세요.",
 } as const;
 
+/** 검색 서비스 소유 확인 값(홈에 그대로 공개되는 값). 지우면 소유 확인이 풀린다 */
+export const SITE_VERIFICATION = { google: "GP47EuAy9kMerFweDznCxImPXXiLdZAn_nu0NWSeuzg" } as const;
+
 /** 버튼 이름(4절): 상담 진입은 '상담하기' 하나, 포트폴리오는 '작업물 보기', 제출은 '상담 신청 완료하기'(헤더 로그인·가입은 AUTH_NAV) */
 export const CTA = {
   contact: "상담하기",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, cache } from "react";
-import { BRAND_INDEXABLE, BRAND_META } from "../_components/nadaum-brand/brand-copy";
+import { BRAND_INDEXABLE, BRAND_META, SITE_VERIFICATION } from "../_components/nadaum-brand/brand-copy";
 import { brandRobots } from "../_components/nadaum-brand/brand-seo";
 import { AuthHtmlDark } from "../_components/auth-html-dark";
 import { BusinessInfoFooter } from "../_components/business-info-footer";
@@ -27,6 +27,7 @@ export const metadata: Metadata = {
   openGraph: { title: BRAND_META.title, description: BRAND_META.description, locale: "ko_KR", type: "website" },
   // 같은 화면이 vercel.app 주소로도 열리므로 대표 주소(metadataBase)를 알려 검색 중복을 막는다
   alternates: { canonical: "/" },
+  verification: SITE_VERIFICATION,
   ...brandRobots(BRAND_INDEXABLE),
 };
 
