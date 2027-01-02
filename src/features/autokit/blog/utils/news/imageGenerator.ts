@@ -14,6 +14,7 @@
 import { getNanoBananaConfig } from './nanoBananaConfig'
 import { GeminiImageError, generateGeminiImage } from '../ai/geminiImage'
 import { uploadBase64Image } from '../imageStorage'
+import { timedFetch } from '@/features/autokit/shared/timed-fetch'
 
 /** 이미지 1장 결과 — 생성·저장에 실패하면 url은 빈 문자열(그 칸은 비움) */
 export interface SegmentImage {
@@ -105,7 +106,8 @@ Title: ${title}
 ${sectionBlocks}`
 
   try {
-    const response = await fetch(
+    const response = await timedFetch(
+      'Gemini',
       `https://generativelanguage.googleapis.com/v1beta/models/${VISUAL_DIRECTOR_MODEL}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
@@ -114,7 +116,7 @@ ${sectionBlocks}`
           contents: [{ parts: [{ text: instruction }] }],
           generationConfig: { temperature: 0.25, responseMimeType: 'application/json' },
         }),
-      },
+      }, 60_000,
     )
     if (!response.ok) {
       console.warn('[section-visuals] Gemini sentence analysis failed; using body fallback', { status: response.status })

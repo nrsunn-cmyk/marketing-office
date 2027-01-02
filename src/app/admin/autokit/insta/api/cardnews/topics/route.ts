@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     if (!key.ok) return key.response;
 
     const prompt = buildTopicsPrompt(category);
-    const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user, json: true });
+    const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user, json: true, timeoutMs: 100_000 });
     const topics = parseTopics(text);
     if (!topics) return NextResponse.json({ error: "AI 응답을 읽지 못했습니다. 다시 시도해주세요." }, { status: 502 });
     return NextResponse.json({ topics });

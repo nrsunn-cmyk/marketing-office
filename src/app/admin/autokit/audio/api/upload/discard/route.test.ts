@@ -39,7 +39,7 @@ it("올린 음원을 지우고, 이미 지워진 뒤 다시 불러도 204를 준
   expect((await post(JSON.stringify(file))).status).toBe(204);
   expect(getKey).toHaveBeenCalledWith("owner", "gemini");
   expect(google).toHaveBeenCalledTimes(2);
-  expect(google).toHaveBeenCalledWith(file.fileUri, { method: "DELETE", headers: { "x-goog-api-key": "test-key" } });
+  expect(google).toHaveBeenCalledWith(file.fileUri, { method: "DELETE", headers: { "x-goog-api-key": "test-key" }, signal: expect.any(AbortSignal) });
 });
 
 it("관리자가 아니면 키를 읽거나 Google을 부르지 않는다", async () => {

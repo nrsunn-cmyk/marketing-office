@@ -60,7 +60,7 @@ export async function exchangeCodeForToken(
     code,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/oauth/access_token`, {
+  const response = await snsFetch(`${GRAPH_BASE}/oauth/access_token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: form.toString(),
@@ -79,7 +79,7 @@ export async function exchangeForLongLivedToken(
     access_token: shortLivedToken,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/access_token?${params.toString()}`);
+  const response = await snsFetch(`${GRAPH_BASE}/access_token?${params.toString()}`);
   return parseThreadsResponse<ThreadsLongLivedTokenResponse>(response);
 }
 
@@ -91,7 +91,7 @@ export async function getThreadsUserProfile(
     access_token: accessToken,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/me?${params.toString()}`);
+  const response = await snsFetch(`${GRAPH_BASE}/v1.0/me?${params.toString()}`);
   return parseThreadsResponse<ThreadsUserProfile>(response);
 }
 

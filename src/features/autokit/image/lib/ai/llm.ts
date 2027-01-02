@@ -1,6 +1,7 @@
 // 공급사 REST 호출(SDK 없이). 회원 본인 키로만 호출하며 키는 로그·오류 메시지에 남기지 않는다.
 // 테스트에서 fetch를 바꿔 끼울 수 있도록 fetchImpl 을 받는다.
 import { openAIGenerationParams } from "./openaiRequestParams";
+import { isTimeout, timeoutMessage } from "@/features/autokit/shared/timed-fetch";
 
 export type LlmProvider = "gemini" | "openai" | "anthropic";
 
@@ -14,6 +15,8 @@ export interface LlmRequest {
   image?: { mime: string; base64: string };
   /** JSON 응답을 요청한다(Gemini responseMimeType, OpenAI json_object). 프롬프트에 JSON이라는 말이 있어야 한다. */
   json?: boolean;
+  /** 응답을 기다리는 시간(밀리초). 기본 4분: 서버 실행 한도 5분 안에서 오류 안내까지 마치기 위함 */
+  timeoutMs?: number;
 }
 
 export class LlmError extends Error {
@@ -97,17 +100,20 @@ export async function callLlm(req: LlmRequest, fetchImpl: typeof fetch = fetch):
     body = { model, max_tokens: 8192, system, messages: [{ role: "user", content }] };
   }
 
+  const timeoutMs = req.timeoutMs ?? 240_000;
   let res: Response;
   try {
-    res = await fetchImpl(url, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store" });
-  } catch {
+    res = await fetchImpl(url, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  } catch (e) {
+    if (isTimeout(e)) throw new LlmError(timeoutMessage("AI 서버", timeoutMs), 504);
     throw new LlmError("AI 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해주세요.", 502);
   }
 
   let data: any; // eslint-disable-line @typescript-eslint/no-explicit-any
   try {
     data = await res.json();
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) throw new LlmError(timeoutMessage("AI 서버", timeoutMs), 504);
     data = null;
   }
   if (!res.ok) {

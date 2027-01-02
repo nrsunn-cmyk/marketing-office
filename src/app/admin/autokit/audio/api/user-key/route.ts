@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
 
     // 키 유효성 테스트 (분석과 같은 모델로 ping)
     try {
-      const ai = new GoogleGenAI({ apiKey: trimmed });
+      const ai = new GoogleGenAI({ apiKey: trimmed, httpOptions: { timeout: 30_000 } });
       const resp = await ai.models.generateContent({
         model: GEMINI_MODEL,
         contents: "Hello, reply with OK.",

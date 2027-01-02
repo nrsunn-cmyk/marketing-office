@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
   }
 
 
+  const startedAt = Date.now();
   let fileName = "";
   let apiKey: string | null = null;
   try {
@@ -71,16 +72,17 @@ export async function POST(req: NextRequest) {
       targetMode = mode;
     }
 
-    // 5. 정밀 분석 실행
+    // 5. 정밀 분석 실행. 남은 시간만 기다려, 늦어도 오류 안내와 파일 삭제까지 마친다
+    const timeoutMs = (maxDuration - 20) * 1000 - (Date.now() - startedAt);
     if (targetMode === "speech") {
-      const speechData = await analyzeSpeech(apiKey, fileUri, mimeType, context, specialRequest);
+      const speechData = await analyzeSpeech(apiKey, fileUri, mimeType, timeoutMs, context, specialRequest);
       return NextResponse.json({
         success: true,
         mode: "speech",
         data: speechData,
       });
     } else {
-      const musicData = await analyzeMusic(apiKey, fileUri, mimeType, context, specialRequest);
+      const musicData = await analyzeMusic(apiKey, fileUri, mimeType, timeoutMs, context, specialRequest);
       return NextResponse.json({
         success: true,
         mode: "music",

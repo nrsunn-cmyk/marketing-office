@@ -4,6 +4,7 @@ import "server-only";
 import { ensureParagraphBreaks } from "./formatContent";
 import { getNanoBananaConfig, type NanoBananaModelType } from "./nanoBananaModels";
 import { generateGeminiImage } from "./geminiImage";
+import { timedFetch } from "@/features/autokit/shared/timed-fetch";
 
 // blog(AutoBlog) AI 글쓰기 폼의 5가지 톤 옵션과 동일하게 맞춘다.
 export type ThreadsTone = "전문적" | "친근함" | "설득력있는" | "격식있는" | "위트있는";
@@ -110,7 +111,7 @@ export async function generatePostContent(
       ? `\n\n[CTA 지시사항] 게시글 맨 마지막 줄에 아래 문구와 URL을 "👉 {문구}\n{URL}" 형태로 자연스럽게 추가하세요 (450자 제한에 포함되니 본문 분량을 그만큼 줄여서 넣으세요).\nCTA 문구: ${input.cta.text?.trim() || "자세히 보기"}\nCTA URL: ${input.cta.url.trim()}`
       : "";
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -131,7 +132,7 @@ export async function generatePostContent(
       max_tokens: 600,
       temperature: 0.8,
     }),
-  });
+  }, 60_000);
 
   if (!response.ok) {
     const errorBody = await response.text();

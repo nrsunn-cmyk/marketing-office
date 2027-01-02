@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { isTimeout, timeoutMessage } from "@/features/autokit/shared/timed-fetch";
 import { SpeechAnalysisResult, MusicAnalysisResult } from "./types";
 
 export const GEMINI_MODEL = "gemini-3.8-flash";
@@ -257,13 +258,22 @@ export const MUSIC_SCHEMA = {
   ],
 };
 
+/** 시간제한을 건 Gemini 호출. SDK가 이 시간을 구글 서버에도 알린다 */
+async function generate(apiKey: string, timeoutMs: number, params: Parameters<GoogleGenAI["models"]["generateContent"]>[0]) {
+  try {
+    return await new GoogleGenAI({ apiKey, httpOptions: { timeout: timeoutMs } }).models.generateContent(params);
+  } catch (e) {
+    throw isTimeout(e) ? new Error(timeoutMessage("Gemini 음원 분석", timeoutMs)) : e;
+  }
+}
+
 export async function detectAudioType(
   apiKey: string,
   fileUri: string,
-  mimeType: string
+  mimeType: string,
+  timeoutMs = 30_000
 ): Promise<"speech" | "music"> {
-  const ai = new GoogleGenAI({ apiKey });
-  const resp = await ai.models.generateContent({
+  const resp = await generate(apiKey, timeoutMs, {
     model: GEMINI_MODEL,
     contents: {
       parts: [
@@ -283,11 +293,11 @@ export async function analyzeSpeech(
   apiKey: string,
   fileUri: string,
   mimeType: string,
+  timeoutMs: number,
   context?: string,
   specialRequest?: string
 ): Promise<SpeechAnalysisResult> {
   const currentYear = new Date().getFullYear();
-  const ai = new GoogleGenAI({ apiKey });
 
   const prompt = `당신은 최고의 음성 분석 전문가입니다.
 사용자 컨텍스트: ${context || "일반 대화 및 음성 녹음"}
@@ -303,7 +313,7 @@ ${koreaNowRule()}
 4. **제약 사항: 결과 JSON의 모든 텍스트 값에 마크다운 볼드체(**)를 절대 사용하지 마십시오. 강조가 필요하면 단어를 따옴표('')로 감싸거나 문맥으로 표현하세요.**
 5. 모든 답변은 반드시 한국어로 작성하십시오.`;
 
-  const resp = await ai.models.generateContent({
+  const resp = await generate(apiKey, timeoutMs, {
     model: GEMINI_MODEL,
     contents: {
       parts: [
@@ -325,11 +335,11 @@ export async function analyzeMusic(
   apiKey: string,
   fileUri: string,
   mimeType: string,
+  timeoutMs: number,
   context?: string,
   specialRequest?: string
 ): Promise<MusicAnalysisResult> {
   const currentYear = new Date().getFullYear();
-  const ai = new GoogleGenAI({ apiKey });
 
   const prompt = `당신은 음악 분석 마스터, 음향 포렌식 전문가, 그리고 Suno AI v6 프롬프트 엔지니어입니다.
 오디오를 나노 단위로 해체하여 다음 분석을 수행하십시오.
@@ -375,7 +385,7 @@ ${koreaNowRule()}
 사용자 컨텍스트: ${context || "음악 음원 분석"}
 특별 요청: ${specialRequest || "기본 심층 분석"}`;
 
-  const resp = await ai.models.generateContent({
+  const resp = await generate(apiKey, timeoutMs, {
     model: GEMINI_MODEL,
     contents: {
       parts: [

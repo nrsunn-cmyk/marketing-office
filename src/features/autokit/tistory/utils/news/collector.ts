@@ -1,3 +1,5 @@
+import { timedFetch } from "@/features/autokit/shared/timed-fetch"
+
 export interface NewsArticle {
   title: string
   link: string
@@ -172,12 +174,12 @@ export async function collect24HourNews(topic: string): Promise<CollectedNewsRes
   let articles: NewsArticle[] = []
 
   try {
-    const response = await fetch(googleNewsRssUrl, {
+    const response = await timedFetch("구글 뉴스", googleNewsRssUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
       },
       next: { revalidate: 0 },
-    })
+    }, 15_000)
 
     if (response.ok) {
       const xmlText = await response.text()
@@ -190,9 +192,9 @@ export async function collect24HourNews(topic: string): Promise<CollectedNewsRes
   if (articles.length < 3) {
     try {
       const fallbackUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(topic + ' 이슈')}&hl=ko&gl=KR&ceid=KR:ko`
-      const res = await fetch(fallbackUrl, {
+      const res = await timedFetch("구글 뉴스", fallbackUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
-      })
+      }, 15_000)
       if (res.ok) {
         const fallbackXml = await res.text()
         const fallbackArticles = parseRssXml(fallbackXml)

@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
     const response = await fetch('https://api.perplexity.ai/orchestrator/v1/models', {
       method: 'GET',
       headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) {
       const failure = new PerplexityRequestError(response.status, await response.text().catch(() => ''), 'orchestrator')

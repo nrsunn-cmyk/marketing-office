@@ -40,8 +40,9 @@ export async function POST(request: Request) {
     const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : "";
     const ref = remakeGuardText(sourceText);
     const rule = ref ? `\n\n[원본 문장 사용 규칙] 원본 게시물의 사실·항목은 빠짐없이 쓰되, 문장은 완전히 새로 쓰세요. 원본과 연속 ${COPY_WORDS}어절 이상 같은 표현을 쓰지 마세요(숫자·고유명사는 그대로 써도 됩니다).` : "";
-    const ask = async (extra = "") => {
-      const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + rule + extra, json: true });
+    const startedAt = Date.now();
+    const ask = async (extra = "", timeoutMs?: number) => {
+      const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + rule + extra, json: true, timeoutMs });
       return isRemake ? parseRemakeCopy(text, pageCount) : parseCopy(text, pageCount);
     };
     // 장 안의 모든 글자 칸(제목·부제·항목·숫자 설명 등)을 모아 검사
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
     }
     let copied = ref ? copiedPhrases(textsOf(pages), ref) : [];
     if (copied.length) {
-      const again = await ask(`\n\n[다시 쓰기] 직전 문구에 원본 문장을 그대로 옮긴 구절이 있습니다. 아래 구절은 쓰지 말고 같은 뜻을 다른 표현으로 쓰세요:\n${copied.map((c) => `- ${c}`).join("\n")}`);
+      const again = await ask(`\n\n[다시 쓰기] 직전 문구에 원본 문장을 그대로 옮긴 구절이 있습니다. 아래 구절은 쓰지 말고 같은 뜻을 다른 표현으로 쓰세요:\n${copied.map((c) => `- ${c}`).join("\n")}`, 280_000 - (Date.now() - startedAt)).catch(() => null); // 다시 쓰기가 실패하거나 늦으면 첫 문구를 그대로 쓴다
       if (again) {
         const left = copiedPhrases(textsOf(again), ref);
         if (left.length < copied.length) { pages = again; copied = left; }

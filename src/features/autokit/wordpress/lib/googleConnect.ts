@@ -7,6 +7,7 @@ import { PublishError } from "./publish/types";
 import type { FetchLike } from "./publish/http";
 import { getMemberKey } from "./memberKeys";
 import { siteUrl } from "@/server/env";
+import { isTimeout, timeoutMessage } from "@/features/autokit/shared/timed-fetch";
 export { getMemberKey };
 
 const BLOGGER = "blogger" as unknown as MemberPlatform;
@@ -44,7 +45,9 @@ type TokenResponse = { access_token: string; refresh_token?: string; expires_in:
 
 async function tokenRequest(params: Record<string, string>, deps: Deps): Promise<TokenResponse> {
   const f = deps.fetchImpl ?? fetch;
-  const res = await f(TOKEN, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params).toString() });
+  const res = await f(TOKEN, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params).toString(), signal: AbortSignal.timeout(30_000) }).catch((e: unknown) => {
+    throw isTimeout(e) ? new PublishError("server", timeoutMessage("구글 인증 서버", 30_000)) : e;
+  });
   const body = (await res.json().catch(() => ({}))) as TokenResponse;
   if (!res.ok || !body.access_token) {
     const code = body.error === "invalid_grant" ? "auth" : body.error === "invalid_client" || body.error === "unauthorized_client" ? "bad_request" : "server";

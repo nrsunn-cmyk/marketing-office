@@ -2,6 +2,7 @@ import "server-only";
 import * as cheerio from "cheerio";
 import { fetchHtml } from "@/features/autokit/shared/fetch-html";
 import { ensureParagraphBreaks } from "./formatContent";
+import { timedFetch } from "@/features/autokit/shared/timed-fetch";
 
 // docs/PLATFORM_PATTERNS.md §2 "AI 콘텐츠 3종 수집 패턴"을 그대로 재사용한다
 // (shots/threads와 구조 100%, 프롬프트만 인스타그램 캡션 규격에 맞춤).
@@ -176,7 +177,7 @@ const NEWSBLUR_BASE = "https://www.newsblur.com";
 /** RSS(NewsBlur) 방식: 아이디/비밀번호로 로그인해서 세션 쿠키를 발급받는다. */
 export async function newsblurLogin(username: string, password: string): Promise<string> {
   const body = new URLSearchParams({ username, password });
-  const response = await fetch(`${NEWSBLUR_BASE}/api/login`, {
+  const response = await timedFetch("NewsBlur", `${NEWSBLUR_BASE}/api/login`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
@@ -196,7 +197,7 @@ export async function newsblurLogin(username: string, password: string): Promise
 
 /** 로그인한 사용자가 NewsBlur에서 구독 중인 피드 목록을 가져온다. */
 export async function fetchNewsblurFeeds(sessionCookie: string): Promise<NewsblurFeedSummary[]> {
-  const response = await fetch(`${NEWSBLUR_BASE}/reader/feeds`, {
+  const response = await timedFetch("NewsBlur", `${NEWSBLUR_BASE}/reader/feeds`, {
     headers: { Cookie: sessionCookie },
   });
   if (!response.ok) {
@@ -219,7 +220,7 @@ export async function fetchNewsblurStories(
   feedId: string,
   maxItems = 5,
 ): Promise<RssItemSummary[]> {
-  const response = await fetch(`${NEWSBLUR_BASE}/reader/feed/${feedId}`, {
+  const response = await timedFetch("NewsBlur", `${NEWSBLUR_BASE}/reader/feed/${feedId}`, {
     headers: { Cookie: sessionCookie },
   });
   if (!response.ok) {
@@ -255,7 +256,7 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
     throw new Error("Perplexity API 키가 없습니다. 설정 > API 키 설정에서 관리자 공용 Perplexity API 키를 등록해주세요.");
   }
 
-  const response = await fetch("https://api.perplexity.ai/chat/completions", {
+  const response = await timedFetch("Perplexity", "https://api.perplexity.ai/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -269,7 +270,7 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
       ],
       temperature: 0.3,
     }),
-  });
+  }, 90_000);
 
   if (!response.ok) {
     const errorBody = await response.text();
@@ -330,7 +331,7 @@ export async function expandCaptionIfShort(caption: string, title: string, apiKe
   if (caption.length >= MIN_CAPTION_LENGTH) return caption;
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -348,7 +349,7 @@ export async function expandCaptionIfShort(caption: string, title: string, apiKe
         max_tokens: 1200,
         temperature: 0.7,
       }),
-    });
+    }, 45_000);
 
     if (!response.ok) return caption;
     const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
@@ -370,7 +371,7 @@ export async function structureInstaCandidates(params: {
     throw new Error("OpenAI API 키가 없습니다. 설정 > API 키 설정에서 관리자 공용 OpenAI API 키를 등록해주세요.");
   }
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -390,7 +391,7 @@ export async function structureInstaCandidates(params: {
       max_tokens: 8000,
       temperature: 0.6,
     }),
-  });
+  }, 150_000);
 
   if (!response.ok) {
     const errorBody = await response.text();

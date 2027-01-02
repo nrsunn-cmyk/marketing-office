@@ -1,6 +1,7 @@
 import 'server-only'
 import type { ContentProvider } from './contentModels'
 import { openAIGenerationParams } from './openaiRequestParams'
+import { timedFetch } from '@/features/autokit/shared/timed-fetch'
 
 // 플랫폼별 JSON 글 생성 어댑터 — SEO 스튜디오 naver-blog-seo-studio/lib/ai/contentJson.ts와 같은 방식.
 // 회원이 고른 플랫폼의 본인 키만 받는다(운영자 키 폴백 없음).
@@ -25,12 +26,12 @@ export async function generateContentJson(params: {
   const { provider, apiKey, model, system, user } = params
 
   if (provider === 'anthropic') {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    const response = await timedFetch('Claude', 'https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
       // 한국어 장문(공백 제외 2,000자 이상) + JSON이라 넉넉하게 잡는다.
       body: JSON.stringify({ model, max_tokens: 12000, system, messages: [{ role: 'user', content: user }] }),
-    })
+    }, 150_000)
     if (!response.ok) throw safeError('Claude', response.status, await response.text().catch(() => ''))
     const data = (await response.json()) as { content?: { type?: string; text?: string }[] }
     const text = data.content?.filter((block) => block.type === 'text').map((block) => block.text ?? '').join('').trim()
@@ -39,7 +40,8 @@ export async function generateContentJson(params: {
   }
 
   if (provider === 'gemini') {
-    const response = await fetch(
+    const response = await timedFetch(
+      'Gemini',
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
@@ -49,7 +51,7 @@ export async function generateContentJson(params: {
           systemInstruction: { parts: [{ text: system }] },
           generationConfig: { responseMimeType: 'application/json' },
         }),
-      },
+      }, 150_000,
     )
     if (!response.ok) throw safeError('Gemini', response.status, await response.text().catch(() => ''))
     const data = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
@@ -59,7 +61,7 @@ export async function generateContentJson(params: {
   }
 
   // GPT-5 이상은 temperature를 기본값만 허용하므로 GPT-4 계열에만 지정한다.
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const response = await timedFetch('OpenAI', 'https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
@@ -71,7 +73,7 @@ export async function generateContentJson(params: {
       response_format: { type: 'json_object' },
       ...openAIGenerationParams(model, { temperature: 0.65 }),
     }),
-  })
+  }, 150_000)
   if (!response.ok) {
     const body = await response.text().catch(() => '')
     // 최신 모델 중 Chat Completions를 지원하지 않는 모델은 Responses API로 한 번 더 보낸다
@@ -90,7 +92,7 @@ export async function generateContentJson(params: {
 }
 
 async function generateOpenAIResponsesJson(params: { apiKey: string; model: string; system: string; user: string }) {
-  const response = await fetch('https://api.openai.com/v1/responses', {
+  const response = await timedFetch('OpenAI', 'https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${params.apiKey}` },
     body: JSON.stringify({
@@ -99,7 +101,7 @@ async function generateOpenAIResponsesJson(params: { apiKey: string; model: stri
       input: params.user,
       text: { format: { type: 'json_object' } },
     }),
-  })
+  }, 150_000)
   if (!response.ok) throw safeError('OpenAI', response.status, await response.text().catch(() => ''))
   const data = (await response.json()) as {
     output_text?: string

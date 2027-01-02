@@ -5,6 +5,7 @@
 // (2026-10-21: 우리 서버를 거쳐 조각으로 보내는 방식은 Google 조각 단위가 8MB라 4.5MB 한도와 맞지 않아 쓰지 않는다.)
 
 import { createHash, randomBytes } from "node:crypto";
+import { timedFetch } from "@/features/autokit/shared/timed-fetch";
 
 const API_ORIGIN = "https://generativelanguage.googleapis.com";
 const UPLOAD_URL_PREFIX = `${API_ORIGIN}/upload/`;
@@ -48,7 +49,7 @@ export async function startResumableUpload(
   apiKey: string,
   input: { userId: string; displayName: string; mimeType: string; size: number; origin: string },
 ): Promise<string> {
-  const res = await fetch(`${UPLOAD_URL_PREFIX}v1beta/files`, {
+  const res = await timedFetch("Google 파일 저장소", `${UPLOAD_URL_PREFIX}v1beta/files`, {
     method: "POST",
     headers: {
       "x-goog-api-key": apiKey,
@@ -60,7 +61,7 @@ export async function startResumableUpload(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ file: { name: `${ownerPrefix(input.userId)}${randomBytes(10).toString("hex")}`, display_name: input.displayName.slice(0, 120) } }),
-  });
+  }, 15_000);
   if (!res.ok) throw googleError("파일 올리기를 시작하지 못했습니다", res.status, await res.text());
   const uploadUrl = res.headers.get("x-goog-upload-url");
   if (!uploadUrl || !isAllowedUploadUrl(uploadUrl)) {
@@ -73,7 +74,7 @@ export async function startResumableUpload(
 export async function waitUntilActive(apiKey: string, name: string, timeoutMs = 90_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (true) {
-    const res = await fetch(`${API_ORIGIN}/v1beta/${name}`, { headers: { "x-goog-api-key": apiKey } });
+    const res = await timedFetch("Google 파일 저장소", `${API_ORIGIN}/v1beta/${name}`, { headers: { "x-goog-api-key": apiKey } }, 15_000);
     if (!res.ok) throw googleError("올린 파일을 확인하지 못했습니다", res.status, await res.text());
     const file = (await res.json()) as { state?: string };
     if (file.state === "ACTIVE") return;
@@ -86,7 +87,7 @@ export async function waitUntilActive(apiKey: string, name: string, timeoutMs = 
 /** 분석이 끝난 파일을 지운다. 실패해도 Google이 48시간 뒤 자동 삭제하므로 오류는 무시한다. */
 export async function deleteGeminiFile(apiKey: string, name: string): Promise<void> {
   try {
-    await fetch(`${API_ORIGIN}/v1beta/${name}`, { method: "DELETE", headers: { "x-goog-api-key": apiKey } });
+    await timedFetch("Google 파일 저장소", `${API_ORIGIN}/v1beta/${name}`, { method: "DELETE", headers: { "x-goog-api-key": apiKey } }, 15_000);
   } catch {
     // 무시
   }

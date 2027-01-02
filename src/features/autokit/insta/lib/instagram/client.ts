@@ -1,5 +1,6 @@
 import "server-only";
 import type { InstagramAuthMethod } from "@/features/autokit/insta/types/post";
+import { snsFetch } from "@/features/autokit/shared/sns-publish";
 
 // 이 모듈은 서버 코드에서만 import 해야 한다. Access Token이 브라우저로 전달되지 않도록
 // 여기서만 Instagram/Facebook Graph API(Meta)를 호출한다.
@@ -65,7 +66,7 @@ export async function exchangeFacebookCode(code: string, appId: string, appSecre
     redirect_uri: redirectUri,
     code,
   });
-  const response = await fetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const response = await snsFetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
   const data = await parseGraphResponse<{ access_token: string }>(response);
   return data.access_token;
 }
@@ -81,7 +82,7 @@ export async function exchangeForLongLivedFacebookToken(shortLivedToken: string,
     client_secret: appSecret,
     fb_exchange_token: shortLivedToken,
   });
-  const response = await fetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const response = await snsFetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
   const data = await parseGraphResponse<{ access_token: string; expires_in: number }>(response);
   return { accessToken: data.access_token, expiresInSeconds: data.expires_in };
 }
@@ -99,18 +100,18 @@ export interface InstagramBusinessAccount {
  * 자동으로 고르지 않고, 후보 전체를 반환해서 사용자가 직접 선택하게 한다 (accounts/select 페이지 참고).
  */
 export async function findInstagramBusinessAccounts(userAccessToken: string): Promise<InstagramBusinessAccount[]> {
-  const pagesRes = await fetch(`${FACEBOOK_GRAPH_BASE}/me/accounts?access_token=${userAccessToken}`);
+  const pagesRes = await snsFetch(`${FACEBOOK_GRAPH_BASE}/me/accounts?access_token=${userAccessToken}`);
   const pages = await parseGraphResponse<{ data: { id: string; access_token: string; name: string }[] }>(pagesRes);
 
   const results: InstagramBusinessAccount[] = [];
   for (const page of pages.data ?? []) {
-    const igRes = await fetch(
+    const igRes = await snsFetch(
       `${FACEBOOK_GRAPH_BASE}/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`,
     );
     const igData = await parseGraphResponse<{ instagram_business_account?: { id: string } }>(igRes);
     const igUserId = igData.instagram_business_account?.id;
     if (igUserId) {
-      const usernameRes = await fetch(
+      const usernameRes = await snsFetch(
         `${FACEBOOK_GRAPH_BASE}/${igUserId}?fields=username&access_token=${page.access_token}`,
       );
       const usernameData = await parseGraphResponse<{ username: string }>(usernameRes);
@@ -173,7 +174,7 @@ export async function exchangeInstagramCode(
     code,
   });
 
-  const response = await fetch(INSTAGRAM_SHORT_TOKEN_URL, {
+  const response = await snsFetch(INSTAGRAM_SHORT_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
@@ -194,7 +195,7 @@ export async function exchangeForLongLivedToken(
     client_secret: appSecret,
     access_token: shortLivedToken,
   });
-  const response = await fetch(`${INSTAGRAM_GRAPH_BASE}/access_token?${params.toString()}`);
+  const response = await snsFetch(`${INSTAGRAM_GRAPH_BASE}/access_token?${params.toString()}`);
   if (!response.ok) {
     throw new Error(`인스타그램 장기 토큰 교환에 실패했습니다. (${response.status}) ${await response.text()}`);
   }
@@ -208,7 +209,7 @@ export interface InstagramAccountInfo {
 
 export async function getInstagramAccountInfo(accessToken: string, igUserId: string): Promise<InstagramAccountInfo> {
   const params = new URLSearchParams({ fields: "username", access_token: accessToken });
-  const response = await fetch(`${INSTAGRAM_GRAPH_BASE}/${igUserId}?${params.toString()}`);
+  const response = await snsFetch(`${INSTAGRAM_GRAPH_BASE}/${igUserId}?${params.toString()}`);
   if (!response.ok) {
     throw new Error(`인스타그램 계정 정보 조회에 실패했습니다. (${response.status}) ${await response.text()}`);
   }

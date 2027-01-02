@@ -123,13 +123,14 @@ ${TIMELINE_RANGES.map((r, i) => `${i + 1}. ${r}`).join("\n")}`;
 
   const userText = `다음 쇼츠 ${videos.length}개를 분석해 주세요.\n<data>\n${videoContext(videos, comments, descriptions)}\n</data>`;
 
+  const startedAt = Date.now();
   let evidence: "video" | "metadata" = "metadata";
   let raw = "";
   let note: string | undefined;
 
   if (config.provider === "gemini") {
     try {
-      raw = await callGeminiWithVideos(config, buildSystem("video"), userText, videos.map((v) => v.id));
+      raw = await callGeminiWithVideos(config, buildSystem("video"), userText, videos.map((v) => v.id), 180_000); // 실패하면 아래 추정 분석을 할 시간을 남긴다
       evidence = "video";
     } catch (e) {
       note = `영상을 직접 분석하지 못해 지표·댓글 기반 추정으로 대체했습니다. (${e instanceof Error ? e.message : "알 수 없는 오류"})`;
@@ -139,7 +140,7 @@ ${TIMELINE_RANGES.map((r, i) => `${i + 1}. ${r}`).join("\n")}`;
   }
 
   if (evidence === "metadata") {
-    raw = await callLLM(config, buildSystem("metadata"), userText);
+    raw = await callLLM(config, buildSystem("metadata"), userText, Math.min(240_000, 280_000 - (Date.now() - startedAt)));
   }
 
   const parsed = parseJsonSafe<Record<string, unknown>>(raw, {});
@@ -332,6 +333,7 @@ ${
     : ""
 }`;
 
+  const startedAt = Date.now();
   const raw = await callLLM(config, system, user);
   const parsed = parseJsonSafe<{ scenes?: Record<string, unknown>[] }>(raw, {});
   let scenes: Scene[] = (parsed.scenes ?? []).map((s, i) => ({
@@ -356,6 +358,7 @@ ${
         config,
         `주어진 나레이션을 의미와 말투를 유지하면서 각각 "한 문장"으로 압축하세요. JSON으로만 응답: { "fixed": [ { "sceneNumber": 1, "narration": "" } ] }`,
         `<data>${JSON.stringify(violations.map((v) => ({ sceneNumber: v.sceneNumber, narration: v.narration })))}</data>`,
+        280_000 - (Date.now() - startedAt),
       );
       const fixed = parseJsonSafe<{ fixed?: { sceneNumber: number; narration: string }[] }>(fixRaw, {}).fixed ?? [];
       const map = new Map(fixed.map((f) => [Number(f.sceneNumber), asString(f.narration)]));

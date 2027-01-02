@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AIModelProvider } from "@/features/autokit/video/lib/ai/models";
+import { timedFetch, timeoutMessage } from "@/features/autokit/shared/timed-fetch";
 
 export interface LlmConfig {
   provider: AIModelProvider;
@@ -8,12 +9,15 @@ export interface LlmConfig {
   model: string;
 }
 
+/** 기본 대기 시간 4분: 서버 실행 한도 5분 안에서 오류 안내까지 마치기 위함 */
+const LLM_TIMEOUT_MS = 240_000;
+
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 type GeminiPart = { text: string } | { fileData: { fileUri: string } };
 
-async function geminiGenerate(config: LlmConfig, system: string, parts: GeminiPart[]): Promise<string> {
-  const res = await fetch(`${GEMINI_BASE}/${config.model}:generateContent`, {
+async function geminiGenerate(config: LlmConfig, system: string, parts: GeminiPart[], timeoutMs: number): Promise<string> {
+  const res = await timedFetch("Gemini", `${GEMINI_BASE}/${config.model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
     body: JSON.stringify({
@@ -22,7 +26,7 @@ async function geminiGenerate(config: LlmConfig, system: string, parts: GeminiPa
       generationConfig: { responseMimeType: "application/json" },
     }),
     cache: "no-store",
-  });
+  }, timeoutMs);
 
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
@@ -35,9 +39,9 @@ async function geminiGenerate(config: LlmConfig, system: string, parts: GeminiPa
 }
 
 /** 텍스트만 보내고 JSON 문자열을 돌려받습니다. */
-export async function callLLM(config: LlmConfig, system: string, user: string): Promise<string> {
+export async function callLLM(config: LlmConfig, system: string, user: string, timeoutMs = LLM_TIMEOUT_MS): Promise<string> {
   if (config.provider === "gemini") {
-    return geminiGenerate(config, system, [{ text: user }]);
+    return geminiGenerate(config, system, [{ text: user }], timeoutMs);
   }
 
   if (config.provider === "anthropic") {
@@ -47,11 +51,13 @@ export async function callLLM(config: LlmConfig, system: string, user: string): 
       max_tokens: 8000,
       system,
       messages: [{ role: "user", content: user }],
+    }, { signal: AbortSignal.timeout(timeoutMs) }).catch((e: unknown) => { // SDK 재시도까지 합친 전체 시간
+      throw e instanceof Anthropic.APIUserAbortError ? new Error(timeoutMessage("Claude", timeoutMs)) : e;
     });
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   }
 
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+  const res = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}` },
     body: JSON.stringify({
@@ -63,7 +69,7 @@ export async function callLLM(config: LlmConfig, system: string, user: string): 
       response_format: { type: "json_object" },
     }),
     cache: "no-store",
-  });
+  }, timeoutMs);
   const data = (await res.json().catch(() => ({}))) as { error?: { message?: string }; choices?: { message?: { content?: string } }[] };
   if (!res.ok) throw new Error(`OpenAI 요청 실패 (${config.model}): ${data.error?.message ?? res.status}`);
   return data.choices?.[0]?.message?.content ?? "";
@@ -75,12 +81,13 @@ export async function callGeminiWithVideos(
   system: string,
   user: string,
   videoIds: string[],
+  timeoutMs: number,
 ): Promise<string> {
   const parts: GeminiPart[] = [
     ...videoIds.map((id) => ({ fileData: { fileUri: `https://www.youtube.com/watch?v=${id}` } })),
     { text: user },
   ];
-  return geminiGenerate(config, system, parts);
+  return geminiGenerate(config, system, parts, timeoutMs);
 }
 
 export function parseJsonSafe<T>(raw: string, fallback: T): T {

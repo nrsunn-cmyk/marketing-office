@@ -5,6 +5,7 @@ import { ensureParagraphBreaks } from "./formatContent";
 import { expandCaptionIfShort } from "./collector";
 import { getNanoBananaConfig, type NanoBananaModelType } from "./nanoBananaModels";
 import { generateGeminiImage } from "./geminiImage";
+import { timedFetch } from "@/features/autokit/shared/timed-fetch";
 
 // blog(AutoBlog)/threads AI 글쓰기 폼과 동일한 5가지 톤 옵션
 export type InstaTone = "전문적" | "친근함" | "설득력있는" | "격식있는" | "위트있는";
@@ -77,7 +78,7 @@ export async function generatePostContent(
     ? `\n\n[원본 콘텐츠 - 이 내용을 요약/재가공해서 캡션을 작성하세요, 새로운 사실을 지어내지 마세요]\n${input.sourceContent.trim()}`
     : "";
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -96,7 +97,7 @@ export async function generatePostContent(
       max_tokens: 700,
       temperature: 0.8,
     }),
-  });
+  }, 90_000);
 
   if (!response.ok) {
     const errorBody = await response.text();
@@ -169,7 +170,7 @@ export async function generateCardNewsContent(
   const referenceUrls = (input.referenceUrls ?? []).filter((u) => u.trim().length > 0);
   const referenceLine = referenceUrls.length > 0 ? `\n참고 웹페이지: ${referenceUrls.join(", ")}` : "";
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -185,7 +186,7 @@ export async function generateCardNewsContent(
       max_tokens: 3000,
       temperature: 0.8,
     }),
-  });
+  }, 90_000);
 
   if (!response.ok) {
     const errorBody = await response.text();
@@ -300,7 +301,7 @@ export async function generateCardNewsCaption(
     throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -319,7 +320,7 @@ export async function generateCardNewsCaption(
       max_tokens: 3000,
       temperature: 0.8,
     }),
-  });
+  }, 90_000);
 
   if (!response.ok) {
     const errorBody = await response.text();
@@ -401,7 +402,7 @@ export async function generateVisualPrompts(
     throw new Error("OpenAI API 키가 없습니다. 설정에서 관리자 공용 키를 등록해주세요.");
   }
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await timedFetch("OpenAI", "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -420,7 +421,7 @@ export async function generateVisualPrompts(
       max_tokens: 3000,
       temperature: 0.6,
     }),
-  });
+  }, 90_000);
 
   if (!response.ok) {
     const errorBody = await response.text();
