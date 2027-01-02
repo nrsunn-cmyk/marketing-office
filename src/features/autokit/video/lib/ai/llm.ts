@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AIModelProvider } from "@/features/autokit/video/lib/ai/models";
-import { timedFetch, timeoutMessage } from "@/features/autokit/shared/timed-fetch";
+import { isTimeout, timedFetch, timeoutMessage } from "@/features/autokit/shared/timed-fetch";
 
 export interface LlmConfig {
   provider: AIModelProvider;
@@ -52,7 +52,7 @@ export async function callLLM(config: LlmConfig, system: string, user: string, t
       system,
       messages: [{ role: "user", content: user }],
     }, { signal: AbortSignal.timeout(timeoutMs) }).catch((e: unknown) => { // SDK 재시도까지 합친 전체 시간
-      throw e instanceof Anthropic.APIUserAbortError ? new Error(timeoutMessage("Claude", timeoutMs)) : e;
+      throw e instanceof Anthropic.APIUserAbortError || isTimeout(e) ? new Error(timeoutMessage("Claude", timeoutMs)) : e;
     });
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   }
@@ -70,7 +70,10 @@ export async function callLLM(config: LlmConfig, system: string, user: string, t
     }),
     cache: "no-store",
   }, timeoutMs);
-  const data = (await res.json().catch(() => ({}))) as { error?: { message?: string }; choices?: { message?: { content?: string } }[] };
+  const data = (await res.json().catch((e: unknown) => {
+    if (res.ok && isTimeout(e)) throw e; // 본문이 멈춘 것을 빈 결과로 넘기지 않는다
+    return {};
+  })) as { error?: { message?: string }; choices?: { message?: { content?: string } }[] };
   if (!res.ok) throw new Error(`OpenAI 요청 실패 (${config.model}): ${data.error?.message ?? res.status}`);
   return data.choices?.[0]?.message?.content ?? "";
 }

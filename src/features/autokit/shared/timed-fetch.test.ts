@@ -33,6 +33,18 @@ let limits: number[] = [];
 const silent = (_url: unknown, init?: RequestInit) =>
   new Promise<Response>((_ok, fail) => init?.signal?.addEventListener("abort", () => fail(init.signal!.reason)));
 
+/** 200 머리글과 JSON 앞부분만 보내고 멈추는 서버 */
+const half = async (_url: unknown, init?: RequestInit) =>
+  new Response(
+    new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode('{"choices":'));
+        init?.signal?.addEventListener("abort", () => c.error(init.signal!.reason));
+      },
+    }),
+    { headers: { "content-type": "application/json", "set-cookie": "newsblur_sessionid=a" } },
+  );
+
 describe("응답하지 않는 외부 서비스", () => {
   beforeEach(() => {
     limits = [];
@@ -91,6 +103,18 @@ describe("응답하지 않는 외부 서비스", () => {
     expect(fetch).toHaveBeenCalledTimes(1); // 시간 초과는 자동으로 다시 보내지 않는다
   }, 2_000);
 
+  // 로그인은 머리글의 쿠키만 읽으므로 본문을 기다리지 않는다
+  it.each(cases.filter(([name]) => !name.includes("로그인")))("%s: 본문이 중간에 멈춰도 빈 결과로 넘기지 않는다", async (_name, run) => {
+    vi.mocked(fetch).mockImplementation(half);
+    await expect(run()).rejects.toThrow(/응답이 \d+초 안에 오지 않았습니다/);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  }, 2_000);
+
+  it("음원 분석(구글 SDK)은 본문이 멈춰도 끊고 안내한다", async () => {
+    vi.mocked(fetch).mockImplementation(half);
+    await expect(analyzeMusic("k", "uri", "audio/mp3", 20)).rejects.toThrow("Gemini 음원 분석 응답이");
+  }, 2_000);
+
   it("음원 분석(구글 SDK)도 정한 시간에 끊고 안내한다", async () => {
     await expect(detectAudioType("k", "uri", "audio/mp3", 20)).rejects.toThrow("Gemini 음원 분석 응답이");
     await expect(analyzeMusic("k", "uri", "audio/mp3", 20)).rejects.toThrow("Gemini 음원 분석 응답이");
@@ -107,7 +131,13 @@ describe("응답하지 않는 외부 서비스", () => {
 
   const ai = (content: unknown) => Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
 
-  it("대본 다듬기가 멈추면 처음 대본을 쓰고, 두 번째 호출은 남은 시간만 기다린다", async () => {
+  it("영상 기획 OpenAI의 정상 응답은 그대로 돌려준다", async () => {
+    vi.mocked(fetch).mockImplementationOnce(async () => ai({ a: 1 }));
+    expect(await callLLM(llm, "s", "u")).toBe('{"a":1}');
+  });
+
+  it.each([["답이 없어도", silent], ["본문이 멈춰도", half]])("대본 다듬기에 %s 처음 대본을 쓰고, 두 번째 호출은 남은 시간만 기다린다", async (_name, stuck) => {
+    vi.mocked(fetch).mockImplementation(stuck);
     vi.mocked(fetch).mockImplementationOnce(async () => ai({ scenes: [{ sceneNumber: 1, time: "0", narration: "첫 문장입니다. 둘째 문장입니다.", visual: "", caption: "", sfx: "" }] }));
     const clock = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(200_000);
     const scenes = await generateScriptAI({ idea: {}, topicFeedback: "", visualStyle: null, scriptConfig: { durationSec: 30, tone: "", target: "" }, config: llm } as never);
@@ -116,7 +146,8 @@ describe("응답하지 않는 외부 서비스", () => {
     expect(limits).toEqual([240_000, 80_000]);
   }, 2_000);
 
-  it("카드뉴스 다시 쓰기가 멈추면 첫 문구를 돌려준다", async () => {
+  it.each([["답이 없어도", silent], ["본문이 멈춰도", half]])("카드뉴스 다시 쓰기에 %s 첫 문구를 돌려준다", async (_name, stuck) => {
+    vi.mocked(fetch).mockImplementation(stuck);
     const line = "하나 둘 셋 넷 다섯 여섯 일곱 여덟 아홉 열 열하나 열둘";
     const analysis = { summary: "요약", angles: [{ id: "warning", hook: "훅" }] };
     const pages = Array.from({ length: 8 }, () => ({ headline: "제목", sub: line }));

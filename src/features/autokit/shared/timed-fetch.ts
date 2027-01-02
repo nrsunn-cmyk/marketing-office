@@ -6,7 +6,7 @@ export const timeoutMessage = (name: string, ms: number) => `${name} 응답이 $
 
 export async function timedFetch(name: string, url: string, init: RequestInit = {}, ms = 30_000): Promise<Response> {
   const rethrow = (e: unknown): never => {
-    throw isTimeout(e) ? new Error(timeoutMessage(name, ms)) : e;
+    throw isTimeout(e) ? Object.assign(new Error(timeoutMessage(name, ms)), { name: "TimeoutError" }) : e; // 부르는 쪽도 isTimeout으로 가려낼 수 있게 이름을 남긴다
   };
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(ms) }).catch(rethrow);
   // 제한 시간은 본문을 읽는 동안에도 흐른다. 머리글만 오고 본문이 멈춘 경우도 같은 안내로 바꾼다
